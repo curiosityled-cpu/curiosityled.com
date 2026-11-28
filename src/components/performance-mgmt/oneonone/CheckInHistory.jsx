@@ -115,10 +115,16 @@ export default function CheckInHistory({ user }) {
       targetName: name || personName,
     });
   };
+  // A day that is not the viewer's own opens against that person, so the save
+  // goes through the reporting-tree writer instead of their own record.
   const openEdit = (record) => {
+    const owner = String(record?.owner_email || record?.user_email || "").toLowerCase();
+    const isMine = !owner || owner === myEmail;
     setEditor({
       kind: "edit",
       record,
+      targetEmail: isMine ? undefined : record.owner_email || record.user_email,
+      targetName: isMine ? undefined : record.owner_name || record.owner_email,
     });
   };
 
@@ -177,6 +183,9 @@ export default function CheckInHistory({ user }) {
               initialDate={editor.record.check_in_date}
               initialType={editor.record.check_in_type || "morning"}
               editMode
+              initialRecord={editor.record}
+              targetEmail={editor.targetEmail}
+              targetName={editor.targetName}
               onSaved={() => {
                 setEditor(null);
                 load();

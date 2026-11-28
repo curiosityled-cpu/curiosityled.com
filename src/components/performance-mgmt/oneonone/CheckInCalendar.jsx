@@ -414,16 +414,14 @@ function DayPersonEntry({ person, records, canBackfill, onAdd, onEdit }) {
             )}
           </div>
           {record ? (
-            person.isSelf ? (
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-7 text-xs gap-1"
-                onClick={() => onEdit(record)}
-              >
-                <Pencil className="w-3 h-3" /> Edit
-              </Button>
-            ) : null
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 text-xs gap-1"
+              onClick={() => onEdit(record)}
+            >
+              <Pencil className="w-3 h-3" /> Edit
+            </Button>
           ) : canBackfill ? (
             <Button
               size="sm"

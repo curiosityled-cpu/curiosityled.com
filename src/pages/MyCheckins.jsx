@@ -107,6 +107,7 @@ export default function MyCheckins() {
                   initialDate={editor.record.check_in_date}
                   initialType={editor.record.check_in_type || "morning"}
                   editMode
+                  initialRecord={editor.record}
                   onSaved={() => {
                     setEditor(null);
                     load();

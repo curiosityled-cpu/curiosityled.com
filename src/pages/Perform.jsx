@@ -24,6 +24,7 @@ import TeamRollupList from "@/components/perform/TeamRollupList";
 import CascadeStrip from "@/components/perform/CascadeStrip";
 import MyCheckinsCard from "@/components/perform/MyCheckinsCard";
 import CheckInInsightsExplorer from "@/components/checkin/CheckInInsightsExplorer";
+import CheckInHistory from "@/components/performance-mgmt/oneonone/CheckInHistory";
 import {
   todayKeyET,
   mondayKeyOf,
@@ -156,6 +157,9 @@ export default function Perform() {
     const size = rollup?.scope_size || 0;
     if (rollup?.scope_type === "vertical" && size > 0) list.push({ id: "tree", label: "My team" });
     else if (rollup?.scope_type === "portfolio" && size > 0) list.push({ id: "tree", label: "My portfolio" });
+    // Check-ins is where a day is read or captured: your own, or any person in
+    // scope once a leader picks them.
+    list.push({ id: "checkins", label: "Check-ins" });
     // Insights reads the check-in questions themselves: everyone gets their own,
     // and a leader reads their team's from the audience control inside it.
     list.push({ id: "insights", label: "Insights" });
@@ -164,16 +168,16 @@ export default function Perform() {
 
   // Last scope is remembered; My work is the default and the fallback.
   const storageKey = user?.email ? `perform:scope:${user.email}` : null;
-  // A link can open a scope directly (?scope=insights), and that wins over the
+  // A link can open a scope directly (?scope=checkins), and that wins over the
   // remembered one.
   const urlScope = useMemo(
     () => new URLSearchParams(window.location.search).get("scope"),
     []
   );
-  const [scope, setScope] = useState(urlScope === "insights" ? "insights" : "my");
+  const [scope, setScope] = useState(urlScope || "my");
 
   useEffect(() => {
-    if (!storageKey || urlScope === "insights") return;
+    if (!storageKey || urlScope) return;
     try {
       const saved = localStorage.getItem(storageKey);
       if (saved) setScope(saved);
@@ -294,6 +298,10 @@ export default function Perform() {
       ? "Your own reviews, check-ins and goals — what needs you today."
       : activeScope === "insights"
       ? "The check-in questions themselves — what people are reporting, and how it is moving."
+      : activeScope === "checkins"
+      ? scopeSize > 0
+        ? "Every day, per person — read the scores, or capture a day someone missed."
+        : "Every day inside your organization's backfill window — read the scores, or capture a day you missed."
       : `${rollup?.scope_label || "Your team"} · ${scopeSize} ${
           scopeSize === 1 ? "person" : "people"
         } in scope.`;
@@ -301,7 +309,7 @@ export default function Perform() {
   const heroStats =
     activeScope === "my"
       ? [{ label: "To act on", value: items.length }]
-      : activeScope === "insights"
+      : activeScope === "insights" || activeScope === "checkins"
       ? []
       : [
           { label: "To act on", value: items.length },
@@ -354,6 +362,8 @@ export default function Perform() {
               ? myWeekTiles
               : activeScope === "insights"
               ? insightTiles
+              : activeScope === "checkins"
+              ? []
               : outcomeTiles
           }
           isFetching={reviewFetching || rollupFetching}
@@ -369,6 +379,8 @@ export default function Perform() {
             title="Check-in insights"
             subtitle="Built from the questions actually asked in daily check-ins. Read just your own, yours with your direct reports, or your whole team."
           />
+        ) : activeScope === "checkins" ? (
+          <CheckInHistory user={user} />
         ) : (
           <div className="grid items-start gap-6 lg:grid-cols-2">
             <LeadSection label="Needs attention" description={attentionDescription} collapsible>

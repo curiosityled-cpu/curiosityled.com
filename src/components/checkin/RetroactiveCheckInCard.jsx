@@ -67,7 +67,7 @@ function ScorePicker({ value, onChange }) {
   );
 }
 
-export default function RetroactiveCheckInCard({ initialDate, initialType, editMode, onSaved, onCancel, targetEmail, targetName }) {
+export default function RetroactiveCheckInCard({ initialDate, initialType, editMode, initialRecord, onSaved, onCancel, targetEmail, targetName }) {
   const { user } = useAuth();
   const userEmail = user?.email;
   const activeClientId = useActiveClientId();
@@ -80,22 +80,30 @@ export default function RetroactiveCheckInCard({ initialDate, initialType, editM
 
   const [selectedDate, setSelectedDate] = useState(initialDate || shiftET(-1));
   const [checkInType, setCheckInType] = useState(initialType || "morning");
+  // Editing an existing day opens on that day's values — including a report's,
+  // whose record the caller already read through the reporting-tree reader.
   const [scores, setScores] = useState({
-    energy: 3,
-    confidence: 3,
-    focus: 3,
-    load: 3,
-    growth: 3,
+    energy: initialRecord?.energy_score ?? 3,
+    confidence: initialRecord?.confidence_score ?? 3,
+    focus: initialRecord?.focus_score ?? 3,
+    load: initialRecord?.load_score ?? 3,
+    growth: initialRecord?.growth_score ?? 3,
   });
-  const [notes, setNotes] = useState({});
+  const [notes, setNotes] = useState({
+    energy: initialRecord?.energy_note || "",
+    confidence: initialRecord?.confidence_note || "",
+    focus: initialRecord?.focus_note || "",
+    load: initialRecord?.load_note || "",
+    growth: initialRecord?.growth_note || "",
+  });
   const [customQs, setCustomQs] = useState([]);
-  const [customAnswers, setCustomAnswers] = useState({});
+  const [customAnswers, setCustomAnswers] = useState(initialRecord?.custom_answers || {});
   const [saving, setSaving] = useState(false);
-  const [existingForDate, setExistingForDate] = useState(null);
+  const [existingForDate, setExistingForDate] = useState(initialRecord || null);
   // Exact prompt wording recorded for the selected day+type (questions_used),
   // keyed by question_key, so an AI-generated question shows the wording that
   // was actually used that day instead of a newly generated one.
-  const [savedTexts, setSavedTexts] = useState({});
+  const [savedTexts, setSavedTexts] = useState(initialRecord?.questions_used || {});
 
   // Load org config (lookback + preset) and custom questions
   useEffect(() => {
