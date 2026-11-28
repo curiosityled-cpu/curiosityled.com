@@ -28,9 +28,8 @@ export default function CheckInHistory({ user }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  // Left unset until the history arrives: a manager then opens on "Everyone", so
-  // their direct reports' check-ins are on screen immediately, while someone with
-  // no reports still opens on their own days.
+  // Unset means "your own days". A manager can switch the person filter to a
+  // direct report or to everyone in scope — the history itself opens on you.
   const [filter, setFilter] = useState(null);
   const [lookback, setLookback] = useState(7);
   const [editor, setEditor] = useState(null); // { kind: 'edit'|'add', record?, date?, targetEmail?, targetName? }
@@ -88,8 +87,7 @@ export default function CheckInHistory({ user }) {
   const myName =
     user?.data?.display_name || user?.full_name || user?.email || "you";
 
-  const activeFilter =
-    filter || (isManager ? "all" : user?.email || "all");
+  const activeFilter = filter || user?.email || "all";
 
   const isSelfFilter =
     activeFilter === "all" ? false : activeFilter.toLowerCase() === myEmail;
@@ -108,11 +106,14 @@ export default function CheckInHistory({ user }) {
       : null;
 
   const openAdd = (date, email, name) => {
+    // "Everyone" is a reading, not a person: a capture from it falls back to
+    // the viewer's own day rather than an unnamed target.
+    const target = email || activeFilter;
     setEditor({
       kind: "add",
       date,
-      targetEmail: email || activeFilter,
-      targetName: name || personName,
+      targetEmail: target === "all" ? undefined : target,
+      targetName: target === "all" ? undefined : name || personName,
     });
   };
   // A day that is not the viewer's own opens against that person, so the save
@@ -135,7 +136,7 @@ export default function CheckInHistory({ user }) {
           <h3 className="font-semibold text-gray-900">Check-In History</h3>
           <p className="text-xs text-gray-500">
             {isManager
-              ? "Daily check-ins for you and your team — backfill any missed day"
+              ? "Your daily check-ins — switch person to read or capture a day for your team"
               : "Your daily check-in history — backfill any missed day"}
           </p>
         </div>

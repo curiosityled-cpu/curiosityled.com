@@ -12,7 +12,7 @@ import CheckInHistory from "@/components/performance-mgmt/oneonone/CheckInHistor
 import CheckInInsightsExplorer from "@/components/checkin/CheckInInsightsExplorer";
 
 const VIEWS = [
-  { id: "history", label: "Check-ins", icon: CalendarDays },
+  { id: "history", label: "Check-In History", icon: CalendarDays },
   { id: "insights", label: "Insights", icon: LineChart },
 ];
 

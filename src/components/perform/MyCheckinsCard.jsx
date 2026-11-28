@@ -35,10 +35,10 @@ export default function MyCheckinsCard({ standing }) {
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
         <Link
-          to="/my-checkins"
+          to="/team?scope=checkins"
           className="inline-flex items-center gap-1 text-xs font-semibold text-[#0202ff]"
         >
-          My Check-Ins <ChevronRight className="w-3 h-3" />
+          Check-In History <ChevronRight className="w-3 h-3" />
         </Link>
         <Link
           to="/team?scope=checkins&tab=insights"
