@@ -84,7 +84,7 @@ export default function Perform() {
     staleTime: 60_000,
   });
 
-  // ── My check-ins for this week ──
+  // ── My check-in standing for this week ──
   const { data: weekCheckins = [] } = useQuery({
     queryKey: ["perform-checkins", user?.email, weekStart],
     queryFn: async () => {

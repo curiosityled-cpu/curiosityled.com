@@ -5,7 +5,7 @@
  * Renders the standard 5 measures (from the org preset) plus any applicable
  * custom KPI questions, and saves to DailyCheckIn with the chosen date.
  *
- * Shown in My Rhythm → Daily Check-Ins.
+ * Shown in Perform → Check-Ins → Check-In History.
  */
 import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";

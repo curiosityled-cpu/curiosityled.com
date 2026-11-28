@@ -1,7 +1,7 @@
 /**
  * MyCheckinsCard — this week's check-in standing, with the way into the
  * person's own history and into their check-in insights. Read-only: capture
- * and editing stay in My Check-Ins.
+ * and editing stay in Check-In History.
  */
 import React from "react";
 import { Link } from "react-router-dom";
