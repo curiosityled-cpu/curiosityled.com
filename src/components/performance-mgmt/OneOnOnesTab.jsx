@@ -1,9 +1,7 @@
-import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
-import { BarChart2, Zap, Settings as SettingsIcon } from "lucide-react";
+import React, { useState } from "react";
+import { Zap, Settings as SettingsIcon } from "lucide-react";
 import { motion } from "framer-motion";
 
-import OneOnOneInsights from "./oneonone/OneOnOneInsights";
 import CheckInHistory from "./oneonone/CheckInHistory";
 import CheckInSetupTab from "./CheckInSetupTab";
 
@@ -12,36 +10,14 @@ const HR_ADMIN_ROLES = ["Admin Level 1", "Admin Level 2", "Super Administrator",
 export default function OneOnOnesTab({ user, initialTab }) {
   const userRole = user?.app_role || user?.data?.app_role || user?.role || "";
   const isHRAdmin = HR_ADMIN_ROLES.includes(userRole);
-  const SUB_TAB_IDS = ["checkin", "setup", "insights"];
+  const SUB_TAB_IDS = ["checkin", "setup"];
   const [activeTab, setActiveTab] = useState(
     SUB_TAB_IDS.includes(initialTab) ? initialTab : "checkin"
   );
-  const [users, setUsers] = useState([]);
-
-  useEffect(() => {
-    const loadUsers = async () => {
-      try {
-        // The roster is resolved and tenant-labelled on the server, so there is no
-        // membership field to read here and no client-less fallback list to merge in.
-        const rosterRes = await base44.functions.invoke("getTeamRoster", {}).catch(() => null);
-        const roster = rosterRes?.data?.users || [];
-        setUsers(roster.filter(u => u.email !== user.email));
-      } catch (e) { console.error(e); }
-    };
-    loadUsers();
-  }, [user]);
-
-  const teamMembers = users.filter(u =>
-    u.manager_email === user.email ||
-    (user.subordinate_emails || []).includes(u.email)
-  );
-
-  const isManager = true;
 
   const SUB_TABS = [
     { id: "checkin", label: "Check-In", icon: Zap },
     ...(isHRAdmin ? [{ id: "setup", label: "Check-In Settings", icon: SettingsIcon }] : []),
-    { id: "insights", label: "Insights", icon: BarChart2 },
   ];
 
   return (
@@ -71,9 +47,6 @@ export default function OneOnOnesTab({ user, initialTab }) {
         )}
         {activeTab === "setup" && isHRAdmin && (
           <CheckInSetupTab user={user} />
-        )}
-        {activeTab === "insights" && (
-          <OneOnOneInsights user={user} teamMembers={teamMembers} isEmployee={!isManager} />
         )}
       </motion.div>
     </div>

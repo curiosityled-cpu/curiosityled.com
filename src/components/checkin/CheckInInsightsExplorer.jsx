@@ -15,7 +15,13 @@ import { Input } from "@/components/ui/input";
 import { buildInsightsCsv } from "@/lib/insightsCsv";
 import { downloadInsightsPdf } from "@/lib/insightsPdf";
 
-export default function CheckInInsightsExplorer({ scope = "team", title, subtitle }) {
+export default function CheckInInsightsExplorer({
+  scope = "team",
+  title,
+  subtitle,
+  // Whose check-ins the view opens on: "self", "direct" or "vertical".
+  defaultAudience = "vertical",
+}) {
   const [days, setDays] = useState(90);
   const [customRange, setCustomRange] = useState(null); // { start, end } once both dates are chosen
   const [selectedKeys, setSelectedKeys] = useState([]);
@@ -24,7 +30,7 @@ export default function CheckInInsightsExplorer({ scope = "team", title, subtitl
   const [audienceFilter, setAudienceFilter] = useState({ title: "", tier: "", track: "" });
   // Whose check-ins this view covers: the viewer alone, the viewer plus their
   // direct reports, or everything they can see.
-  const [includeReports, setIncludeReports] = useState("vertical");
+  const [includeReports, setIncludeReports] = useState(defaultAudience);
   const [exportOptions, setExportOptions] = useState({ sessions: true, summary: true });
   const [busy, setBusy] = useState("");
   const initialised = useRef(false);

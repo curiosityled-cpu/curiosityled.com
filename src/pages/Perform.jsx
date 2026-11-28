@@ -22,6 +22,8 @@ import MyGoalsCard from "@/components/perform/MyGoalsCard";
 import PeopleList from "@/components/perform/PeopleList";
 import TeamRollupList from "@/components/perform/TeamRollupList";
 import CascadeStrip from "@/components/perform/CascadeStrip";
+import MyCheckinsCard from "@/components/perform/MyCheckinsCard";
+import CheckInInsightsExplorer from "@/components/checkin/CheckInInsightsExplorer";
 import {
   todayKeyET,
   mondayKeyOf,
@@ -152,25 +154,33 @@ export default function Perform() {
   const scopes = useMemo(() => {
     const list = [{ id: "my", label: "My work" }];
     const size = rollup?.scope_size || 0;
-    if (size === 0) return list;
-    if (rollup?.scope_type === "vertical") list.push({ id: "tree", label: "My team" });
-    else if (rollup?.scope_type === "portfolio") list.push({ id: "tree", label: "My portfolio" });
+    if (rollup?.scope_type === "vertical" && size > 0) list.push({ id: "tree", label: "My team" });
+    else if (rollup?.scope_type === "portfolio" && size > 0) list.push({ id: "tree", label: "My portfolio" });
+    // Insights reads the check-in questions themselves: everyone gets their own,
+    // and a leader reads their team's from the audience control inside it.
+    list.push({ id: "insights", label: "Insights" });
     return list;
   }, [rollup]);
 
   // Last scope is remembered; My work is the default and the fallback.
   const storageKey = user?.email ? `perform:scope:${user.email}` : null;
-  const [scope, setScope] = useState("my");
+  // A link can open a scope directly (?scope=insights), and that wins over the
+  // remembered one.
+  const urlScope = useMemo(
+    () => new URLSearchParams(window.location.search).get("scope"),
+    []
+  );
+  const [scope, setScope] = useState(urlScope === "insights" ? "insights" : "my");
 
   useEffect(() => {
-    if (!storageKey) return;
+    if (!storageKey || urlScope === "insights") return;
     try {
       const saved = localStorage.getItem(storageKey);
       if (saved) setScope(saved);
     } catch {
       /* ignore */
     }
-  }, [storageKey]);
+  }, [storageKey, urlScope]);
 
   const chooseScope = (id) => {
     setScope(id);
@@ -241,6 +251,19 @@ export default function Perform() {
     { label: "At risk", value: String(rollup?.at_risk?.length ?? 0), hint: "people with gaps" },
   ];
 
+  const insightTiles = [
+    { label: "Your check-ins", value: `${standing.done}/${standing.elapsed}`, hint: "this week" },
+    ...((rollup?.scope_size || 0) > 0
+      ? [
+          {
+            label: "Team check-ins",
+            value: `${agg.checkins?.participation_pct ?? 0}%`,
+            hint: "have checked in",
+          },
+        ]
+      : []),
+  ];
+
   const people = useMemo(() => {
     const atRisk = new Set((rollup?.at_risk || []).map((row) => row.email));
     const members = rollup?.members || [];
@@ -269,6 +292,8 @@ export default function Perform() {
   const description =
     activeScope === "my"
       ? "Your own reviews, check-ins and goals — what needs you today."
+      : activeScope === "insights"
+      ? "The check-in questions themselves — what people are reporting, and how it is moving."
       : `${rollup?.scope_label || "Your team"} · ${scopeSize} ${
           scopeSize === 1 ? "person" : "people"
         } in scope.`;
@@ -276,6 +301,8 @@ export default function Perform() {
   const heroStats =
     activeScope === "my"
       ? [{ label: "To act on", value: items.length }]
+      : activeScope === "insights"
+      ? []
       : [
           { label: "To act on", value: items.length },
           { label: "People", value: scopeSize },
@@ -322,50 +349,74 @@ export default function Perform() {
         <PerformHero
           description={description}
           stats={heroStats}
-          tiles={activeScope === "my" ? myWeekTiles : outcomeTiles}
+          tiles={
+            activeScope === "my"
+              ? myWeekTiles
+              : activeScope === "insights"
+              ? insightTiles
+              : outcomeTiles
+          }
           isFetching={reviewFetching || rollupFetching}
           onRefresh={refetchAll}
         />
 
         <ScopeSwitcher scopes={scopes} value={activeScope} onChange={chooseScope} />
 
-        <div className="grid items-start gap-6 lg:grid-cols-2">
-          <LeadSection label="Needs attention" description={attentionDescription} collapsible>
-            <AttentionList
-              items={items}
-              loading={loading}
-              emptyTitle={emptyTitle}
-              emptyHint={emptyHint}
-            />
-          </LeadSection>
-
-          {activeScope === "my" ? (
-            <LeadSection
-              label="Goals & outcomes"
-              collapsible
-              description="What you're working towards, and where it stands."
-            >
-              <MyGoalsCard goals={goals} kpis={kpis} />
+        {activeScope === "insights" ? (
+          <CheckInInsightsExplorer
+            scope="team"
+            defaultAudience={scopeSize > 0 ? "vertical" : "self"}
+            title="Check-in insights"
+            subtitle="Built from the questions actually asked in daily check-ins. Read just your own, yours with your direct reports, or your whole team."
+          />
+        ) : (
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <LeadSection label="Needs attention" description={attentionDescription} collapsible>
+              <AttentionList
+                items={items}
+                loading={loading}
+                emptyTitle={emptyTitle}
+                emptyHint={emptyHint}
+              />
             </LeadSection>
-          ) : (
-            <div className="space-y-6">
-              <LeadSection label={contextLabel} description={contextDescription}>
-                {teams.length > 0 ? (
-                  <TeamRollupList teams={teams} />
-                ) : (
-                  <PeopleList
-                    people={people}
-                    emptyTitle="No one in your team yet"
-                    emptyHint="When people report to you, their goals and check-ins appear here."
-                    footer={{ label: "Open the review cycle", to: "/reviews" }}
-                  />
-                )}
-              </LeadSection>
 
-              <CascadeStrip goals={cascadeGoals} />
-            </div>
-          )}
-        </div>
+            {activeScope === "my" ? (
+              <div className="space-y-6">
+                <LeadSection
+                  label="Your check-ins"
+                  description="How your own week stands, and the way into your history."
+                >
+                  <MyCheckinsCard standing={standing} />
+                </LeadSection>
+
+                <LeadSection
+                  label="Goals & outcomes"
+                  collapsible
+                  description="What you're working towards, and where it stands."
+                >
+                  <MyGoalsCard goals={goals} kpis={kpis} />
+                </LeadSection>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                <LeadSection label={contextLabel} description={contextDescription}>
+                  {teams.length > 0 ? (
+                    <TeamRollupList teams={teams} />
+                  ) : (
+                    <PeopleList
+                      people={people}
+                      emptyTitle="No one in your team yet"
+                      emptyHint="When people report to you, their goals and check-ins appear here."
+                      footer={{ label: "Open the review cycle", to: "/reviews" }}
+                    />
+                  )}
+                </LeadSection>
+
+                <CascadeStrip goals={cascadeGoals} />
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

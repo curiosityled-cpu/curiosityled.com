@@ -57,7 +57,7 @@ export default function PerformanceManager() {
 
   return (
     <MVPPageLayout
-      title="Performance"
+      title="Performance Manager"
       subtitle="Goals, reviews, check-ins, and evidence — unified"
     >
       {/* Tab navigation */}
