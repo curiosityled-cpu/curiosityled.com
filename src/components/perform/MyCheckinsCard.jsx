@@ -41,7 +41,7 @@ export default function MyCheckinsCard({ standing }) {
           My Check-Ins <ChevronRight className="w-3 h-3" />
         </Link>
         <Link
-          to="/team?scope=insights"
+          to="/team?scope=checkins&tab=insights"
           className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ld-muted)]"
         >
           Check-in insights <ChevronRight className="w-3 h-3" />
