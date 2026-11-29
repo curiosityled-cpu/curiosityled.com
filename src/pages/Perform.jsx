@@ -20,8 +20,8 @@ import PerformHero from "@/components/perform/PerformHero";
 import ScopeSwitcher from "@/components/perform/ScopeSwitcher";
 import AttentionList from "@/components/perform/AttentionList";
 import MyGoalsCard from "@/components/perform/MyGoalsCard";
-import PeopleList from "@/components/perform/PeopleList";
-import TeamRollupList from "@/components/perform/TeamRollupList";
+import TeamCheckinsCard from "@/components/perform/TeamCheckinsCard";
+import TeamOutcomesCard from "@/components/perform/TeamOutcomesCard";
 import CascadeStrip from "@/components/perform/CascadeStrip";
 import MyCheckinsCard from "@/components/perform/MyCheckinsCard";
 import CheckInScope from "@/components/perform/CheckInScope";
@@ -293,31 +293,7 @@ export default function Perform() {
     { label: "At risk", value: String(rollup?.at_risk?.length ?? 0), hint: "people with gaps" },
   ];
 
-  const people = useMemo(() => {
-    const atRisk = new Set((rollup?.at_risk || []).map((row) => row.email));
-    const members = rollup?.members || [];
-    if (members.length > 0) {
-      return members.slice(0, 8).map((member) => ({
-        id: member.email,
-        name: member.full_name || member.email,
-        role: member.current_role || member.app_role || "",
-        detail: `${member.goals?.in_progress ?? 0} goals in progress · ${
-          member.checkins?.submitted_count ?? 0
-        } check-ins`,
-        atRisk: atRisk.has(member.email),
-      }));
-    }
-    return (rollup?.at_risk || []).slice(0, 8).map((row) => ({
-      id: row.email,
-      name: row.full_name || row.email,
-      role: "",
-      detail: (row.reasons || []).join(" · "),
-      atRisk: true,
-    }));
-  }, [rollup]);
-
   const scopeSize = rollup?.scope_size || 0;
-  const teams = rollup?.subtree_cards || [];
   const description =
     activeScope === "my"
       ? "Your own reviews, check-ins and goals — what needs you today."
@@ -358,16 +334,6 @@ export default function Perform() {
     activeScope === "my"
       ? "No review, check-in or goal update is waiting on you."
       : "No review or conversation is waiting on you right now.";
-
-  const contextLabel =
-    activeScope === "my" ? "Your week" : isPortfolio ? "Portfolio context" : "Team context";
-
-  const contextDescription =
-    activeScope === "my"
-      ? "How your own check-ins and workload stand this week."
-      : teams.length > 0
-      ? "Your direct reports, each rolled up across the people they lead."
-      : "Who is in scope, and who needs a conversation first.";
 
   const refetchAll = () => {
     refetchReviews();
@@ -457,17 +423,18 @@ export default function Perform() {
               </div>
             ) : (
               <div className="space-y-6">
-                <LeadSection label={contextLabel} description={contextDescription}>
-                  {teams.length > 0 ? (
-                    <TeamRollupList teams={teams} />
-                  ) : (
-                    <PeopleList
-                      people={people}
-                      emptyTitle="No one in your team yet"
-                      emptyHint="When people report to you, their goals and check-ins appear here."
-                      footer={{ label: "Open the review cycle", to: "/reviews" }}
-                    />
-                  )}
+                <LeadSection
+                  label="Team check-ins"
+                  description="How much of your team is checking in this week."
+                >
+                  <TeamCheckinsCard rollup={rollup} />
+                </LeadSection>
+
+                <LeadSection
+                  label="Team outcomes"
+                  description="Your team's KPIs, goals and OKRs — and where each stands."
+                >
+                  <TeamOutcomesCard rollup={rollup} />
                 </LeadSection>
 
                 <CascadeStrip goals={cascadeGoals} />
