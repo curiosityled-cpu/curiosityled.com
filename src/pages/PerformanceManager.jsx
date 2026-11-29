@@ -12,9 +12,11 @@ import ReviewsTabContent from "@/components/performance-mgmt/ReviewsTabContent";
 import TeamCockpit from "@/components/performance-mgmt/TeamCockpit";
 import { useCoachCoacheeScope } from "@/hooks/useCoachCoacheeScope";
 
+const HR_ADMIN_ROLES = ["Admin Level 1", "Admin Level 2", "Super Administrator", "Partner Business Administrator", "Platform Admin"];
+
 const TABS = [
   { id: "expectations", label: "Expectations", icon: Target },
-  { id: "checkins", label: "Check-Ins", icon: Calendar },
+  { id: "checkins", label: "Check-Ins", icon: Calendar, adminOnly: true },
   { id: "reviews", label: "Reviews", icon: ClipboardList },
   { id: "overview", label: "Overview", icon: BarChart2 },
 ];
@@ -22,12 +24,14 @@ const TABS = [
 export default function PerformanceManager() {
   const { user, loading: authLoading } = useAuth();
   const { coacheeEmails } = useCoachCoacheeScope(user);
+  const userRole = user?.app_role || user?.data?.app_role || user?.role || "";
+  const isHRAdmin = HR_ADMIN_ROLES.includes(userRole);
+  const visibleTabs = TABS.filter(t => !t.adminOnly || isHRAdmin);
   const urlParams = new URLSearchParams(window.location.search);
   const requestedSection = urlParams.get("section");
   const [section, setSection] = useState(() =>
-    TABS.some(t => t.id === requestedSection) ? requestedSection : "expectations"
+    visibleTabs.some(t => t.id === requestedSection) ? requestedSection : "expectations"
   );
-  const requestedView = urlParams.get("view");
   const [fullUser, setFullUser] = useState(null);
 
   useEffect(() => {
@@ -63,7 +67,7 @@ export default function PerformanceManager() {
       {/* Tab navigation */}
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
         <div className="flex gap-1 bg-gray-100 rounded-xl p-1 overflow-x-auto">
-          {TABS.map(tab => {
+          {visibleTabs.map(tab => {
             const Icon = tab.icon;
             return (
               <button
@@ -91,7 +95,7 @@ export default function PerformanceManager() {
         transition={{ delay: 0.05 }}
       >
         {section === "expectations" && <ExpectationsTab user={fullUser} />}
-        {section === "checkins" && <OneOnOnesTab user={fullUser} initialTab={requestedView} />}
+        {section === "checkins" && isHRAdmin && <OneOnOnesTab user={fullUser} />}
         {section === "reviews" && <ReviewsTabContent user={fullUser} />}
         {section === "overview" && (
           <div className="space-y-4">
