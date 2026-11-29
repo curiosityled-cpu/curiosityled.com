@@ -21,22 +21,26 @@ const MODE_HELP = {
     "A clean single match links automatically; anything ambiguous, renamed, or unmatched waits for an administrator. Recommended.",
 };
 
+function buildForm(config) {
+  return {
+    microsoft_tenant_id: config?.microsoft_tenant_id || "",
+    tenant_display_name: config?.tenant_display_name || "",
+    status: config?.status || "pending_approval",
+    identity_mode: config?.identity_mode || "hybrid",
+    require_tenant_match: config?.require_tenant_match !== false,
+    allowed_domains: (config?.allowed_domains || []).join(", "),
+    rollout_stage: String(config?.rollout_stage || 1),
+    sync_enabled: !!config?.sync_enabled,
+    sync_direction: config?.sync_direction || "inbound",
+    notes: config?.notes || "",
+  };
+}
+
 export default function TenantSetupCard({ config, onSave, busy, canConfigure }) {
-  const [form, setForm] = useState({});
+  const [form, setForm] = useState(() => buildForm(config));
 
   useEffect(() => {
-    setForm({
-      microsoft_tenant_id: config?.microsoft_tenant_id || "",
-      tenant_display_name: config?.tenant_display_name || "",
-      status: config?.status || "pending_approval",
-      identity_mode: config?.identity_mode || "hybrid",
-      require_tenant_match: config?.require_tenant_match !== false,
-      allowed_domains: (config?.allowed_domains || []).join(", "),
-      rollout_stage: String(config?.rollout_stage || 1),
-      sync_enabled: !!config?.sync_enabled,
-      sync_direction: config?.sync_direction || "inbound",
-      notes: config?.notes || "",
-    });
+    setForm(buildForm(config));
   }, [config]);
 
   const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
@@ -221,7 +225,7 @@ export default function TenantSetupCard({ config, onSave, busy, canConfigure }) 
           <span className="mr-auto inline-flex items-center gap-1 text-xs text-[var(--ld-muted)]">
             <ShieldCheck className="h-3.5 w-3.5" /> Changes are recorded against your name.
           </span>
-          <Button onClick={submit} disabled={busy || !form.microsoft_tenant_id.trim()}>
+          <Button onClick={submit} disabled={busy || !(form.microsoft_tenant_id || "").trim()}>
             {busy ? "Saving…" : config ? "Save changes" : "Connect tenant"}
           </Button>
         </div>
