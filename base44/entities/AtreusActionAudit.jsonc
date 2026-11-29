@@ -1,0 +1,218 @@
+{
+  "name": "AtreusActionAudit",
+  "type": "object",
+  "description": "One row per request Atreus handled in a connected channel: who it resolved to, which action, whether it was allowed, and what happened. Written by the server; never editable from the browser.",
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "description": "Tenant the request ran in."
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "teams",
+        "web",
+        "api"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "gray"
+      ],
+      "description": "Where the request came from."
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Curiosity Led person the identity resolved to. Empty when identity resolution failed."
+    },
+    "action_key": {
+      "type": "string",
+      "description": "Registry key of the action requested."
+    },
+    "operation": {
+      "type": "string",
+      "enum": [
+        "read",
+        "write",
+        "admin"
+      ],
+      "enumColors": [
+        "blue",
+        "amber",
+        "red"
+      ],
+      "description": "Classification of the action."
+    },
+    "scope": {
+      "type": "string",
+      "description": "self, team or org."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "allowed",
+        "denied",
+        "executed",
+        "failed"
+      ],
+      "enumColors": [
+        "blue",
+        "red",
+        "green",
+        "red"
+      ],
+      "description": "Outcome. 'allowed' is a read that returned; 'executed' is a change that was written."
+    },
+    "confirmation": {
+      "type": "string",
+      "enum": [
+        "none",
+        "inline",
+        "confirm",
+        "typed"
+      ],
+      "description": "Confirmation the action required."
+    },
+    "denial_reason": {
+      "type": "string",
+      "description": "Machine reason when the request was refused (IDENTITY_UNLINKED, ACTION_NOT_ENABLED, ROLE_INSUFFICIENT, SCOPE_DENIED)."
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Human summary of the request and result, with no sensitive content."
+    },
+    "idempotency_key": {
+      "type": "string",
+      "description": "Key for a write, so a replayed Teams submit does not act twice."
+    },
+    "microsoft_tenant_id": {
+      "type": "string",
+      "description": "Tenant the Teams activity came from."
+    },
+    "microsoft_user_id": {
+      "type": "string",
+      "description": "Entra object id of the caller."
+    },
+    "conversation_id": {
+      "type": "string",
+      "description": "Teams conversation reference."
+    },
+    "duration_ms": {
+      "type": "number",
+      "description": "How long the action took."
+    }
+  },
+  "required": [
+    "client_id",
+    "channel",
+    "action_key",
+    "operation",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 1"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "update": null,
+    "delete": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    }
+  }
+}

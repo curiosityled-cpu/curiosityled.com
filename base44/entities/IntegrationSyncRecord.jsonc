@@ -1,0 +1,249 @@
+{
+  "name": "IntegrationSyncRecord",
+  "type": "object",
+  "description": "The provenance ledger for one synchronisation event in either direction. Every external event that is applied, skipped or refused leaves a row, keyed by idempotency so a replayed delivery cannot apply twice.",
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "description": "Tenant the event belongs to."
+    },
+    "system": {
+      "type": "string",
+      "description": "Outside system, e.g. 'Cornerstone LMS', 'Workday'."
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "inbound",
+        "outbound"
+      ],
+      "enumColors": [
+        "blue",
+        "amber"
+      ],
+      "description": "inbound \u2014 the outside system told us; outbound \u2014 we told the outside system."
+    },
+    "category": {
+      "type": "string",
+      "description": "Data category, e.g. 'Learning completion', 'Role and manager'. Category decides which side is authoritative."
+    },
+    "entity_type": {
+      "type": "string",
+      "description": "Local record type affected, e.g. 'ExternalLearningRecord'."
+    },
+    "local_id": {
+      "type": "string",
+      "description": "Id of the local record, when one exists."
+    },
+    "external_id": {
+      "type": "string",
+      "description": "Identifier in the outside system."
+    },
+    "person_email": {
+      "type": "string",
+      "description": "Person the event concerns, resolved on our side."
+    },
+    "idempotency_key": {
+      "type": "string",
+      "description": "Caller-supplied or derived key. One row per key per tenant per system."
+    },
+    "payload_hash": {
+      "type": "string",
+      "description": "SHA-256 of the canonical payload, so a changed body under the same key is visible."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "applied",
+        "skipped",
+        "failed",
+        "conflict"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "gray",
+        "red",
+        "amber"
+      ],
+      "description": "Outcome of this event."
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "webhook",
+        "poll",
+        "manual",
+        "action"
+      ],
+      "enumColors": [
+        "blue",
+        "gray",
+        "gray",
+        "purple"
+      ],
+      "description": "How the event arrived."
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the change happened in the source system."
+    },
+    "applied_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the local record was written."
+    },
+    "attempts": {
+      "type": "number",
+      "default": 0,
+      "description": "How many times delivery or application was attempted."
+    },
+    "error": {
+      "type": "string",
+      "description": "Why the event failed, when it did."
+    }
+  },
+  "required": [
+    "client_id",
+    "system",
+    "direction",
+    "category",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 1"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    }
+  }
+}

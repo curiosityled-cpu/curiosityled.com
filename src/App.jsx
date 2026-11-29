@@ -63,6 +63,7 @@ import PendingRole from './pages/PendingRole';
 import SeedLinkedInCourses from './pages/SeedLinkedInCourses';
 import OrgBusinessGoals from './pages/OrgBusinessGoals';
 import PerformanceManager from './pages/PerformanceManager';
+import TeamsIntegration from './pages/TeamsIntegration';
 import Reviews from './pages/Reviews';
 import MyPerformance from './pages/MyPerformance';
 
@@ -275,6 +276,7 @@ const AuthenticatedApp = () => {
       <Route path="/growth-brief" element={<PlatformAdminOnly><MVPPage><GrowthStrategyBrief /></MVPPage></PlatformAdminOnly>} />
       {/* Tenant rollout console — Platform Admin only */}
       <Route path="/TenantCleanup" element={<PlatformAdminOnly><MVPPage><TenantCleanup /></MVPPage></PlatformAdminOnly>} />
+      <Route path="/teams-integration" element={<MVPPage><TeamsIntegration /></MVPPage>} />
       <Route path="/my-performance" element={<MVPPage><MyPerformance /></MVPPage>} />
       <Route path="/my-goals" element={<Navigate to="/my-performance" replace />} />
       {/* Check-ins now live in Perform's Check-In History — the old routes land there. */}

@@ -24,6 +24,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { processTurn, renderMenuCard, getAllFlows } from '../../shared/conversationStateMachine.ts';
 import { saveICCheckIn, getMeasuresForClient, getActiveCustomQuestions, buildICCheckInCard } from '../../shared/icCheckIn.ts';
+import { resolveTeamsIdentity, identityMessage } from '../../shared/teamsIdentity.ts';
+import { executeTeamsAction } from '../../shared/teamsActionGateway.ts';
 
 // ── Inline lightweight orchestrator (freeform fallback) ───────────────────
 // atreusOrchestrator requires auth.me() which doesn't work in service-role
@@ -102,6 +104,54 @@ function buildAtreusResponseCard(message, suggestedActions = []) {
   });
 
   return card;
+}
+
+function buildActionResultCard(result: any, actionKey: string) {
+  const body: any[] = [
+    { type: 'TextBlock', text: '🧠 Atreus', weight: 'Bolder', color: 'Accent' },
+    { type: 'TextBlock', text: result.message, wrap: true },
+  ];
+
+  const goals = result?.data?.goals;
+  if (Array.isArray(goals)) {
+    for (const g of goals.slice(0, 5)) {
+      body.push({ type: 'TextBlock', text: `• ${g.title} — ${g.progress || 0}%`, wrap: true });
+    }
+  }
+
+  const notes = result?.data?.notifications;
+  if (Array.isArray(notes)) {
+    for (const n of notes.slice(0, 5)) {
+      body.push({ type: 'TextBlock', text: `• ${n.title}`, wrap: true });
+    }
+  }
+
+  const learning = result?.data?.learning;
+  if (Array.isArray(learning)) {
+    for (const l of learning.slice(0, 5)) {
+      body.push({
+        type: 'TextBlock',
+        text: `• ${l.title}${l.due_date ? ` — due ${l.due_date}` : ''}`,
+        wrap: true,
+      });
+    }
+  }
+
+  const actions: any[] = [];
+  if (result?.status === 'confirmation_required' && result.confirmationToken) {
+    actions.push({
+      type: 'Action.Submit',
+      title: 'Confirm',
+      data: {
+        action: 'atreus_action',
+        action_key: actionKey,
+        confirmation_token: result.confirmationToken,
+      },
+    });
+  }
+  actions.push({ type: 'Action.Submit', title: 'Back to Menu', data: { action: 'menu' } });
+
+  return { type: 'AdaptiveCard', version: '1.4', body, actions };
 }
 
 function buildGoalsSummaryCard(goals = []) {
@@ -222,6 +272,14 @@ const LEGACY_ACTION_MAP: Record<string, string> = {
   check_in_evening: 'evening_checkin',
 };
 
+// The menu offers registry actions by key, so the tenant's switches apply to
+// every one of them without the card knowing anything about permissions.
+const MENU_ACTIONS = [
+  { type: 'Action.Submit', title: '🎯 View My Goals', data: { action: 'atreus_action', action_key: 'view_my_goals' } },
+  { type: 'Action.Submit', title: '🔔 My Notifications', data: { action: 'atreus_action', action_key: 'view_my_notifications' } },
+  { type: 'Action.OpenUrl', title: '🔗 Open Curiosity Led', url: 'https://curiosityled.ai/today' },
+];
+
 // ── Main Handler ───────────────────────────────────────────────────────────
 
 Deno.serve(async (req) => {
@@ -241,48 +299,52 @@ Deno.serve(async (req) => {
     const base44 = createClientFromRequest(req);
     const serviceBase44 = base44.asServiceRole;
 
-    // Resolve user identity from Teams activity
-    const teamsUserEmail = body?.from?.email || body?.from?.aadObjectId;
+    // ── Identity, resolved server-side ──────────────────────────────────────
+    // The Microsoft tenant and the Entra object id decide who is speaking. The
+    // email in the payload is only ever a bootstrap hint, and the object id is
+    // never treated as an email address.
     const conversationId = body?.conversation?.id || '';
+    const teamsTenantId =
+      body?.channelData?.tenant?.id || body?.conversation?.tenantId || body?.from?.tenantId || null;
+    const teamsUserId = body?.from?.aadObjectId || null;
+    const teamsUpn = body?.from?.email || body?.from?.userPrincipalName || null;
 
-    if (!teamsUserEmail) {
-      return Response.json({
-        type: 'message',
-        text: 'Unable to verify your identity. No Teams identity provided.'
-      });
-    }
+    const identity = await resolveTeamsIdentity(serviceBase44, {
+      microsoftTenantId: teamsTenantId,
+      microsoftUserId: teamsUserId,
+      upn: teamsUpn,
+      displayName: body?.from?.name || null,
+      conversationId,
+    });
 
-    const matchedUsers = await serviceBase44.entities.User.filter({
-      email: String(teamsUserEmail).toLowerCase()
-    }).catch(() => []);
-
-    // Not a registered app user — check the IC roster (non-user frontline staff)
+    // Frontline staff never log in, so they are matched on the roster instead.
     let isIC = false;
     let icRecord: any = null;
-    if (matchedUsers.length === 0) {
+    if (identity.status !== 'linked') {
       let icMatches = await serviceBase44.entities.ICRoster.filter({
-        email: String(teamsUserEmail).toLowerCase(), is_active: true,
+        email: String(teamsUpn || '').toLowerCase(), is_active: true,
       }).catch(() => []);
-      if (icMatches.length === 0 && body?.from?.aadObjectId) {
+      if (icMatches.length === 0 && teamsUserId) {
         icMatches = await serviceBase44.entities.ICRoster.filter({
-          teams_user_id: body.from.aadObjectId, is_active: true,
+          teams_user_id: teamsUserId, is_active: true,
         }).catch(() => []);
       }
-      if (icMatches.length === 0) {
-        return Response.json({
-          type: 'message',
-          text: 'Unable to verify your identity. Please ensure your Teams account email matches your registered app email.'
-        });
-      }
-      isIC = true;
-      icRecord = icMatches[0];
-      // Capture the conversation id so future prompts can be proactively messaged
-      if (conversationId && icRecord.teams_conversation_id !== conversationId) {
-        await serviceBase44.entities.ICRoster.update(icRecord.id, { teams_conversation_id: conversationId }).catch(() => {});
+      if (icMatches.length > 0) {
+        isIC = true;
+        icRecord = icMatches[0];
+        // Capture the conversation id so future prompts can be proactively messaged
+        if (conversationId && icRecord.teams_conversation_id !== conversationId) {
+          await serviceBase44.entities.ICRoster.update(icRecord.id, { teams_conversation_id: conversationId }).catch(() => {});
+        }
       }
     }
 
-    const userEmail = isIC ? icRecord.email : String(teamsUserEmail).toLowerCase();
+    if (!isIC && identity.status !== 'linked') {
+      // Neither a Curiosity Led person nor a roster member: say what to do next.
+      return Response.json({ type: 'message', text: identityMessage(identity) });
+    }
+
+    const userEmail = isIC ? icRecord.email : identity.user?.email || null;
     const activityType = body?.type;
     const action = body?.value?.action;
     const messageText = body?.text || body?.value?.user_message || '';
@@ -346,16 +408,35 @@ Deno.serve(async (req) => {
     if (activityType === 'invoke' || action) {
       const activeAction = action || body?.value?.action;
 
-      // View goals (non-flow action)
-      if (activeAction === 'view_goals') {
-        try {
-          const goals = await serviceBase44.entities.Goal.filter(
-            { created_by: userEmail, status: 'active' }, '-updated_date', 10
+      // ── Registry actions ─────────────────────────────────────────────────
+      // A card never decides what is allowed. It only names an action, and the
+      // gateway checks the tenant's switch, the person's permission and the
+      // reporting relationship before anything happens.
+      if (activeAction === 'atreus_action' || activeAction === 'view_goals') {
+        const actionKey = activeAction === 'view_goals'
+          ? 'view_my_goals'
+          : String(body?.value?.action_key || '');
+
+        const result = await executeTeamsAction(serviceBase44, {
+          actionKey,
+          identity,
+          targetEmail: body?.value?.target_email || null,
+          confirmationToken: body?.value?.confirmation_token || null,
+          idempotencyKey: body?.value?.idempotency_key || null,
+          payload: body?.value || {},
+          conversationId,
+        });
+
+        // The conversational engine owns the check-in flow itself.
+        if (result.delegated) {
+          const turnResponse = await processTurn(
+            serviceBase44, userEmail, 'teams', conversationId,
+            { type: 'flow_start', flow_id: 'morning_checkin' }
           );
-          return cardResponse(buildGoalsSummaryCard(goals));
-        } catch {
-          return textResponse('Could not load your goals right now.');
+          if (turnResponse) return cardResponse(turnResponse.card);
         }
+
+        return cardResponse(buildActionResultCard(result, actionKey));
       }
 
       // Ask Atreus (freeform orchestrator)
@@ -385,10 +466,7 @@ Deno.serve(async (req) => {
       if (inputType === 'flow_start' || activeAction === 'flow_start') {
         const targetFlowId = flowId || body?.value?.flow_id;
         if (!targetFlowId) {
-          return cardResponse(renderMenuCard(getAllFlows(), [
-            { type: 'Action.Submit', title: '🎯 View My Goals', data: { action: 'view_goals' } },
-            { type: 'Action.OpenUrl', title: '🔗 Open Atreus Platform', url: 'https://app.base44.com/today' },
-          ]));
+          return cardResponse(renderMenuCard(getAllFlows(), MENU_ACTIONS));
         }
         const turnResponse = await processTurn(
           serviceBase44, userEmail, 'teams', conversationId,
@@ -429,10 +507,7 @@ Deno.serve(async (req) => {
     }
 
     // ── Default: show menu ────────────────────────────────────────────────
-    return cardResponse(renderMenuCard(getAllFlows(), [
-      { type: 'Action.Submit', title: '🎯 View My Goals', data: { action: 'view_goals' } },
-      { type: 'Action.OpenUrl', title: '🔗 Open Atreus Platform', url: 'https://app.base44.com/today' },
-    ]));
+    return cardResponse(renderMenuCard(getAllFlows(), MENU_ACTIONS));
 
   } catch (error) {
     console.error('atreusTeamsRouter error:', error);

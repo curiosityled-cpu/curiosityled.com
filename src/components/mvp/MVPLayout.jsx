@@ -9,7 +9,7 @@ import {
   Brain, Target, Home, BarChart2, Users, LogOut, Menu, X,
   ChevronRight, ChevronLeft, Bell, User, ArrowLeft,
   Settings, Shield, UserCog, Dumbbell, Sun, Moon, ChevronDown, FolderOpen,
-  ClipboardList, Layers, Network, GraduationCap, PenLine, Lock } from "lucide-react";
+  ClipboardList, Layers, Network, GraduationCap, PenLine, Lock, Bot } from "lucide-react";
 import { useModuleAccess, PATH_MODULE_KEY } from "@/lib/moduleAccess";
 import { useTheme } from "@/lib/ThemeContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -81,6 +81,7 @@ const NAV_CONFIG = {
      { label: 'Talent Manager', path: '/talent-manager', icon: Layers },
      { label: 'Report Manager', path: '/report-builder-mvp', icon: BarChart2 },
      { label: 'User Management', path: '/UserManagement', icon: UserCog },
+     { label: 'Atreus in Teams', path: '/teams-integration', icon: Bot },
      ]}],
 
   analyst: [

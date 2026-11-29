@@ -1,0 +1,280 @@
+{
+  "name": "TeamsIdentityLink",
+  "type": "object",
+  "description": "One Microsoft Teams account, and the Curiosity Led person it resolves to. Written by the server only: the router creates a candidate link when a Teams identity first appears, and an administrator approves or remaps it. A link is the only thing that lets a Teams message act as a Curiosity Led user.",
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "description": "Tenant the link belongs to, taken from the TeamsTenantConfig that matched the Microsoft tenant \u2014 never from request input."
+    },
+    "app_user_email": {
+      "type": "string",
+      "description": "Curiosity Led account this Teams identity resolves to. Empty while the identity is unmatched or ambiguous."
+    },
+    "app_user_id": {
+      "type": "string",
+      "description": "Id of the Curiosity Led user record, stored alongside the email so a later email change does not silently move the link to a different person."
+    },
+    "microsoft_tenant_id": {
+      "type": "string",
+      "description": "Entra (Azure AD) tenant id the Teams activity came from."
+    },
+    "microsoft_user_id": {
+      "type": "string",
+      "description": "Stable Entra object id of the Teams user. The durable half of the link: an email can be renamed, an object id cannot."
+    },
+    "microsoft_upn": {
+      "type": "string",
+      "description": "Work email / user principal name reported by Teams, lowercased. Used only to bootstrap the match, then kept for display and drift detection."
+    },
+    "display_name": {
+      "type": "string",
+      "description": "Name Teams reports for the account, shown when no Curiosity Led person is matched yet."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "active",
+        "ambiguous",
+        "denied",
+        "revoked"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "amber",
+        "red",
+        "gray"
+      ],
+      "default": "pending",
+      "description": "pending \u2014 seen but not linked; active \u2014 may act as the person; ambiguous \u2014 the email matched more than one account; denied \u2014 refused (tenant mismatch or an administrator said no); revoked \u2014 a working link was withdrawn."
+    },
+    "link_method": {
+      "type": "string",
+      "enum": [
+        "verified_email",
+        "admin_mapping",
+        "self_signin"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "teal"
+      ],
+      "description": "How the link was established. Kept because an administrator needs to know which links rest on an email match alone."
+    },
+    "verified_email_match": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the Teams work email exactly matched exactly one Curiosity Led account in the same tenant."
+    },
+    "status_reason": {
+      "type": "string",
+      "description": "Machine reason for the current status (TENANT_MISMATCH, EMAIL_AMBIGUOUS, ADMIN_DENIED, REVOKED_BY_ADMIN, \u2026) so the console can explain it without guessing."
+    },
+    "conversation_id": {
+      "type": "string",
+      "description": "Teams conversation reference, captured so a check-in card can be sent proactively to this person."
+    },
+    "first_seen_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this Teams identity first contacted Atreus."
+    },
+    "last_seen_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Most recent Teams activity from this identity."
+    },
+    "linked_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the link became active."
+    },
+    "linked_by_email": {
+      "type": "string",
+      "description": "Administrator who approved or mapped the link. Empty for an automatic verified-email match."
+    },
+    "revoked_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the link stopped granting access."
+    },
+    "revoked_by_email": {
+      "type": "string",
+      "description": "Administrator who revoked the link."
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Administrator note explaining a manual mapping or a refusal."
+    }
+  },
+  "required": [
+    "client_id",
+    "microsoft_tenant_id",
+    "microsoft_user_id"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 1"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.app_user_email": "{{user.email}}"
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 1"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 1"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    }
+  }
+}
