@@ -91,6 +91,17 @@ Deno.serve(async (req) => {
             rollout_stage: config.rollout_stage || 1,
             sync_enabled: !!config.sync_enabled,
             sync_direction: config.sync_direction || 'inbound',
+            // The delivery credential never leaves the server: the console only
+            // needs to know whether one is stored for each system.
+            sync_systems: (config.sync_systems || []).map((s: any) => ({
+              system: s.system,
+              category: s.category,
+              ownership: s.ownership,
+              direction: s.direction || 'inbound',
+              outbound_url: s.outbound_url || '',
+              enabled: s.enabled !== false,
+              has_outbound_token: !!s.outbound_token,
+            })),
             sync_token_issued_at: config.sync_token_issued_at || null,
             last_sync_at: config.last_sync_at || null,
             notes: config.notes || null,

@@ -139,6 +139,25 @@ Deno.serve(async (req) => {
       }
 
       const stage = Number(body?.rollout_stage ?? config?.rollout_stage ?? 1);
+
+      // A stored delivery credential is never echoed back to the browser, so an
+      // incoming row that leaves it blank means "keep the one you have" rather
+      // than "delete it". Without this, saving any other field wipes it.
+      const priorSystems = new Map(
+        (config?.sync_systems || []).map((s: any) => [`${s.system}|${s.category}`, s])
+      );
+      const incomingSystems = body?.sync_systems ?? config?.sync_systems ?? [];
+      const syncSystems = Array.isArray(incomingSystems)
+        ? incomingSystems.map((entry: any) => {
+            const rest = { ...(entry || {}) };
+            delete rest.has_outbound_token;
+            const prior = priorSystems.get(`${rest.system}|${rest.category}`);
+            const supplied =
+              typeof rest.outbound_token === 'string' ? rest.outbound_token.trim() : '';
+            return { ...rest, outbound_token: supplied || prior?.outbound_token || null };
+          })
+        : [];
+
       const patch: Record<string, any> = {
         client_id: clientId,
         microsoft_tenant_id: tenantId,
@@ -151,7 +170,7 @@ Deno.serve(async (req) => {
         rollout_stage: stage,
         sync_enabled: body?.sync_enabled ?? config?.sync_enabled ?? false,
         sync_direction: body?.sync_direction ?? config?.sync_direction ?? 'inbound',
-        sync_systems: body?.sync_systems ?? config?.sync_systems ?? [],
+        sync_systems: syncSystems,
         notes: body?.notes ?? config?.notes ?? null,
         configured_by_email: user.email,
       };

@@ -13,6 +13,7 @@ import TenantSetupCard from "@/components/teams/TenantSetupCard";
 import ActionCataloguePanel from "@/components/teams/ActionCataloguePanel";
 import SyncHealthPanel from "@/components/teams/SyncHealthPanel";
 import SyncSystemsCard from "@/components/teams/SyncSystemsCard";
+import ContextSourcesCard from "@/components/teams/ContextSourcesCard";
 import ActionAuditPanel from "@/components/teams/ActionAuditPanel";
 import RolloutStageCard from "@/components/teams/RolloutStageCard";
 import MapIdentityDialog from "@/components/teams/MapIdentityDialog";
@@ -187,6 +188,12 @@ export default function TeamsIntegration() {
             <TabsContent value="tenant" className="space-y-4">
               <TenantConfigPanel config={data.config} />
               <TenantSetupCard
+                config={data.config}
+                onSave={saveConfig}
+                busy={savingConfig}
+                canConfigure={data.canConfigure}
+              />
+              <ContextSourcesCard
                 config={data.config}
                 onSave={saveConfig}
                 busy={savingConfig}

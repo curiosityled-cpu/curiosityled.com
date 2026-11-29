@@ -18,6 +18,7 @@ const BLANK = {
   ownership: "external",
   direction: "inbound",
   outbound_url: "",
+  outbound_token: "",
   enabled: true,
 };
 
@@ -142,6 +143,24 @@ export default function SyncSystemsCard({ config, onSave, onRotate, busy, canCon
                   </Button>
                 )}
               </div>
+            </div>
+
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+              <Input
+                type="password"
+                value={row.outbound_token || ""}
+                onChange={(e) => patchRow(index, "outbound_token", e.target.value)}
+                placeholder={
+                  row.has_outbound_token
+                    ? "Credential stored — leave blank to keep it"
+                    : "Bearer token issued by this system"
+                }
+                className="flex-1 font-mono text-xs"
+                disabled={!canConfigure}
+              />
+              <span className="text-xs text-[var(--ld-muted)]">
+                {row.has_outbound_token ? "Credential stored" : "No credential yet"}
+              </span>
             </div>
           </div>
         ))}
