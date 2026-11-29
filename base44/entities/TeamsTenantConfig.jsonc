@@ -175,6 +175,14 @@
       "type": "string",
       "description": "Administrator who last changed this configuration."
     },
+    "integration_manager_emails": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "People, by verified work email, allowed to manage this tenant's connection without holding the Platform Administrator role. The grant is scoped to this tenant only, and only a Platform Administrator may change the list."
+    },
     "notes": {
       "type": "string",
       "maxLength": 1000,

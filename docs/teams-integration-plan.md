@@ -95,7 +95,7 @@ tenant approved the app.
 
 | Area | Where it lives | State |
 | --- | --- | --- |
-| Tenant connection and rules | `TeamsTenantConfig`, console at `/teams-integration` | Built. Console is Platform Administrator only (nav, route and both endpoints check the role server-side). |
+| Tenant connection and rules | `TeamsTenantConfig`, console at `/teams-integration` | Built. Open to the Platform Administrator, plus named managers the tenant lists on its own record. Both endpoints re-check on every request. |
 | Identity linking | `TeamsIdentityLink`, `teamsIdentityCommand` | Built. Verified-email bootstrap, administrator mapping for anything ambiguous, approve/deny/revoke with reasons. |
 | Per-interaction validation | `atreusTeamsRouter`, shared identity resolver and action gateway | Built. Identity resolved server-side; the incoming payload's email is never trusted. |
 | Action inventory and classification | `shared/atreusActions.ts` | Built. Every action carries operation, scope, confirmation, rollout phase, idempotency and role boundary. |
@@ -127,3 +127,10 @@ tenant approved the app.
   credentials. That is a per-person permission, not a role. Revisit as a real
   role only when a second client-facing admin surface (provisioning, SSO,
   secrets) is in scope — the point the final roadmap stage reaches.
+- **Implemented as a per-tenant grant.** `TeamsTenantConfig.integration_manager_emails`
+  lists the people who may manage that one connection. It sits on the tenant
+  record, not on the person, so it cannot be written from their own session and
+  it cannot reach beyond the tenant. Only the Platform Administrator can change
+  the list, so a manager cannot add an accomplice. A caller-supplied tenant id is
+  honoured only for the Platform Administrator — everyone else is pinned to
+  their own membership.

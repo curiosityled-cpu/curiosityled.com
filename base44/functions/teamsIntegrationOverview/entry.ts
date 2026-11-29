@@ -24,17 +24,12 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // The tenant-connection console is a platform-side surface: it reveals and
-    // changes a customer's Microsoft tenant, sync systems and delivery credentials.
-    if (roleOf(user) !== 'Platform Admin') {
-      return Response.json(
-        { error: 'FORBIDDEN', message: 'Only the Platform Administrator can review the Teams integration.' },
-        { status: 403 }
-      );
-    }
-
     const body = await req.json().catch(() => ({}));
-    const ctx = await resolveActiveClient(base44, user, body?.client_id || null);
+    const isPlatformAdmin = roleOf(user) === 'Platform Admin';
+
+    // A caller-supplied tenant is honoured only for the Platform Administrator.
+    // A granted manager is always pinned to their own membership.
+    const ctx = await resolveActiveClient(base44, user, isPlatformAdmin ? body?.client_id || null : null);
     if (!ctx.client_id) {
       return Response.json({ error: ctx.blocked_reason || 'TENANT_NOT_ASSIGNED' }, { status: 403 });
     }
@@ -42,15 +37,33 @@ Deno.serve(async (req) => {
     const clientId = ctx.client_id;
     const service = base44.asServiceRole;
 
-    const [configs, links, conflicts, audit, records] = await Promise.all([
-      service.entities.TeamsTenantConfig.filter({ client_id: clientId }).catch(() => []),
+    const config =
+      rows(await service.entities.TeamsTenantConfig.filter({ client_id: clientId }).catch(() => []))[0] || null;
+
+    // Who may manage this connection: the Platform Administrator, or a person the
+    // tenant named on its own record. The grant lives on the tenant, not on the
+    // person, so it cannot be written from their own session.
+    const managerEmails = (config?.integration_manager_emails || []).map((e: any) =>
+      String(e).toLowerCase()
+    );
+    const canManage = isPlatformAdmin || managerEmails.includes(String(user.email || '').toLowerCase());
+    if (!canManage) {
+      return Response.json(
+        {
+          error: 'FORBIDDEN',
+          message:
+            'Only the Platform Administrator or a named manager of this organisation can review this connection.',
+        },
+        { status: 403 }
+      );
+    }
+
+    const [links, conflicts, audit, records] = await Promise.all([
       service.entities.TeamsIdentityLink.filter({ client_id: clientId }, '-last_seen_at', 200).catch(() => []),
       service.entities.IntegrationSyncConflict.filter({ client_id: clientId, status: 'open' }, '-created_date', 50).catch(() => []),
       service.entities.AtreusActionAudit.filter({ client_id: clientId }, '-created_date', 40).catch(() => []),
       service.entities.IntegrationSyncRecord.filter({ client_id: clientId }, '-created_date', 300).catch(() => []),
     ]);
-
-    const config = rows(configs)[0] || null;
     const linkRows = rows(links);
     const recordRows = rows(records);
 
@@ -106,6 +119,7 @@ Deno.serve(async (req) => {
             })),
             sync_token_issued_at: config.sync_token_issued_at || null,
             last_sync_at: config.last_sync_at || null,
+            integration_manager_emails: config.integration_manager_emails || [],
             notes: config.notes || null,
           }
         : null,
@@ -120,7 +134,8 @@ Deno.serve(async (req) => {
       systems,
       conflicts: rows(conflicts),
       audit: rows(audit),
-      canConfigure: ['Admin Level 2', 'Super Administrator', 'Platform Admin'].includes(roleOf(user)),
+      canConfigure: canManage,
+      canManageManagers: isPlatformAdmin,
     });
   } catch (error: any) {
     console.error('teamsIntegrationOverview error:', error);

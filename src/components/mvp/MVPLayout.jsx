@@ -32,6 +32,7 @@ import { Badge } from "@/components/ui/badge";
 import { ClientProvider, useClient } from "@/components/contexts/ClientContext";
 import ClientSwitcher from "@/components/mvp/ClientSwitcher";
 import ClientSelectionGate from "@/components/mvp/ClientSelectionGate";
+import useTeamsAccess from "@/components/teams/useTeamsAccess";
 
 // Role detection helpers
 export const getMVPRole = (appRole) => {
@@ -119,6 +120,8 @@ const ROLE_COLORS = {
 
 function MVPLayoutInner({ children }) {
   const { user } = useAuth();
+  // Whether this person may manage their organisation's Teams connection.
+  const teamsAccess = useTeamsAccess(user?.email);
   // The screen to the right of the navigation must follow an organisation switch.
   // Bumping this key remounts the page subtree, so every screen refetches against
   // the tenant just selected instead of showing the previous one until a refresh.
@@ -238,24 +241,28 @@ function MVPLayoutInner({ children }) {
           })),
       ]
     : baseNav;
-  // Platform Admin only entries (Super Administrators run a client tenant and have
-  // no business there). They are appended for that one role instead of living in
-  // NAV_CONFIG, so no other role can inherit them, and the filter below strips
-  // them defensively for everyone else.
-  const platformOnlyNav = [
-    { label: 'Blog', path: '/BlogManager', icon: PenLine },
-    { label: 'Atreus in Teams', path: '/teams-integration', icon: Bot },
+  // Entries that do not belong to a role. The blog is Platform Admin only (Super
+  // Administrators run a client tenant and have no business there). The Teams
+  // console is the Platform Admin, or a person the tenant has named on its own
+  // record. Both are appended rather than living in NAV_CONFIG, and the filter
+  // below strips them defensively for anyone not entitled to them.
+  const blogNavItem = { label: 'Blog', path: '/BlogManager', icon: PenLine };
+  const teamsNavItem = { label: 'Atreus in Teams', path: '/teams-integration', icon: Bot };
+  const canOpenTeams = isPlatformAdminRole || !!teamsAccess?.canManage;
+  const extraNavItems = [
+    ...(isPlatformAdminRole ? [blogNavItem] : []),
+    ...(canOpenTeams ? [teamsNavItem] : []),
   ];
-  const platformOnlyPaths = platformOnlyNav.map(item => item.path);
-  const navItems = isPlatformAdminRole
-    ? rawNavItems.some(item => item.group)
-      ? rawNavItems.map(item => item.group
-          ? { ...item, children: [...(item.children || []), ...platformOnlyNav] }
-          : item)
-      : [...rawNavItems, ...platformOnlyNav]
-    : rawNavItems.map(item => item.group
-        ? { ...item, children: (item.children || []).filter(child => !platformOnlyPaths.includes(child.path)) }
-        : item);
+  const hiddenNavPaths = [
+    ...(isPlatformAdminRole ? [] : [blogNavItem.path]),
+    ...(canOpenTeams ? [] : [teamsNavItem.path]),
+  ];
+  const hasNavGroup = rawNavItems.some(item => item.group);
+  const navItems = rawNavItems
+    .map(item => item.group
+      ? { ...item, children: [...(item.children || []).filter(child => !hiddenNavPaths.includes(child.path)), ...extraNavItems] }
+      : item)
+    .concat(hasNavGroup ? [] : extraNavItems);
 
   // Determine if current page is a "sub-page" (not a core nav root)
   const coreNavPaths = navItems.flatMap(i => i.group ? i.children.map(c => c.path.split('?')[0]) : [i.path.split('?')[0]]);

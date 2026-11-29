@@ -31,21 +31,41 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // Only the Platform Administrator may change a customer's tenant connection,
-    // identity links, live actions or delivery credentials.
     const role = roleOf(user);
-    if (role !== 'Platform Admin') {
-      return Response.json({ error: 'FORBIDDEN' }, { status: 403 });
-    }
+    const isPlatformAdmin = role === 'Platform Admin';
 
     const body = await req.json().catch(() => ({}));
     const action = body?.action;
-    const ctx = await resolveActiveClient(base44, user, body?.client_id || null);
+
+    // A caller-supplied tenant is honoured only for the Platform Administrator.
+    // A granted manager is always pinned to their own membership.
+    const ctx = await resolveActiveClient(base44, user, isPlatformAdmin ? body?.client_id || null : null);
     if (!ctx.client_id) {
       return Response.json({ error: ctx.blocked_reason || 'TENANT_NOT_ASSIGNED' }, { status: 403 });
     }
     const clientId = ctx.client_id;
     const service = base44.asServiceRole;
+
+    const config =
+      rows(await service.entities.TeamsTenantConfig.filter({ client_id: clientId }).catch(() => []))[0] || null;
+
+    // Who may manage this connection: the Platform Administrator, or a person the
+    // tenant named on its own record. The grant lives on the tenant, never on the
+    // person, so it cannot be written from their own session.
+    const managerEmails = (config?.integration_manager_emails || []).map((e: any) =>
+      String(e).toLowerCase()
+    );
+    const canManage = isPlatformAdmin || managerEmails.includes(String(user.email || '').toLowerCase());
+    if (!canManage) {
+      return Response.json(
+        {
+          error: 'FORBIDDEN',
+          message:
+            'Only the Platform Administrator or a named manager of this organisation can change this connection.',
+        },
+        { status: 403 }
+      );
+    }
 
     // ── Identity links ───────────────────────────────────────────────────────
     if (action === 'approve' || action === 'map' || action === 'revoke' || action === 'deny') {
@@ -122,10 +142,6 @@ Deno.serve(async (req) => {
     }
 
     // ── Everything below changes the tenant's rules ──────────────────────────
-    const configRows = rows(
-      await service.entities.TeamsTenantConfig.filter({ client_id: clientId }).catch(() => [])
-    );
-    const config = configRows[0] || null;
 
     if (action === 'upsert_config') {
       const tenantId = String(body?.microsoft_tenant_id || config?.microsoft_tenant_id || '').trim();
@@ -169,6 +185,15 @@ Deno.serve(async (req) => {
         notes: body?.notes ?? config?.notes ?? null,
         configured_by_email: user.email,
       };
+
+      // The list of named managers is itself a grant, so only the Platform
+      // Administrator may change it — otherwise a manager could add an accomplice.
+      patch.integration_manager_emails =
+        isPlatformAdmin && Array.isArray(body?.integration_manager_emails)
+          ? body.integration_manager_emails
+              .map((e: any) => String(e).trim().toLowerCase())
+              .filter(Boolean)
+          : config?.integration_manager_emails || [];
 
       // Reaching a stage switches on that stage's default actions. An existing
       // enabled list is never silently replaced.
