@@ -81,7 +81,6 @@ const NAV_CONFIG = {
      { label: 'Talent Manager', path: '/talent-manager', icon: Layers },
      { label: 'Report Manager', path: '/report-builder-mvp', icon: BarChart2 },
      { label: 'User Management', path: '/UserManagement', icon: UserCog },
-     { label: 'Atreus in Teams', path: '/teams-integration', icon: Bot },
      ]}],
 
   analyst: [
@@ -239,19 +238,23 @@ function MVPLayoutInner({ children }) {
           })),
       ]
     : baseNav;
-  // The blog is Platform Admin only (Super Administrators run a client tenant and
-  // have no business there). The entry is appended for that one role instead of
-  // living in NAV_CONFIG, so no other role can inherit it, and the filter below
-  // strips it defensively for everyone else.
-  const blogNavItem = { label: 'Blog', path: '/BlogManager', icon: PenLine };
+  // Platform Admin only entries (Super Administrators run a client tenant and have
+  // no business there). They are appended for that one role instead of living in
+  // NAV_CONFIG, so no other role can inherit them, and the filter below strips
+  // them defensively for everyone else.
+  const platformOnlyNav = [
+    { label: 'Blog', path: '/BlogManager', icon: PenLine },
+    { label: 'Atreus in Teams', path: '/teams-integration', icon: Bot },
+  ];
+  const platformOnlyPaths = platformOnlyNav.map(item => item.path);
   const navItems = isPlatformAdminRole
     ? rawNavItems.some(item => item.group)
       ? rawNavItems.map(item => item.group
-          ? { ...item, children: [...(item.children || []), blogNavItem] }
+          ? { ...item, children: [...(item.children || []), ...platformOnlyNav] }
           : item)
-      : [...rawNavItems, blogNavItem]
+      : [...rawNavItems, ...platformOnlyNav]
     : rawNavItems.map(item => item.group
-        ? { ...item, children: (item.children || []).filter(child => child.path !== '/BlogManager') }
+        ? { ...item, children: (item.children || []).filter(child => !platformOnlyPaths.includes(child.path)) }
         : item);
 
   // Determine if current page is a "sub-page" (not a core nav root)

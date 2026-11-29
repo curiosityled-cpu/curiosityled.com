@@ -11,13 +11,10 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { resolveActiveClient, membershipClientId } from '../../shared/tenantContext.ts';
 import {
-  ORG_ADMIN_ROLES,
   defaultsForStage,
   getAction,
 } from '../../shared/atreusActions.ts';
 import { sha256Hex } from '../../shared/externalSync.ts';
-
-const CONFIG_ROLES = ['Admin Level 2', 'Super Administrator', 'Platform Admin'];
 
 function rows(result: any): any[] {
   if (Array.isArray(result)) return result;
@@ -34,8 +31,10 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
+    // Only the Platform Administrator may change a customer's tenant connection,
+    // identity links, live actions or delivery credentials.
     const role = roleOf(user);
-    if (!ORG_ADMIN_ROLES.includes(role)) {
+    if (role !== 'Platform Admin') {
       return Response.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
 
@@ -123,10 +122,6 @@ Deno.serve(async (req) => {
     }
 
     // ── Everything below changes the tenant's rules ──────────────────────────
-    if (!CONFIG_ROLES.includes(role)) {
-      return Response.json({ error: 'FORBIDDEN_CONFIG' }, { status: 403 });
-    }
-
     const configRows = rows(
       await service.entities.TeamsTenantConfig.filter({ client_id: clientId }).catch(() => [])
     );

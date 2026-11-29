@@ -128,7 +128,7 @@ export default function TeamsIntegration() {
           <ShieldAlert className="mx-auto h-6 w-6 text-rose-600" />
           <p className="mt-3 text-sm font-semibold text-[var(--ld-text)]">{error}</p>
           <p className="mt-1 text-xs text-[var(--ld-muted)]">
-            Only an organisation administrator can review this connection.
+            Only the Platform Administrator can review this connection.
           </p>
           <Button variant="outline" size="sm" className="mt-4" onClick={reload}>
             Try again
