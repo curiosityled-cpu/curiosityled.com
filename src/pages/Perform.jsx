@@ -370,7 +370,7 @@ export default function Perform() {
             <div className="space-y-6">
               <LeadSection label="Needs attention" description={attentionDescription} collapsible>
                 <AttentionList
-                  items={activeScope === "my" ? items.slice(0, 3) : items}
+                  items={items}
                   loading={loading}
                   emptyTitle={emptyTitle}
                   emptyHint={emptyHint}
