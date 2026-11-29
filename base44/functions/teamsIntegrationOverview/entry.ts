@@ -7,7 +7,7 @@
  */
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { resolveActiveClient } from '../../shared/tenantContext.ts';
-import { catalogueForTenant, ORG_ADMIN_ROLES } from '../../shared/atreusActions.ts';
+import { catalogueForTenant } from '../../shared/atreusActions.ts';
 
 function rows(result: any): any[] {
   if (Array.isArray(result)) return result;
@@ -24,9 +24,12 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    if (!ORG_ADMIN_ROLES.includes(roleOf(user))) {
+    // Platform Admin only. This console configures a client's Microsoft tenant,
+    // which is our responsibility to run — not something a client administrator
+    // sets up for themselves.
+    if (roleOf(user) !== 'Platform Admin') {
       return Response.json(
-        { error: 'FORBIDDEN', message: 'Only organisation administrators can review the Teams integration.' },
+        { error: 'FORBIDDEN', message: 'Only the Platform Administrator can review the Teams integration.' },
         { status: 403 }
       );
     }

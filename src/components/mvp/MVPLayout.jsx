@@ -81,7 +81,6 @@ const NAV_CONFIG = {
      { label: 'Talent Manager', path: '/talent-manager', icon: Layers },
      { label: 'Report Manager', path: '/report-builder-mvp', icon: BarChart2 },
      { label: 'User Management', path: '/UserManagement', icon: UserCog },
-     { label: 'Atreus in Teams', path: '/teams-integration', icon: Bot },
      ]}],
 
   analyst: [
@@ -244,14 +243,19 @@ function MVPLayoutInner({ children }) {
   // living in NAV_CONFIG, so no other role can inherit it, and the filter below
   // strips it defensively for everyone else.
   const blogNavItem = { label: 'Blog', path: '/BlogManager', icon: PenLine };
+  // Atreus in Teams configures a client's Microsoft tenant, which is our job to
+  // run rather than something a client administrator sets up for themselves, so
+  // it is Platform Admin only for the same reason the blog is.
+  const teamsNavItem = { label: 'Atreus in Teams', path: '/teams-integration', icon: Bot };
+  const restrictedPaths = ['/BlogManager', '/teams-integration'];
   const navItems = isPlatformAdminRole
     ? rawNavItems.some(item => item.group)
       ? rawNavItems.map(item => item.group
-          ? { ...item, children: [...(item.children || []), blogNavItem] }
+          ? { ...item, children: [...(item.children || []), blogNavItem, teamsNavItem] }
           : item)
-      : [...rawNavItems, blogNavItem]
+      : [...rawNavItems, blogNavItem, teamsNavItem]
     : rawNavItems.map(item => item.group
-        ? { ...item, children: (item.children || []).filter(child => child.path !== '/BlogManager') }
+        ? { ...item, children: (item.children || []).filter(child => !restrictedPaths.includes(child.path)) }
         : item);
 
   // Determine if current page is a "sub-page" (not a core nav root)
