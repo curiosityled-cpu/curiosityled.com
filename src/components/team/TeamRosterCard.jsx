@@ -5,6 +5,7 @@
  */
 import React, { useState } from "react";
 import { Users, AlertTriangle, ChevronUp, ChevronDown } from "lucide-react";
+import LeadCard from "@/components/lead/ui/LeadCard";
 
 export default function TeamRosterCard({
   count,
@@ -21,30 +22,30 @@ export default function TeamRosterCard({
   const persist = (key, setter) => (v) => { setter(v); try { localStorage.setItem(key, JSON.stringify(v)); } catch {} };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+    <LeadCard padded={false} className="overflow-hidden">
       {/* Accent bar */}
       <div className="h-0.5 w-full" style={{ backgroundColor: '#0202ff' }} />
 
       {/* Header */}
       <button
         onClick={() => persist("cl_collapse_team_roster", setCardExpanded)(!cardExpanded)}
-        className="flex items-center gap-2.5 px-4 py-3.5 w-full text-left group"
+        className="flex items-center gap-2.5 px-5 py-3.5 w-full text-left group"
       >
         <Users className="w-4 h-4 text-[#0202ff] flex-shrink-0" />
-        <p className="text-sm font-semibold text-slate-900 flex-1 group-hover:text-slate-700 transition-colors">
+        <p className="text-sm font-semibold text-[var(--ld-text)] flex-1 group-hover:opacity-80 transition-opacity">
           Team · {count}
         </p>
         {cardExpanded
-          ? <ChevronUp className="w-4 h-4 text-slate-400 flex-shrink-0" />
-          : <ChevronDown className="w-4 h-4 text-slate-400 flex-shrink-0" />}
+          ? <ChevronUp className="w-4 h-4 text-[var(--ld-muted)] flex-shrink-0" />
+          : <ChevronDown className="w-4 h-4 text-[var(--ld-muted)] flex-shrink-0" />}
       </button>
 
       {/* Content */}
       {cardExpanded && (
-        <div className="px-4 pb-4 space-y-3 border-t border-slate-100 pt-3">
-          {/* At-risk sub-card */}
+        <div className="px-5 pb-5 space-y-4 border-t border-[var(--ld-border)] pt-4">
+          {/* At-risk block */}
           {atRisk.length > 0 && (
-            <div className="bg-card border border-border rounded-2xl px-5 py-4">
+            <div className="border-t border-[var(--ld-border)] pt-3 first:border-t-0 first:pt-0">
               <button
                 className="flex items-center justify-between w-full text-left"
                 onClick={() => persist("cl_collapse_team_roster_atrisk", setAtRiskExpanded)(!atRiskExpanded)}
@@ -75,12 +76,12 @@ export default function TeamRosterCard({
             </div>
           )}
 
-          {/* Roster / subtree sub-card */}
-          <div className="bg-card border border-border rounded-2xl overflow-hidden">
+          {/* Roster / subtree block */}
+          <div className="border-t border-[var(--ld-border)] pt-3 first:border-t-0 first:pt-0">
             {children}
           </div>
         </div>
       )}
-    </div>
+    </LeadCard>
   );
 }

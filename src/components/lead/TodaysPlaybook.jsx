@@ -15,6 +15,7 @@ import { base44 } from "@/api/base44Client";
 import Big3QuickSet from "@/components/lead/Big3QuickSet";
 import DecisionJournalCard from "@/components/lead/DecisionJournalCard";
 import PlaybookInsights from "@/components/lead/PlaybookInsights";
+import LeadCard from "@/components/lead/ui/LeadCard";
 import { toast } from "sonner";
 
 // ─── Big 3 item with status toggle ───────────────────────────────────────────
@@ -205,7 +206,7 @@ export default function TodaysPlaybook({ pulse, todayRecord, yesterdayBig3 = [],
   const big3FromYesterday = todayBig3.length === 0 && big3.length > 0;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+    <LeadCard padded={false} className="overflow-hidden">
 
       {/* ── Accent bar ─────────────────────────────────────────────────── */}
       <div className="h-0.5 w-full" style={{ backgroundColor: '#0202ff' }} />
@@ -213,25 +214,25 @@ export default function TodaysPlaybook({ pulse, todayRecord, yesterdayBig3 = [],
       {/* ── Header ──────────────────────────────────────────────────── */}
       <button
         onClick={() => { const v = !playbookExpanded; setPlaybookExpanded(v); try { localStorage.setItem("cl_collapse_playbook", JSON.stringify(v)); } catch {} }}
-        className="flex items-center gap-2.5 px-4 py-3.5 w-full text-left group"
+        className="flex items-center gap-2.5 px-5 py-3.5 w-full text-left group"
       >
         <BookOpen className="w-4 h-4 text-[#0202ff] flex-shrink-0" />
-        <p className="text-sm font-semibold text-slate-900 flex-1 group-hover:text-slate-700 transition-colors">Today's Playbook</p>
+        <p className="text-sm font-semibold text-[var(--ld-text)] flex-1 group-hover:opacity-80 transition-opacity">Today's Playbook</p>
         {big3FromYesterday && (
           <span className="text-[10px] text-[#6c84e8] font-medium bg-[#0202ff]/10 dark:bg-[#0202ff]/15 dark:text-[#8fa4f0] px-2 py-0.5 rounded-full">From last night</span>
         )}
         {playbookExpanded
-          ? <ChevronUp className="w-4 h-4 text-slate-400 flex-shrink-0" />
-          : <ChevronDown className="w-4 h-4 text-slate-400 flex-shrink-0" />}
+          ? <ChevronUp className="w-4 h-4 text-[var(--ld-muted)] flex-shrink-0" />
+          : <ChevronDown className="w-4 h-4 text-[var(--ld-muted)] flex-shrink-0" />}
       </button>
 
       {/* ── Content area ─────────────────────────────────────────────── */}
       {playbookExpanded && (
-      <div className="px-4 pb-4 space-y-3 border-t border-slate-100 pt-3">
+      <div className="px-5 pb-5 space-y-4 border-t border-[var(--ld-border)] pt-4">
 
-        {/* ── BIG 3 sub-card ─────────────────────────────────────────── */}
-        <div className="bg-card border border-border rounded-2xl px-5 py-4">
-          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2">Your Big 3 Priorities</p>
+        {/* ── BIG 3 block ────────────────────────────────────────────── */}
+        <div className="border-t border-[var(--ld-border)] pt-3 first:border-t-0 first:pt-0">
+          <p className="text-[10px] font-bold text-[var(--ld-muted)] uppercase tracking-widest mb-2">Your Big 3 Priorities</p>
           {big3.length > 0 ? (
             <div>
               {big3.map((p, i) => (
@@ -250,9 +251,9 @@ export default function TodaysPlaybook({ pulse, todayRecord, yesterdayBig3 = [],
 
         {/* ── Close the loop sub-card ────────────────────────────────── */}
         {outcomePendingDecisions.length > 0 && (
-          <div className="bg-card border border-border rounded-2xl px-5 py-4">
+          <div className="border-t border-[var(--ld-border)] pt-3">
             <button className="flex items-center justify-between w-full text-left" onClick={() => { const v = !loopExpanded; setLoopExpanded(v); try { localStorage.setItem("cl_collapse_playbook_loop", JSON.stringify(v)); } catch {} }}>
-              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Close the loop</p>
+              <p className="text-[10px] font-bold text-[var(--ld-muted)] uppercase tracking-widest">Close the loop</p>
               {loopExpanded
                 ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
                 : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />}
@@ -298,6 +299,6 @@ export default function TodaysPlaybook({ pulse, todayRecord, yesterdayBig3 = [],
         />
       </div>
       )}
-    </div>
+    </LeadCard>
   );
 }

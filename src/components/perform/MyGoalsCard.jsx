@@ -13,6 +13,7 @@ import {
   ChevronUp,
   ChevronRight,
 } from "lucide-react";
+import LeadCard from "@/components/lead/ui/LeadCard";
 import { Progress } from "@/components/ui/progress";
 
 const clamp = (value) => Math.max(0, Math.min(100, Math.round(value ?? 0)));
@@ -94,7 +95,7 @@ function ProgressRow({ item }) {
 
 function ScoreSection({ label, count, open, onToggle, children }) {
   return (
-    <div className="rounded-2xl border border-border bg-card px-4 py-3">
+    <div className="border-t border-[var(--ld-border)] pt-3 first:border-t-0 first:pt-0">
       <button
         type="button"
         onClick={onToggle}
@@ -147,18 +148,18 @@ export default function MyGoalsCard({ goals = [], kpis = [] }) {
   ].filter((section) => section.count > 0);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-card">
+    <LeadCard padded={false} className="overflow-hidden">
       <div className="h-0.5 w-full bg-[#0202ff]" />
 
       {sections.length === 0 ? (
-        <div className="px-4 py-5">
+        <div className="px-5 py-5">
           <p className="text-sm font-semibold text-foreground">No outcomes yet</p>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
             Set a KPI, goal or OKR and its progress shows up here.
           </p>
         </div>
       ) : (
-        <div className="space-y-3 p-3">
+        <div className="space-y-4 px-5 pb-4 pt-4">
           {sections.map((section) => (
             <ScoreSection
               key={section.key}
@@ -173,7 +174,7 @@ export default function MyGoalsCard({ goals = [], kpis = [] }) {
         </div>
       )}
 
-      <div className="border-t border-border px-4 py-2.5">
+      <div className="border-t border-[var(--ld-border)] px-5 py-3">
         <Link
           to="/my-performance"
           className="inline-flex items-center gap-1 text-xs font-semibold text-[#0202ff]"
@@ -181,6 +182,6 @@ export default function MyGoalsCard({ goals = [], kpis = [] }) {
           Open my performance <ChevronRight className="h-3 w-3" />
         </Link>
       </div>
-    </div>
+    </LeadCard>
   );
 }

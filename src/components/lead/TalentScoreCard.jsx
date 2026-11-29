@@ -12,6 +12,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useActiveClientId } from "@/components/contexts/ClientContext";
 import { Progress } from "@/components/ui/progress";
+import LeadCard from "@/components/lead/ui/LeadCard";
 
 const DIRECTION_ICONS = {
   higher_better: { icon: TrendingUp, color: "text-emerald-600" },
@@ -110,7 +111,7 @@ export default function TalentScorecard({ kpis = [], cascadedGoals = [], goals =
   const hasAnyData = hasPerfData || hasDevData;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+    <LeadCard padded={false} className="overflow-hidden">
 
       {/* ── Accent bar ─────────────────────────────────────────────────── */}
       <div className="h-0.5 w-full" style={{ backgroundColor: '#0202ff' }} />
@@ -118,22 +119,22 @@ export default function TalentScorecard({ kpis = [], cascadedGoals = [], goals =
       {/* ── Header ──────────────────────────────────────────────────── */}
       <button
         onClick={() => { const v = !scorecardExpanded; setScorecardExpanded(v); try { localStorage.setItem("cl_collapse_scorecard", JSON.stringify(v)); } catch {} }}
-        className="flex items-center gap-2.5 px-4 py-3.5 w-full text-left group"
+        className="flex items-center gap-2.5 px-5 py-3.5 w-full text-left group"
       >
         <Trophy className="w-4 h-4 text-[#0202ff] flex-shrink-0" />
-        <p className="text-sm font-semibold text-slate-900 flex-1 group-hover:text-slate-700 transition-colors">Talent Scorecard</p>
+        <p className="text-sm font-semibold text-[var(--ld-text)] flex-1 group-hover:opacity-80 transition-opacity">Talent Scorecard</p>
         {scorecardExpanded
-          ? <ChevronUp className="w-4 h-4 text-slate-400 flex-shrink-0" />
-          : <ChevronDown className="w-4 h-4 text-slate-400 flex-shrink-0" />}
+          ? <ChevronUp className="w-4 h-4 text-[var(--ld-muted)] flex-shrink-0" />
+          : <ChevronDown className="w-4 h-4 text-[var(--ld-muted)] flex-shrink-0" />}
       </button>
 
       {/* ── Content area ─────────────────────────────────────────────── */}
       {scorecardExpanded && (
-      <div className="px-4 pb-4 space-y-3 border-t border-slate-100 pt-3">
+      <div className="px-5 pb-5 space-y-4 border-t border-[var(--ld-border)] pt-4">
 
         {/* ── Empty state when no performance or development data ─────── */}
         {!hasAnyData && (
-          <div className="bg-card border border-dashed border-border rounded-2xl px-5 py-6 text-center">
+          <div className="rounded-xl border border-dashed border-[var(--ld-border)] px-5 py-6 text-center">
             <Trophy className="w-6 h-6 text-muted-foreground/40 mx-auto mb-2" />
             <p className="text-xs font-medium text-foreground mb-1">No talent data yet</p>
             <p className="text-[10px] text-muted-foreground mb-3 leading-relaxed">
@@ -149,7 +150,7 @@ export default function TalentScorecard({ kpis = [], cascadedGoals = [], goals =
 
         {/* ── KPI sub-card ────────────────────────────────────────────── */}
         {topKpis.length > 0 && (
-          <div className="bg-card border border-border rounded-2xl px-5 py-4">
+          <div className="border-t border-[var(--ld-border)] pt-3 first:border-t-0 first:pt-0">
             <button
               className="flex items-center justify-between w-full text-left"
               onClick={() => { const v = !kpiExpanded; setKpiExpanded(v); try { localStorage.setItem("cl_collapse_scorecard_kpi", JSON.stringify(v)); } catch {} }}
@@ -172,7 +173,7 @@ export default function TalentScorecard({ kpis = [], cascadedGoals = [], goals =
 
         {/* ── Goals sub-card (Org Goals + My Goals) ──────────────────── */}
         {(activeCascaded.length > 0 || activeGoals.length > 0) && (
-          <div className="bg-card border border-border rounded-2xl px-5 py-4">
+          <div className="border-t border-[var(--ld-border)] pt-3 first:border-t-0 first:pt-0">
             <button
               className="flex items-center justify-between w-full text-left"
               onClick={() => { const v = !goalsExpanded; setGoalsExpanded(v); try { localStorage.setItem("cl_collapse_scorecard_goals", JSON.stringify(v)); } catch {} }}
@@ -233,7 +234,7 @@ export default function TalentScorecard({ kpis = [], cascadedGoals = [], goals =
 
         {/* ── My Development sub-card ───────────────────────────────── */}
         {hasDevData && (
-          <div className="bg-card border border-border rounded-2xl px-5 py-4">
+          <div className="border-t border-[var(--ld-border)] pt-3 first:border-t-0 first:pt-0">
             <button
               className="flex items-center justify-between w-full text-left"
               onClick={() => { const v = !devExpanded; setDevExpanded(v); try { localStorage.setItem("cl_collapse_scorecard_dev", JSON.stringify(v)); } catch {} }}
@@ -264,6 +265,6 @@ export default function TalentScorecard({ kpis = [], cascadedGoals = [], goals =
         )}
       </div>
       )}
-    </div>
+    </LeadCard>
   );
 }

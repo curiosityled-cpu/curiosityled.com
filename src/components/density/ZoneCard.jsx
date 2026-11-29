@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
+import LeadCard from "@/components/lead/ui/LeadCard";
 
 export default function ZoneCard({
   title,
@@ -26,31 +27,31 @@ export default function ZoneCard({
   };
 
   return (
-    <div className={cn("bg-white rounded-2xl border border-slate-200/80 overflow-hidden", className)}>
+    <LeadCard padded={false} className={cn("overflow-hidden", className)}>
       <div className="h-0.5 w-full" style={{ backgroundColor: accentColor }} />
       {collapsible ? (
         <button
           type="button"
           onClick={toggleExpanded}
-          className="flex items-center gap-2.5 px-4 py-3.5 w-full text-left transition-colors group"
+          className="flex items-center gap-2.5 px-5 py-3.5 w-full text-left transition-colors group"
         >
           {Icon && <Icon className={cn("w-4 h-4 flex-shrink-0", iconColor)} />}
-          <p className="text-sm font-semibold text-slate-900 flex-1">{title}</p>
+          <p className="text-sm font-semibold text-[var(--ld-text)] flex-1">{title}</p>
           {expanded
-            ? <ChevronUp className="w-4 h-4 text-slate-400 flex-shrink-0" />
-            : <ChevronDown className="w-4 h-4 text-slate-400 flex-shrink-0" />}
+            ? <ChevronUp className="w-4 h-4 text-[var(--ld-muted)] flex-shrink-0" />
+            : <ChevronDown className="w-4 h-4 text-[var(--ld-muted)] flex-shrink-0" />}
         </button>
       ) : (
-        <div className="flex items-center gap-2.5 px-4 py-3.5">
+        <div className="flex items-center gap-2.5 px-5 py-3.5">
           {Icon && <Icon className={cn("w-4 h-4 flex-shrink-0", iconColor)} />}
-          <p className="text-sm font-semibold text-slate-900 flex-1">{title}</p>
+          <p className="text-sm font-semibold text-[var(--ld-text)] flex-1">{title}</p>
         </div>
       )}
       {(!collapsible || expanded) && (
-        <div className="px-4 pb-4 space-y-3 border-t border-slate-100 pt-3">
+        <div className="px-5 pb-5 space-y-4 border-t border-[var(--ld-border)] pt-4">
           {children}
         </div>
       )}
-    </div>
+    </LeadCard>
   );
 }
