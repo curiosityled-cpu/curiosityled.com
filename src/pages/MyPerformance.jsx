@@ -1,4 +1,5 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import MVPPageLayout from "@/components/mvp/MVPPageLayout";
 import { Loader2 } from "lucide-react";
@@ -8,6 +9,7 @@ import PerformanceMetricsRow from "@/components/performance/PerformanceMetricsRo
 
 export default function MyPerformance() {
   const { user, loading } = useAuth();
+  const navigate = useNavigate();
 
   if (loading || !user) {
     return (
@@ -23,6 +25,7 @@ export default function MyPerformance() {
     <MVPPageLayout
       title="My Performance"
       subtitle="Track your goals, KPIs, and OKRs"
+      onBack={() => navigate(-1)}
     >
       <PerformanceMetricsRow />
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.15 }}>

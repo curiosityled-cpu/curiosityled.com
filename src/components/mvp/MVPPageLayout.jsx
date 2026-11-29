@@ -3,14 +3,33 @@
  * Expands/contracts fluidly as the sidebar collapses/expands.
  */
 import React from "react";
+import { ChevronLeft } from "lucide-react";
 import { useSidebar } from "./MVPLayout";
 
-export default function MVPPageLayout({ title, subtitle, action, children }) {
+export default function MVPPageLayout({
+  title,
+  subtitle,
+  action,
+  onBack,
+  backLabel = "Back",
+  children,
+}) {
   const { collapsed } = useSidebar();
 
   return (
     <div className="min-h-screen transition-all duration-200">
       <div className="w-full min-w-0 overflow-x-hidden px-4 sm:px-6 py-4 sm:py-6 space-y-4 transition-all duration-200">
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-gray-500 hover:text-gray-900 transition-colors"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+            {backLabel}
+          </button>
+        )}
+
         {/* Page header */}
         {(title || action) && (
           <div className="flex items-start justify-between gap-4">

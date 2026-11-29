@@ -5,7 +5,7 @@
  * captured for yourself or a person in scope, and the question-level insights
  * built from what people actually reported.
  */
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { CalendarDays, LineChart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import CheckInHistory from "@/components/performance-mgmt/oneonone/CheckInHistory";
@@ -20,6 +20,12 @@ export default function CheckInScope({ user, defaultAudience = "self", initialVi
   const [view, setView] = useState(
     VIEWS.some((v) => v.id === initialView) ? initialView : "history"
   );
+
+  // A link can ask for a view while this scope is already on screen
+  // (?tab=insights), so a changed request is followed, not just the first one.
+  useEffect(() => {
+    if (VIEWS.some((v) => v.id === initialView)) setView(initialView);
+  }, [initialView]);
 
   return (
     <div className="space-y-4">

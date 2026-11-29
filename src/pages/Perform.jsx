@@ -10,6 +10,7 @@
  * completes it (Reviews, Lead's check-in, My Performance).
  */
 import React, { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
@@ -167,15 +168,17 @@ export default function Perform() {
   const storageKey = user?.email ? `perform:scope:${user.email}` : null;
   // A link can open a scope directly (?scope=checkins), and that wins over the
   // remembered one.
+  const location = useLocation();
+  const navigate = useNavigate();
   const urlScope = useMemo(
-    () => new URLSearchParams(window.location.search).get("scope"),
-    []
+    () => new URLSearchParams(location.search).get("scope"),
+    [location.search]
   );
   // ?scope=insights was the old address of the insights reading; it now opens
   // the Check-ins scope on its Insights tab.
   const urlTab = useMemo(
-    () => new URLSearchParams(window.location.search).get("tab"),
-    []
+    () => new URLSearchParams(location.search).get("tab"),
+    [location.search]
   );
   const [scope, setScope] = useState(
     urlScope === "insights" ? "checkins" : urlScope || "my"
@@ -193,14 +196,30 @@ export default function Perform() {
     }
   }, [storageKey, urlScope]);
 
+  // Links into this page can arrive while it is already open (the check-in
+  // links under the hero): the query is the instruction, so it is followed.
+  useEffect(() => {
+    const next = urlScope === "insights" ? "checkins" : urlScope;
+    if (next) setScope(next);
+  }, [urlScope, urlTab]);
+
   const chooseScope = (id) => {
     setScope(id);
-    if (!storageKey) return;
-    try {
-      localStorage.setItem(storageKey, id);
-    } catch {
-      /* ignore */
+    if (storageKey) {
+      try {
+        localStorage.setItem(storageKey, id);
+      } catch {
+        /* ignore */
+      }
     }
+    // The address follows the scope, so a link into another scope always
+    // changes the URL — and a link into this one is followed when it does.
+    const params = new URLSearchParams(location.search);
+    if (id === "my") params.delete("scope");
+    else params.set("scope", id);
+    params.delete("tab");
+    const query = params.toString();
+    navigate(`/team${query ? `?${query}` : ""}`, { replace: true });
   };
 
   const activeScope = scopes.some((s) => s.id === scope) ? scope : "my";
@@ -372,7 +391,7 @@ export default function Perform() {
           <div className="grid items-start gap-6 lg:grid-cols-2">
             <LeadSection label="Needs attention" description={attentionDescription} collapsible>
               <AttentionList
-                items={items}
+                items={activeScope === "my" ? items.slice(0, 3) : items}
                 loading={loading}
                 emptyTitle={emptyTitle}
                 emptyHint={emptyHint}
@@ -389,9 +408,9 @@ export default function Perform() {
                 </LeadSection>
 
                 <LeadSection
-                  label="Goals & outcomes"
+                  label="Outcomes"
                   collapsible
-                  description="What you're working towards, and where it stands."
+                  description="Your KPIs, goals and OKRs — and where each stands."
                 >
                   <MyGoalsCard goals={goals} kpis={kpis} />
                 </LeadSection>
