@@ -26,7 +26,7 @@ export default function TeamRollupList({ teams = [] }) {
         const size = team.subtree_size ?? 0;
         const atRisk = team.at_risk_count ?? 0;
         return (
-          <div key={team.email} className="px-4 py-3 border-b border-[var(--ld-border)]">
+          <div key={team.email} className="px-5 py-3 border-b border-[var(--ld-border)]">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-full bg-[var(--ld-panel)] flex items-center justify-center flex-shrink-0">
                 <span className="text-xs font-bold text-[var(--ld-muted)]">
@@ -54,7 +54,7 @@ export default function TeamRollupList({ teams = [] }) {
           </div>
         );
       })}
-      <div className="px-4 py-2.5">
+      <div className="px-5 py-2.5">
         <Link
           to="/reviews"
           className="inline-flex items-center gap-1 text-xs font-semibold text-[#0202ff]"

@@ -875,3 +875,12 @@ h4.text-xs {
   background-color: var(--ld-surface);
   box-shadow: 0 1px 2px rgba(26, 26, 26, 0.04), 0 10px 28px -20px rgba(26, 26, 26, 0.25);
 }
+
+/* A card inside a card is not a second surface: the outer card's header and the
+   inner content read as one card rather than a box inside a box. */
+.ld-card .ld-card {
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}

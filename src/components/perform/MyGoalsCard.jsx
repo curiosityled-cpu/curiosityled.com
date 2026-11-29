@@ -149,8 +149,6 @@ export default function MyGoalsCard({ goals = [], kpis = [] }) {
 
   return (
     <LeadCard padded={false} className="overflow-hidden">
-      <div className="h-0.5 w-full bg-[#0202ff]" />
-
       {sections.length === 0 ? (
         <div className="px-5 py-5">
           <p className="text-sm font-semibold text-foreground">No outcomes yet</p>

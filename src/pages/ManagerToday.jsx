@@ -582,9 +582,10 @@ export default function ManagerToday() {
           <LeadSection
             label="Your team"
             description="Pulse, roster and talent read across your reporting tree."
-          >
+          />
+          <div className="mt-3">
             <TeamOverviewSection rollup={teamRollup} />
-          </LeadSection>
+          </div>
         </div>
       )}
 

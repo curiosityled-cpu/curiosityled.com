@@ -53,7 +53,7 @@ export default function AttentionList({ items = [], loading, emptyTitle, emptyHi
           <Link
             key={item.id}
             to={item.to}
-            className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--ld-border)] last:border-0 hover:bg-[var(--ld-panel)] transition-colors group"
+            className="flex items-center gap-3 px-5 py-3.5 border-b border-[var(--ld-border)] last:border-0 hover:bg-[var(--ld-panel)] transition-colors group"
           >
             <div
               className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${

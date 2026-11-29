@@ -26,7 +26,7 @@ export default function PeopleList({ people = [], emptyTitle, emptyHint, footer 
       {people.map((person) => (
         <div
           key={person.id}
-          className="flex items-center gap-3 px-4 py-3 border-b border-[var(--ld-border)]"
+          className="flex items-center gap-3 px-5 py-3 border-b border-[var(--ld-border)]"
         >
           <div className="w-8 h-8 rounded-full bg-[var(--ld-panel)] flex items-center justify-center flex-shrink-0">
             <span className="text-xs font-bold text-[var(--ld-muted)]">
@@ -47,7 +47,7 @@ export default function PeopleList({ people = [], emptyTitle, emptyHint, footer 
         </div>
       ))}
       {footer && (
-        <div className="px-4 py-2.5">
+        <div className="px-5 py-2.5">
           <Link
             to={footer.to}
             className="inline-flex items-center gap-1 text-xs font-semibold text-[#0202ff]"
