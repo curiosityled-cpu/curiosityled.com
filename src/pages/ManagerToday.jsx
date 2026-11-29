@@ -18,10 +18,8 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useAtreusChat } from "@/components/ai/AtreusContext";
 import { useAtreusOrchestrator } from "@/components/ai/useAtreusOrchestrator";
-import { ChevronRight, MessageSquare, SlidersHorizontal, X, Target, Lightbulb, Sparkles } from "lucide-react";
+import { ChevronRight, SlidersHorizontal, X, Target, Lightbulb, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import ToneOnboarding from "@/components/checkin/ToneOnboarding";
-import { isImpersonating } from "@/lib/impersonation";
 import CheckInSettings from "@/components/checkin/CheckInSettings";
 import MorningCheckIn from "@/components/checkin/MorningCheckIn";
 import EveningCheckIn from "@/components/checkin/EveningCheckIn";
@@ -227,20 +225,6 @@ export default function ManagerToday() {
     enabled: !!user?.email, staleTime: 5 * 60 * 1000,
   });
 
-  // Set the moment the person saves a tone, so the section stays gone for this
-  // visit even if a refetch is slow or returns before the record is readable.
-  const [toneChosen, setToneChosen] = useState(false);
-  const { data: tonePref = null, isPending: tonePending } = useQuery({
-    queryKey: ['ml-tone', user?.email],
-    queryFn: async () => {
-      try {
-        const rows = await base44.entities.TonePreference.filter({ user_email: user.email }, null, 1);
-        return rows[0] || null;
-      } catch { return null; }
-    },
-    enabled: !!user?.email, staleTime: 0, refetchOnMount: true,
-  });
-
   // Trends and pulses both feed the Patterns card, so they carry the tenant scope:
   // a manager working across two organisations reads only the active one here.
   const tenantScope = useMemo(() => (activeClientId ? { client_id: activeClientId } : {}), [activeClientId]);
@@ -403,13 +387,6 @@ export default function ManagerToday() {
     staleTime: 60_000,
   });
 
-  // Only surface tone onboarding once the preference query has resolved —
-  // otherwise the banner flashes on every load while tonePref is still null
-  // during the initial fetch (the "old-style Atreus settings" flash).
-  // Never during proxy-as-user: that person's missing preference is theirs to
-  // set, and the admin viewing their screen should not be prompted for it.
-  const needsToneOnboarding =
-    !isImpersonating() && !toneChosen && !tonePending && tonePref === null;
   const firstName = getFirstName(user);
   const hour = parseInt(new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/New_York', hour: 'numeric', hour12: false
@@ -551,29 +528,6 @@ export default function ManagerToday() {
   return (
     <div className="min-h-screen">
       <div className="mx-auto max-w-6xl px-4 py-6">
-      {/* Tone onboarding banner (if needed) */}
-      {needsToneOnboarding && (
-        <div className="mb-4 bg-white rounded-2xl border border-[#0202ff]/20 shadow-sm overflow-hidden">
-          <div className="px-4 pt-4 pb-2 flex items-center gap-2">
-            <div className="w-6 h-6 rounded-lg bg-[var(--ld-accent)] flex items-center justify-center flex-shrink-0">
-              <MessageSquare className="w-3 h-3 text-white" />
-            </div>
-            <p className="text-xs font-semibold text-slate-900">How should Atreus talk to you?</p>
-          </div>
-          <div className="px-4 pb-4">
-            <ToneOnboarding existingTone={null} onComplete={(tone) => {
-              setToneChosen(true);
-              queryClient.setQueryData(['ml-tone', user?.email], (old) => ({
-                ...old,
-                user_email: user?.email,
-                tone_mode: tone,
-                teams_onboarding_complete: true,
-              }));
-            }} />
-          </div>
-        </div>
-      )}
-
       {/* ── Headline Tier Hero ── */}
       <DynamicHeroHeader
         firstName={firstName}
