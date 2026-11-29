@@ -15,6 +15,7 @@ import SyncHealthPanel from "@/components/teams/SyncHealthPanel";
 import SyncSystemsCard from "@/components/teams/SyncSystemsCard";
 import ContextSourcesCard from "@/components/teams/ContextSourcesCard";
 import IntegrationManagersCard from "@/components/teams/IntegrationManagersCard";
+import OutlookConnectionCard from "@/components/teams/OutlookConnectionCard";
 import ActionAuditPanel from "@/components/teams/ActionAuditPanel";
 import RolloutStageCard from "@/components/teams/RolloutStageCard";
 import MapIdentityDialog from "@/components/teams/MapIdentityDialog";
@@ -200,6 +201,7 @@ export default function TeamsIntegration() {
                 busy={savingConfig}
                 canConfigure={data.canConfigure}
               />
+              <OutlookConnectionCard config={data.config} />
               <IntegrationManagersCard
                 config={data.config}
                 onSave={saveConfig}
