@@ -30,7 +30,7 @@ export default function MiddayPriorityLoop({ todayRecord, onComplete }) {
 
   if (alreadyDone) {
     return (
-      <div className="bg-card rounded-2xl border border-blue-200/60 px-4 py-3 flex items-center gap-3">
+      <div className="ld-card px-4 py-3 flex items-center gap-3">
         <CheckCircle2 className="w-4 h-4 text-blue-500 flex-shrink-0" />
         <div>
           <p className="text-sm font-semibold text-foreground">Midday loop done</p>
@@ -62,7 +62,7 @@ export default function MiddayPriorityLoop({ todayRecord, onComplete }) {
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
+    <div className="ld-card overflow-hidden">
       <div className="px-4 pt-4 pb-3 border-b border-border flex items-center gap-2">
         <Repeat className="w-4 h-4 text-blue-400" />
         <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Midday priority loop</p>

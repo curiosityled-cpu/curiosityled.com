@@ -317,8 +317,8 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
   // Done state — collapsible
   if (step === 6 && !editMode) {
     return (
-      <div className="bg-card rounded-2xl border border-emerald-200/60 overflow-hidden">
-        <div className="px-4 py-3.5 flex items-center gap-3">
+      <div className="ld-card overflow-hidden">
+        <div className="px-5 py-3.5 flex items-center gap-3">
           <button
             className="flex items-center gap-3 flex-1 min-w-0 text-left"
             onClick={() => setExpanded(v => !v)}
@@ -371,15 +371,15 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
     const measure = MEASURES[editStep - 1];
     const question = questions?.[measure.key] || `Rate your ${measure.label.toLowerCase()} right now.`;
     return (
-      <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-        <div className="px-4 pt-4 pb-3 border-b border-border flex items-center gap-2">
+      <div className="ld-card overflow-hidden">
+        <div className="px-5 pt-4 pb-3 border-b border-[var(--ld-border)] flex items-center gap-2">
           <Sun className="w-4 h-4 text-amber-400" />
           <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Edit morning check-in</p>
           <span className="ml-auto text-xs text-muted-foreground">{editStep}/{MEASURES.length}</span>
         </div>
         <div className="h-1 bg-muted"><div className="h-1 bg-[#0202ff] transition-all" style={{ width: `${(editStep/MEASURES.length)*100}%` }} /></div>
         <AnimatePresence mode="wait">
-          <motion.div key={editStep} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.2 }} className="px-4 py-5 space-y-4">
+          <motion.div key={editStep} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.2 }} className="px-5 py-5 space-y-4">
             <div className="flex items-center gap-2"><span className="text-xl">{measure.emoji}</span><p className="text-xs font-semibold text-[#0202ff] uppercase tracking-wide">{measure.label} · {measure.desc}</p></div>
             <p className="text-sm font-medium text-foreground leading-snug">{question}</p>
             <ScorePicker value={scores[measure.key]} onChange={(v) => setScores(s => ({ ...s, [measure.key]: v }))} />
@@ -436,12 +436,12 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
       );
     }
     return (
-      <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-        <div className="px-4 pt-4 pb-3 border-b border-border flex items-center gap-2">
+      <div className="ld-card overflow-hidden">
+        <div className="px-5 pt-4 pb-3 border-b border-[var(--ld-border)] flex items-center gap-2">
           <Sun className="w-4 h-4 text-amber-400" />
           <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Morning check-in</p>
         </div>
-        <div className="px-4 py-5 space-y-4">
+        <div className="px-5 py-5 space-y-4">
           <p className="text-sm text-muted-foreground leading-relaxed">
             Ready when you are — log your morning intent for today.
           </p>
@@ -461,9 +461,9 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
   const question = questions?.[measure.key] || `Rate your ${measure.label.toLowerCase()} right now.`;
 
   return (
-    <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
+    <div className="ld-card overflow-hidden">
       {/* Header */}
-      <div className="px-4 pt-4 pb-3 border-b border-border flex items-center gap-2">
+      <div className="px-5 pt-4 pb-3 border-b border-[var(--ld-border)] flex items-center gap-2">
         <Sun className="w-4 h-4 text-amber-400" />
         <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Morning check-in</p>
         <span className="ml-auto text-xs text-muted-foreground">{step}/{MEASURES.length}</span>
@@ -481,7 +481,7 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -20 }}
           transition={{ duration: 0.2 }}
-          className="px-4 py-5 space-y-4"
+          className="px-5 py-5 space-y-4"
         >
           {/* Measure label */}
           <div className="flex items-center gap-2">

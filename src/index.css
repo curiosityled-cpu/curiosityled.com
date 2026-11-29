@@ -862,3 +862,16 @@ h4.text-xs {
   --ld-purple: #b47bf0;
   --ld-dash: #2a231c;
 }
+
+/* ── The Lead card, as a class ──────────────────────────────────────────────
+   One surface for everything a manager reads: the Lead palette's border and
+   fill, a generous radius, one soft shadow. LeadCard renders it, and a screen
+   that must keep its own wrapper markup carries it as a class so it sits on
+   the same surface as every other card.
+─────────────────────────────────────────────────────────────────────────── */
+.ld-card {
+  border-radius: 1rem;
+  border: 1px solid var(--ld-border);
+  background-color: var(--ld-surface);
+  box-shadow: 0 1px 2px rgba(26, 26, 26, 0.04), 0 10px 28px -20px rgba(26, 26, 26, 0.25);
+}

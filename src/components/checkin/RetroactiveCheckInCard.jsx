@@ -344,7 +344,7 @@ export default function RetroactiveCheckInCard({ initialDate, initialType, editM
   };
 
   return (
-    <Card className="shadow-sm border border-gray-100">
+    <Card className="ld-card">
       <CardContent className="p-4 space-y-4">
         <div className="flex items-center gap-2">
           <CalendarClock className="w-4 h-4 text-[#0202ff]" />

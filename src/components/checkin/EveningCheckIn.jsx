@@ -431,8 +431,8 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
   if (step === 7 && !editMode) {
     const big3 = localBig3 ?? todayRecord?.big3_priorities ?? [];
     return (
-      <div className="bg-card rounded-2xl border border-indigo-200/60 overflow-hidden">
-        <div className="px-4 py-3.5 flex items-center gap-3">
+      <div className="ld-card overflow-hidden">
+        <div className="px-5 py-3.5 flex items-center gap-3">
           <button
             className="flex items-center gap-3 flex-1 min-w-0 text-left"
             onClick={() => setExpanded(v => !v)}
@@ -488,12 +488,12 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
   if (editMode) {
     if (editStep === 6) {
       return (
-        <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-          <div className="px-4 pt-4 pb-3 border-b border-border flex items-center gap-2">
+        <div className="ld-card overflow-hidden">
+          <div className="px-5 pt-4 pb-3 border-b border-[var(--ld-border)] flex items-center gap-2">
             <Moon className="w-4 h-4 text-indigo-400" />
             <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Edit Big 3</p>
           </div>
-          <div className="px-4 py-5">
+          <div className="px-5 py-5">
             <Big3Step key={`edit-big3-${editStep}`} goals={goals} onSave={handleEditSave} onSkip={() => { setEditMode(false); setExpanded(false); }} initialPriorities={localBig3 ?? todayRecord?.big3_priorities} />
               <button onClick={() => { setEditMode(false); setExpanded(false); }} className="mt-2 text-xs text-muted-foreground hover:text-foreground w-full text-center">Cancel</button>
           </div>
@@ -503,15 +503,15 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
     const measure = MEASURES[editStep - 1];
     const question = questions?.[measure.key] || `Rate your ${measure.label.toLowerCase()} for today.`;
     return (
-      <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-        <div className="px-4 pt-4 pb-3 border-b border-border flex items-center gap-2">
+      <div className="ld-card overflow-hidden">
+        <div className="px-5 pt-4 pb-3 border-b border-[var(--ld-border)] flex items-center gap-2">
           <Moon className="w-4 h-4 text-indigo-400" />
           <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Edit evening check-in</p>
           <span className="ml-auto text-xs text-muted-foreground">{editStep}/{MEASURES.length}</span>
         </div>
         <div className="h-1 bg-muted"><div className="h-1 bg-indigo-500 transition-all" style={{ width: `${(editStep/MEASURES.length)*100}%` }} /></div>
         <AnimatePresence mode="wait">
-          <motion.div key={editStep} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.2 }} className="px-4 py-5 space-y-4">
+          <motion.div key={editStep} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.2 }} className="px-5 py-5 space-y-4">
             <div className="flex items-center gap-2"><span className="text-xl">{measure.emoji}</span><p className="text-xs font-semibold text-indigo-500 uppercase tracking-wide">{measure.label} · {measure.desc}</p></div>
             <p className="text-sm font-medium text-foreground leading-snug">{question}</p>
             <ScorePicker value={scores[measure.key]} onChange={(v) => setScores(s => ({ ...s, [measure.key]: v }))} />
@@ -549,14 +549,14 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
   // Big 3 planning step
   if (step === 6) {
     return (
-      <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-        <div className="px-4 pt-4 pb-3 border-b border-border flex items-center gap-2">
+      <div className="ld-card overflow-hidden">
+        <div className="px-5 pt-4 pb-3 border-b border-[var(--ld-border)] flex items-center gap-2">
           <Moon className="w-4 h-4 text-indigo-400" />
           <p className="text-xs font-semibold text-foreground uppercase tracking-wide">
             {isActiveWindow ? "Plan Tomorrow Today" : "Big 3 for Tomorrow"}
           </p>
         </div>
-        <div className="px-4 py-5">
+        <div className="px-5 py-5">
           <Big3Step goals={goals} onSave={handleBig3Save} onSkip={() => handleBig3Save([])} isActiveWindow={isActiveWindow} initialPriorities={localBig3 ?? todayRecord?.big3_priorities} />
         </div>
       </div>
@@ -572,8 +572,8 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
   const question = questions?.[measure.key] || `Rate your ${measure.label.toLowerCase()} for today.`;
 
   return (
-    <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-      <div className="px-4 pt-4 pb-3 border-b border-border flex items-center gap-2">
+    <div className="ld-card overflow-hidden">
+      <div className="px-5 pt-4 pb-3 border-b border-[var(--ld-border)] flex items-center gap-2">
         <Moon className="w-4 h-4 text-indigo-400" />
         <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Evening check-in</p>
         <span className="ml-auto text-xs text-muted-foreground">{step}/{MEASURES.length}</span>
@@ -590,7 +590,7 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -20 }}
           transition={{ duration: 0.2 }}
-          className="px-4 py-5 space-y-4"
+          className="px-5 py-5 space-y-4"
         >
           <div className="flex items-center gap-2">
             <span className="text-xl">{measure.emoji}</span>
