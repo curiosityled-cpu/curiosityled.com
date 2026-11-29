@@ -42,6 +42,21 @@ import DynamicHeroHeader from "@/components/lead/DynamicHeroHeader";
 import LeadSection from "@/components/lead/ui/LeadSection";
 import { buildLeadWeek } from "@/lib/leadWeek";
 
+/**
+ * One row per day, server record first and the browser's own copy on top —
+ * the local store carries what this device just saved, the server record is
+ * what a check-in made anywhere else left behind.
+ */
+function mergeCheckIns(base = [], extra = []) {
+  const byDate = new Map();
+  for (const r of base) if (r?.check_in_date) byDate.set(r.check_in_date, r);
+  for (const r of extra) {
+    if (!r?.check_in_date) continue;
+    byDate.set(r.check_in_date, { ...(byDate.get(r.check_in_date) || {}), ...r });
+  }
+  return [...byDate.values()].sort((a, b) => (a.check_in_date < b.check_in_date ? 1 : -1));
+}
+
 function getFirstName(user) {
   const raw = user?.display_name || user?.data?.display_name || user?.full_name;
   return raw && raw.trim() && !raw.includes('@') ? raw.split(' ')[0] : 'there';
@@ -89,12 +104,28 @@ export default function ManagerToday() {
   const todayRecord = todayData === undefined ? undefined : (todayData?.record ?? null);
   const yesterdayBig3 = todayData?.yesterday_big3 || [];
 
+  // Completed days come from the server as well as this browser, so a check-in
+  // made on another device still fills the week strip in the hero.
+  const { data: serverHistory = [] } = useQuery({
+    queryKey: ['daily-checkin-history', user?.email],
+    queryFn: async () => {
+      try {
+        return await base44.entities.DailyCheckIn.filter(
+          { user_email: user.email },
+          '-check_in_date',
+          30
+        );
+      } catch { return []; }
+    },
+    enabled: !!user?.email,
+    staleTime: 5 * 60 * 1000,
+  });
+
   const [checkInHistory, setCheckInHistory] = useState([]);
   useEffect(() => {
     if (!user?.email) return;
-    const history = loadCheckInHistory(user.email);
-    if (history.length > 0) setCheckInHistory(history);
-  }, [user?.email]);
+    setCheckInHistory(mergeCheckIns(serverHistory, loadCheckInHistory(user.email)));
+  }, [user?.email, serverHistory]);
 
   const prevDateRef = useRef(todayET);
   useEffect(() => {
@@ -140,7 +171,8 @@ export default function ManagerToday() {
     });
 
     if (user?.email) {
-      setCheckInHistory(loadCheckInHistory(user.email));
+      setCheckInHistory(mergeCheckIns(serverHistory, loadCheckInHistory(user.email)));
+      queryClient.invalidateQueries({ queryKey: ['daily-checkin-history', user?.email] });
     }
 
     queryClient.invalidateQueries({ queryKey: ['ml-pulses', user?.email, activeClientId] });
