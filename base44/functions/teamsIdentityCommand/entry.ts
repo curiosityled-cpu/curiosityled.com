@@ -10,7 +10,11 @@
  */
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { resolveActiveClient, membershipClientId } from '../../shared/tenantContext.ts';
-import { defaultsForStage, getAction } from '../../shared/atreusActions.ts';
+import {
+  ORG_ADMIN_ROLES,
+  defaultsForStage,
+  getAction,
+} from '../../shared/atreusActions.ts';
 import { sha256Hex } from '../../shared/externalSync.ts';
 
 const CONFIG_ROLES = ['Admin Level 2', 'Super Administrator', 'Platform Admin'];
@@ -31,8 +35,7 @@ Deno.serve(async (req) => {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const role = roleOf(user);
-    // Platform Admin only, matching the console that drives this endpoint.
-    if (role !== 'Platform Admin') {
+    if (!ORG_ADMIN_ROLES.includes(role)) {
       return Response.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
 
