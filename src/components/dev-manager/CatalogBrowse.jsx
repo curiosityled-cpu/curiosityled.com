@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { GraduationCap, Layers, BookOpen, Loader2, ArrowRight } from "lucide-react";
+import { useActiveClientId } from "@/components/contexts/ClientContext";
 
 /**
  * CatalogBrowse — what a catalogue holds: the courses and journeys someone can
@@ -77,20 +78,30 @@ function Section({ icon: Icon, title, count, empty, children }) {
 }
 
 export default function CatalogBrowse({ onManageCourses, onManageJourneys }) {
+  const activeClientId = useActiveClientId();
   const [courses, setCourses] = useState([]);
   const [journeys, setJourneys] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // A catalogue belongs to one organisation: only this client's own courses and
+  // journeys appear, so a newly created client opens on an empty catalogue
+  // rather than on library items other tenants published.
   useEffect(() => {
+    if (!activeClientId) {
+      setCourses([]);
+      setJourneys([]);
+      setLoading(false);
+      return;
+    }
     const load = async () => {
       setLoading(true);
       try {
-        const [courseRows, journeyRows] = await Promise.all([
-          base44.entities.Course.list("-created_date"),
-          base44.entities.Journey.list("-created_date"),
+        const [coursePage, journeyPage] = await Promise.all([
+          base44.entities.Course.filter({ client_id: activeClientId }, { sort: "-created_date", limit: 200 }),
+          base44.entities.Journey.filter({ client_id: activeClientId }, { sort: "-created_date", limit: 200 }),
         ]);
-        setCourses(courseRows || []);
-        setJourneys(journeyRows || []);
+        setCourses(coursePage?.items || []);
+        setJourneys(journeyPage?.items || []);
       } catch {
         setCourses([]);
         setJourneys([]);
@@ -99,7 +110,7 @@ export default function CatalogBrowse({ onManageCourses, onManageJourneys }) {
       }
     };
     load();
-  }, []);
+  }, [activeClientId]);
 
   if (loading) {
     return <div className="flex justify-center py-16"><Loader2 className="w-8 h-8 animate-spin text-[#0202ff]" /></div>;
