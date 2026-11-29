@@ -3,6 +3,11 @@
   "type": "object",
   "description": "Canonical store for the role standard, belonging to a RoleSuccessBlueprint. Supports requirement types: competency, experience, credential, outcome, other. This is the general blueprint requirement store \u2014 CriticalRoleRequirement must NOT replace it. Approved requirements are immutable; changes create a new revision.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note explaining this requirement in plain language for the blueprint reader."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side."

@@ -3,6 +3,11 @@
   "type": "object",
   "description": "An append-only review decision on an EvidenceRecord. A new review does not overwrite a prior decision. Review decisions do not change readiness, candidacy status, rank candidates, or create recommendations. Separation of duties: the evidence submitter may not make the accepting or rejecting review decision for the same evidence record.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text summary of the review decision, shown in the evidence review queue."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side \u2014 never accepted from frontend input."

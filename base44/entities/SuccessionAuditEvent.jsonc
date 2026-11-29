@@ -2,6 +2,11 @@
   "name": "SuccessionAuditEvent",
   "type": "object",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note explaining the event in plain language for the audit trail."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side from the authenticated actor \u2014 never accepted from frontend input."

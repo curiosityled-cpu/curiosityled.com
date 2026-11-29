@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A condition attached to a ReadinessConclusion (e.g. for ready_with_conditions). Condition status changes never automatically change readiness \u2014 conditions are tracked independently and require a new conclusion version to affect readiness.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note explaining the condition and what meeting it looks like."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side."

@@ -2,6 +2,11 @@
   "name": "SuccessionOperation",
   "type": "object",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note about what this operation was asked to do and how it ended."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side."

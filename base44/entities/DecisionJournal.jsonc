@@ -2,6 +2,11 @@
   "name": "DecisionJournal",
   "type": "object",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text summary of the decision, shown in the journal list."
+    },
     "client_id": {
       "type": "string",
       "description": "ID of the client (tenant) this decision belongs to, stamped from the manager's membership so decision quality can be scoped and reported per organisation."

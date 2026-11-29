@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A specific position in the organizational structure, instantiating an OrgRole. Includes reports_to_position_id for hierarchy. Position changes are recorded as immutable OrgPositionChange records, not by mutating the position.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note about what this position covers and any context for the person in it."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side."

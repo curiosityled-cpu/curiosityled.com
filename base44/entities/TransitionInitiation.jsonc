@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A transition initiation record for a critical role. Created by authorized tenant administrators. For succession_process basis, requires a current ratified/overridden readiness conclusion. For other bases, requires external authorization reference and exception rationale. Does not promote, change PositionAssignment, update UserProfile, guarantee employment, or automatically close candidacy. No ranking, scoring, or AI recommendations.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note about this transition initiation, shown in the transition list."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side \u2014 never accepted from frontend input."

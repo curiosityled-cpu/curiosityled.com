@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A legal hold on succession records. While a hold is active the covered records are preserved and must not be purged, archived, withdrawn or superseded, regardless of retention windows. A hold is placed and released only by the succession server function, always with a recorded reason and an append-only audit event, so the freeze on a record can be reconstructed. Records are never deleted: a released hold stays readable as history.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text summary of what the hold covers, shown in the hold register."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side, never accepted from frontend input."

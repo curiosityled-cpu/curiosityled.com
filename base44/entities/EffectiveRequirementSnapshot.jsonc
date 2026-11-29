@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A single materialized requirement within an EffectiveBlueprintSnapshot. Preserves source tracing (canonical vs position-specific), effective language, effective level, applicability, and exception approval. Immutable after the parent snapshot is generated.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note about this frozen requirement, shown beside it in the snapshot."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side."

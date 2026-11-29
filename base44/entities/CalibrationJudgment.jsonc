@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A single panelist's blind judgment on a CalibrationCase. Blind (revealed=false) until the case is finalized. Panelists with COI must abstain and do not count toward quorum. Append-only \u2014 never updated or deleted.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note about this judgment for the case record."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side."

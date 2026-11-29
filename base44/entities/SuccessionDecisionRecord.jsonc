@@ -3,6 +3,11 @@
   "type": "object",
   "description": "The single ratifiable artefact for a succession decision. One record states, for one critical role in one cycle: which candidates were considered, which was selected (or why none was), the reason recorded for every candidate, the panel involved, the blueprint snapshot the judgement was made against, who recorded it and who ratified it. Written only by the succession server function; never edited in place. A correction is a new version that supersedes the prior record, so the decision that was actually taken remains readable exactly as it was taken.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text summary of the decision, shown in the cycle's decision register."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side."

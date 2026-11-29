@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A candidate-authored, versioned self-disclosure. Each new submission creates a new version and supersedes the prior. Never updated in place. Candidate-authored only in this MVP \u2014 no proxy submission or HR interpretation.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text label for this disclosure version, shown in the candidate's disclosure history."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side \u2014 never accepted from frontend input."

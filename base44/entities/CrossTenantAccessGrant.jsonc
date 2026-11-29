@@ -2,6 +2,11 @@
   "name": "CrossTenantAccessGrant",
   "type": "object",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note explaining the grant for the access register."
+    },
     "client_id": {
       "type": "string",
       "description": "TARGET tenant ID \u2014 the customer whose data the grantee may access. This is the sole partition key. Control-plane record: no ordinary entity CRUD is exposed; only explicitly authorized service-role grant functions may touch it."

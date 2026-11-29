@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A versioned, role-specific readiness conclusion for a SuccessorCandidacy, bound to its EffectiveBlueprintSnapshot at decision time. Proposed by an authorized tenant administrator, calibrated by a blind panel, and ratified by governance. No ranking, scoring, or automated recommendation. Ratified, overridden, and superseded historical conclusions are immutable. Returned conclusions create a new version via supersedes_conclusion_id.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text summary of this conclusion, shown in the candidate's readiness history."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side \u2014 never accepted from frontend input."

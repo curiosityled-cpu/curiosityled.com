@@ -3,6 +3,11 @@
   "type": "object",
   "description": "An operational review record documenting a succession workflow follow-up. Does not replace a ReadinessConclusion, panel judgment, development action, or transition approval. Completing a review does not resolve source alerts automatically and does not change readiness, candidacy, development, transition, UserProfile, or PositionAssignment. No scoring, ranking, or AI recommendations.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text summary of what this review covers, shown in the review list."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side \u2014 never accepted from frontend input."

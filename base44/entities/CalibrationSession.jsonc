@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A calibration session within a succession cycle. Contains one or more CalibrationCases, each linked to a submitted readiness conclusion. Panelists record blind judgments; the case is finalized when quorum and concurrence are met.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note about the session's purpose or scope, shown in the cycle's session list."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side."

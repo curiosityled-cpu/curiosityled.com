@@ -3,6 +3,11 @@
   "type": "object",
   "description": "One row for every module a tenant's package excludes while that tenant is in warn mode, plus every refusal in block mode. This is the evidence gathered before a tenant is moved to block, so a package boundary is never switched on blind.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note about what was attempted and why, shown beside the gate entry."
+    },
     "client_id": {
       "type": "string",
       "description": "Tenant the attempt belongs to"

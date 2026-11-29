@@ -3,6 +3,11 @@
   "type": "object",
   "description": "Immutable snapshot of the effective blueprint for a role or critical role, merging canonical RoleRequirements with applicable approved CriticalRoleRequirements. References the approved RoleSuccessBlueprint at an exact version, and optionally a CriticalRole for position-specific snapshots. A 'generated' snapshot is never mutated \u2014 inconsistency creates a SnapshotIntegrityIncident.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note about what this snapshot covers, shown in the snapshot list."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side."

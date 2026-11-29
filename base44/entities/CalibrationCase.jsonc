@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A single case within a CalibrationSession, linked to one submitted readiness conclusion. Panelists from the case-specific roster record blind judgments. The case is finalized when quorum and concurrence are met. no_quorum and no_concurrence do not populate calibrated_value or advance the conclusion to awaiting_ratification.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note about this case, shown in the session's case list."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side."

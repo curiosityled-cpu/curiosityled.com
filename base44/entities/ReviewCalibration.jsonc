@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A calibration session for a performance review cycle. Aggregates manager and self-assessment ratings for organizational alignment. Allows authorized calibrators to adjust ratings with documented reasons.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note about this calibration session, shown in the cycle's calibration list."
+    },
     "client_id": {
       "type": "string",
       "description": "Tenant ID for multi-tenant scoping"

@@ -3,6 +3,11 @@
   "type": "object",
   "description": "Participant roster entry for a review cycle. Maps an employee to their self-assessment, manager reviewer, and optional peer reviewers, and carries the employee-level workflow state (conversation, release, acknowledgment, response). Stored per tenant.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note about this participant's place in the cycle, shown in the roster."
+    },
     "client_id": {
       "type": "string",
       "description": "Tenant ID for multi-tenant scoping"

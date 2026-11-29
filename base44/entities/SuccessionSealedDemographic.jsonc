@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A sealed demographic attribute set for one person, held only so adverse-impact analysis can be run on succession outcomes. Sealed means deliberately separated: no succession screen, candidate view, readiness opinion or decision record may read these values, and only the adverse-impact analysis function may join them to outcomes, in aggregate. Individual rows are readable only by compliance-designated administrators. Values are purged on request and never used to score, rank or select anyone.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note recording why this attribute set is held, without restating any of the sealed values."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side, never accepted from frontend input."

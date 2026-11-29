@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A disagreement between an employee's stored profile field (job title, tier, or track) and a value arriving from another source. HRIS is authoritative when present; otherwise the latest roster import wins. When a lower-precedence source disagrees with an authoritative one, the authoritative value is kept and the disagreement is recorded here for admin review \u2014 never silently applied.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note describing the disagreement, shown beside it in the review queue."
+    },
     "client_id": {
       "type": "string",
       "description": "ID of the client (tenant) this conflict belongs to. Canonical tenant partition key."

@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A development plan link connecting a ratified/overridden/returned readiness conclusion to an optional existing Curiosity Led DevelopmentPlan. Created by authorized tenant administrators to accelerate candidate development. A completed plan does not change readiness automatically. No scoring, ranking, or AI recommendations.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note about what this development plan link is for."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side \u2014 never accepted from frontend input."

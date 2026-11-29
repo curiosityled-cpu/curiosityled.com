@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A succession planning cycle for a tenant. Lifecycle status (draft/active/paused/closed/archived) is SEPARATE from process_stage (the nine-stage methodology). updateDraftCycle may only modify draft-cycle fields; successionChangeCycleStatus handles lifecycle transitions. Process stage advancement is NOT done via updateDraftCycle.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note about what this cycle covers, shown in the cycle list."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side \u2014 never accepted from frontend input."

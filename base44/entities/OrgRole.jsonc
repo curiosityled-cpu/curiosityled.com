@@ -2,6 +2,11 @@
   "name": "OrgRole",
   "type": "object",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text description of what this role is accountable for, shown beside the title in succession planning."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side."

@@ -3,6 +3,11 @@
   "type": "object",
   "description": "Cycle-specific designation of an OrgPosition as critical for succession planning. One non-removed CriticalRole per client_id + cycle_id + org_position_id (enforced by successionDesignateCriticalRole). This is NOT a platform-default catalog entity \u2014 it is a tenant-scoped, cycle-bound designation.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note about this critical role designation, shown in the cycle's critical role list."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side \u2014 never accepted from frontend input."

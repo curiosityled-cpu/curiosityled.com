@@ -3,6 +3,11 @@
   "type": "object",
   "description": "Client-defined role taxonomy for role-aware check-in targeting. Holds the structured tiers and tracks an organisation uses (e.g. 5 tiers, with a client-facing and an internal track), plus the mapping of employee job titles onto those values. One record per client.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note describing this organisation's tier and track structure."
+    },
     "client_id": {
       "type": "string",
       "description": "ID of the client (tenant) this taxonomy belongs to. Canonical tenant partition key."

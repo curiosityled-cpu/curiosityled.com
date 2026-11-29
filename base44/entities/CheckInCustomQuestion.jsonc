@@ -2,6 +2,11 @@
   "name": "CheckInCustomQuestion",
   "type": "object",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note explaining what this question is trying to measure, shown in the question list."
+    },
     "client_id": {
       "type": "string",
       "description": "ID of the client (tenant) this custom check-in question belongs to"

@@ -3,6 +3,11 @@
   "type": "object",
   "description": "Immutable audit record of a structural change to an OrgPosition (creation, replacement, deactivation, reactivation). The OrgPosition record itself is updated for active/is_active, but the full change history is preserved here. Append-only \u2014 never updated or deleted.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note describing the structural change for the position history."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side."

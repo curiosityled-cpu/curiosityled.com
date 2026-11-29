@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A knowledge transfer plan for a transition initiation. Tracks knowledge areas, access handoffs, stakeholder handoffs, and documentation locations. Completion does not automatically create a PositionAssignment. The completed plan is preserved as historical evidence. No ranking, scoring, or AI recommendations.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text summary of this knowledge transfer plan, shown in the plan list."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side \u2014 never accepted from frontend input."

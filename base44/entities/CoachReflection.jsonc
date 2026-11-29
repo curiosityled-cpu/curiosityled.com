@@ -2,6 +2,11 @@
   "name": "CoachReflection",
   "type": "object",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text summary of this reflection, so the record can be read and understood without opening it."
+    },
     "client_id": {
       "type": "string",
       "description": "ID of the client (tenant) this reflection belongs to, stamped from the coach's membership so coaching records can be scoped and reported per organisation."

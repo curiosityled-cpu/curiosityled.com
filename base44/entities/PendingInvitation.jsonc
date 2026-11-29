@@ -3,6 +3,11 @@
   "type": "object",
   "description": "The role an invited person should hold once they accept. The platform invitation itself only carries a built-in role (user or admin), so the app's own role (app_role) is recorded here at invite time and applied to the person's user record the first time they sign in. The record stays as a trail of who invited whom, in which role, and when.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note recorded with the invitation, such as why the person is being brought in."
+    },
     "email": {
       "type": "string",
       "description": "Email address that was invited (lower-cased)"

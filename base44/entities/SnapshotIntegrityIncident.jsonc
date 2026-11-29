@@ -2,6 +2,11 @@
   "name": "SnapshotIntegrityIncident",
   "type": "object",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note describing what the anomaly looked like and what was done about it."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side."

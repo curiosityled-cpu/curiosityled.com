@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A governance mapping connecting one competency-level result from a known Leadership Index framework version to one applicable frozen competency requirement within an EffectiveBlueprintSnapshot. An approved mapping means only 'this assessment competency may be considered as one source of evidence for this frozen competency requirement.' It does not mean the scales are equivalent, the result satisfies the requirement, or the candidate is ready. Does not store individual assessment scores, raw responses, narratives, archetypes, readiness values, candidate identity, or development recommendations.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note about this mapping, shown beside it in the governance register."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side \u2014 never accepted from frontend input."

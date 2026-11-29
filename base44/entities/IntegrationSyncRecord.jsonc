@@ -3,6 +3,11 @@
   "type": "object",
   "description": "The provenance ledger for one synchronisation event in either direction. Every external event that is applied, skipped or refused leaves a row, keyed by idempotency so a replayed delivery cannot apply twice.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note about what the sync event carried and how it was handled."
+    },
     "client_id": {
       "type": "string",
       "description": "Tenant the event belongs to."

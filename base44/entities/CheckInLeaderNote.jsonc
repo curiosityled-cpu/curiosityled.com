@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A note a leader keeps about someone's daily check-ins, written from the check-in insights drill-down. scope 'person' is a running note about the person; scope 'check_in' is attached to one check-in session on check_in_date/check_in_type. Notes are private to the leader who wrote them until they share one with the person.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text label for this note, so the note list can be scanned without opening each one."
+    },
     "client_id": {
       "type": "string",
       "description": "ID of the client (tenant) this note belongs to"

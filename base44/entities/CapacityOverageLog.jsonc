@@ -3,6 +3,11 @@
   "type": "object",
   "description": "One row for every add that went over a tenant's allowance while that tenant is in warn mode. Reviewed before a tenant is moved to block, so enforcement is never switched on blind.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note about the over-allowance add, shown beside the entry."
+    },
     "client_id": {
       "type": "string",
       "description": "Tenant the over-allowance add belongs to"

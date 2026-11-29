@@ -3,6 +3,11 @@
   "type": "object",
   "description": "Position-specific requirement belonging to a CriticalRole. May only represent: new position-specific requirement, position-specific modification of a canonical RoleRequirement, approved exception, or not-applicable determination. Must NOT replace RoleRequirement as the general blueprint requirement store. Every modification or exception must bind to an exact base_requirement_id, base_blueprint_id, and base_blueprint_version_number for source tracing.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note explaining this position-specific requirement and how it relates to the canonical standard."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side."

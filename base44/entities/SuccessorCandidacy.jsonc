@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A successor candidacy linking a user to a critical role within a cycle. Created by authorized tenant administrators. Bound to an EffectiveBlueprintSnapshot at creation time \u2014 the snapshot is never silently migrated to a later version. No scoring, ranking, readiness, evidence, or recommendations in this MVP. One active candidacy per client_id + critical_role_id + user_profile_id.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note on why this person is being considered for this role."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side \u2014 never accepted from frontend input."

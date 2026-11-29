@@ -2,6 +2,11 @@
   "name": "AtreusMemorySummary",
   "type": "object",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text label for this summary, so it can be listed and searched without reading the full summary text."
+    },
     "client_id": {
       "type": "string",
       "description": "ID of the client (tenant) this summary belongs to, stamped from the manager's membership so AI memory can be scoped and reported per organisation."

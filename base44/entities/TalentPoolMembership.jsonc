@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A membership record linking a user to a talent pool. Created by authorized tenant administrators. No automated membership \u2014 confirmed when an authorized human adds it.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note on why this person is in this talent pool."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side \u2014 never accepted from frontend input."

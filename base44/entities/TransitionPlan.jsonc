@@ -3,6 +3,11 @@
   "type": "object",
   "description": "A transition plan for a transition initiation. Tracks ramp plan, success outcomes, risks, mitigations, and milestones. Risk acceptance requires an authorized actor. Completion does not change readiness or employee records. PositionAssignment changes remain a separate controlled workflow. No ranking, scoring, or AI recommendations.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text summary of this transition plan, shown in the plan list."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side \u2014 never accepted from frontend input."

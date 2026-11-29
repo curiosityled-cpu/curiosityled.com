@@ -3,6 +3,11 @@
   "type": "object",
   "description": "An append-only governance approval decision on a ReadinessConclusion. ratify = governance ratifies the calibrated value. return_for_evidence = returned for evidence rework. return_for_recalibration = returned for recalibration. override = governance overrides the panel with a different value (requires explicit rationale and panel notification). The proposer cannot be the final ratifier.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text summary of the governance decision, shown in the approval history."
+    },
     "client_id": {
       "type": "string",
       "description": "Canonical tenant ID (sole partition key). Derived server-side."

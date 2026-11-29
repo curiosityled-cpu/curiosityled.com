@@ -3,6 +3,11 @@
   "type": "object",
   "description": "Append-only history of a learner's record for one item of learning. Every consequential learning action (publishing content, enrolling, completing a lesson, completing a course, issuing or revoking a certificate, requesting a waiver, granting or declining one, extending a due date, placing or releasing a legal hold, archiving a record at the end of its retention window) is written here as an immutable, timestamped record so a transcript can be reconstructed later and shown to be unaltered. App code never updates or deletes these records: they are created only by trusted server functions.",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note describing the event in plain language for the learner's record timeline."
+    },
     "client_id": {
       "type": "string",
       "description": "ID of the client (tenant) this record belongs to. Canonical tenant partition key."

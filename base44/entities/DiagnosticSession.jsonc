@@ -2,6 +2,11 @@
   "name": "DiagnosticSession",
   "type": "object",
   "properties": {
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short free-text note about this diagnostic session, shown in the session list."
+    },
     "prospect_id": {
       "type": "string",
       "description": "Linked Prospect entity ID (created at lead capture)"
