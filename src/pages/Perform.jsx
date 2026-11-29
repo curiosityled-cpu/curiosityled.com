@@ -25,6 +25,10 @@ import TeamRollupList from "@/components/perform/TeamRollupList";
 import CascadeStrip from "@/components/perform/CascadeStrip";
 import MyCheckinsCard from "@/components/perform/MyCheckinsCard";
 import CheckInScope from "@/components/perform/CheckInScope";
+import ReviewHistoryCard from "@/components/perform/ReviewHistoryCard";
+import TeamReviewHistoryCard from "@/components/perform/TeamReviewHistoryCard";
+import ReviewDetailSheet from "@/components/perform/ReviewDetailSheet";
+import { personalReviewRows, teamReviewRows } from "@/lib/reviewHistory";
 import {
   todayKeyET,
   mondayKeyOf,
@@ -53,7 +57,9 @@ export default function Perform() {
         const res = await base44.functions.invoke("getReviewWorkspace", tenant);
         return res.data;
       } catch {
-        return null;
+        // Keep the page usable, but let the review cards say the read failed
+        // rather than claim there are no reviews.
+        return { cycles: [], error: "Reviews could not be loaded" };
       }
     },
     enabled: !!user?.email,
@@ -248,6 +254,12 @@ export default function Perform() {
     return buildMyWorkItems({ reviewData, checkins: weekCheckins, goals, kpis, todayKey });
   }, [activeScope, reviewData, weekCheckins, goals, kpis, todayKey]);
 
+  // ── Review history: the cycles this person is reviewed in, and (as a leader)
+  // the people in their scope across the cycles they can manage ──
+  const myReviews = useMemo(() => personalReviewRows(reviewData?.cycles), [reviewData]);
+  const teamReviews = useMemo(() => teamReviewRows(reviewData?.cycles), [reviewData]);
+  const [detailReview, setDetailReview] = useState(null);
+
   const openReviewCount = (reviewData?.cycles || []).reduce(
     (sum, cycle) => sum + (cycle.my_tasks || []).filter((task) => !task.submitted).length,
     0
@@ -389,14 +401,42 @@ export default function Perform() {
           />
         ) : (
           <div className="grid items-start gap-6 lg:grid-cols-2">
-            <LeadSection label="Needs attention" description={attentionDescription} collapsible>
-              <AttentionList
-                items={activeScope === "my" ? items.slice(0, 3) : items}
-                loading={loading}
-                emptyTitle={emptyTitle}
-                emptyHint={emptyHint}
-              />
-            </LeadSection>
+            <div className="space-y-6">
+              <LeadSection label="Needs attention" description={attentionDescription} collapsible>
+                <AttentionList
+                  items={activeScope === "my" ? items.slice(0, 3) : items}
+                  loading={loading}
+                  emptyTitle={emptyTitle}
+                  emptyHint={emptyHint}
+                />
+              </LeadSection>
+
+              {activeScope === "my" ? (
+                <LeadSection
+                  label="Performance reviews"
+                  description="Every review you're part of — where it stands, and its full record."
+                >
+                  <ReviewHistoryCard
+                    rows={myReviews}
+                    loading={reviewLoading}
+                    error={reviewData?.error}
+                    onOpen={setDetailReview}
+                  />
+                </LeadSection>
+              ) : (
+                <LeadSection
+                  label="Team reviews"
+                  description="Everyone in your reporting line — status, stage, and the records you can read."
+                >
+                  <TeamReviewHistoryCard
+                    rows={teamReviews}
+                    loading={reviewLoading}
+                    error={reviewData?.error}
+                    onOpen={setDetailReview}
+                  />
+                </LeadSection>
+              )}
+            </div>
 
             {activeScope === "my" ? (
               <div className="space-y-6">
@@ -435,6 +475,8 @@ export default function Perform() {
             )}
           </div>
         )}
+
+        <ReviewDetailSheet entry={detailReview} onClose={() => setDetailReview(null)} />
       </div>
     </div>
   );
