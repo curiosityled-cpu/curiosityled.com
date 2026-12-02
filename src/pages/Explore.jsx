@@ -1,83 +1,54 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { ROLES, STORIES } from "@/lib/exploreDemoData";
-import RolePicker from "@/components/explore/RolePicker";
+import { STEPS } from "@/lib/exploreDemoContent";
 import DemoShell from "@/components/explore/DemoShell";
-import HierarchyView from "@/components/explore/views/HierarchyView";
-import CheckInView from "@/components/explore/views/CheckInView";
-import TeamTodayView from "@/components/explore/views/TeamTodayView";
-import RollupView from "@/components/explore/views/RollupView";
-import EvidenceView from "@/components/explore/views/EvidenceView";
-import RecognitionView from "@/components/explore/views/RecognitionView";
-import AcademyView from "@/components/explore/views/AcademyView";
-import PlannedView from "@/components/explore/views/PlannedView";
+import StepLeadership from "@/components/explore/StepLeadership";
+import StepAtreus from "@/components/explore/StepAtreus";
+import StepCheckIn from "@/components/explore/StepCheckIn";
+import StepTraining from "@/components/explore/StepTraining";
+import StepOrg from "@/components/explore/StepOrg";
 
-const VIEWS = {
-  hierarchy: HierarchyView,
-  checkin: CheckInView,
-  team: TeamTodayView,
-  rollup: RollupView,
-  evidence: EvidenceView,
-  recognition: RecognitionView,
-  academy: AcademyView,
-  planned: PlannedView,
-};
-
-/**
- * Explore — the public board demo.
- *
- * A visitor picks a seat, then follows a guided story inside a reproduction of
- * the working app. Every screen is built from the fictional data in
- * src/lib/exploreDemoData.js; nothing here reads or writes app records.
- */
 export default function Explore() {
-  const [roleId, setRoleId] = useState(null);
   const [step, setStep] = useState(0);
-
-  const role = useMemo(() => ROLES.find((r) => r.id === roleId) || null, [roleId]);
-  const story = role ? STORIES[role.id] : [];
+  const [profile, setProfile] = useState(null);
 
   useEffect(() => {
-    document.title = "Experience Curiosity Led — guided demo";
+    document.title = "Experience Curiosity Led — interactive demo";
     base44.analytics.track({ eventName: "explore_demo_view", properties: { entry: "direct" } });
-    return () => {
-      document.title = "Curiosity Led";
-    };
+    return () => { document.title = "Curiosity Led"; };
   }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
-    if (!role) return;
     base44.analytics.track({
       eventName: "explore_demo_step",
-      properties: { role: role.id, step: story[step]?.id || "unknown" },
+      properties: { step: STEPS[step]?.id || "unknown" },
     });
-  }, [role, step]);
+  }, [step]);
 
-  const pickRole = (id) => {
-    setRoleId(id);
-    setStep(0);
-    base44.analytics.track({ eventName: "explore_demo_role", properties: { role: id } });
-  };
-
-  if (!role) return <RolePicker onPick={pickRole} />;
-
-  const safeStep = Math.min(step, story.length - 1);
-  const current = story[safeStep];
-  const View = VIEWS[current.view] || HierarchyView;
+  const go = (next) => setStep(Math.max(0, Math.min(STEPS.length - 1, next)));
 
   return (
-    <DemoShell
-      role={role}
-      story={story}
-      step={safeStep}
-      onStep={(next) => setStep(Math.max(0, Math.min(story.length - 1, next)))}
-      onSwitchRole={() => {
-        setRoleId(null);
-        setStep(0);
-      }}
-    >
-      <View role={role} />
+    <DemoShell step={step} onStep={go}>
+      {step === 0 && (
+        <StepLeadership
+          onComplete={(scores) => {
+            setProfile(scores);
+            go(1);
+          }}
+        />
+      )}
+      {step === 1 && <StepAtreus profile={profile} onNext={() => go(2)} />}
+      {step === 2 && <StepCheckIn onNext={() => go(3)} />}
+      {step === 3 && <StepTraining onNext={() => go(4)} />}
+      {step === 4 && (
+        <StepOrg
+          onRestart={() => {
+            setProfile(null);
+            go(0);
+          }}
+        />
+      )}
     </DemoShell>
   );
 }
