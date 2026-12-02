@@ -1,9 +1,8 @@
-import React, { useEffect } from "react";
-import { MousePointerClick } from "lucide-react";
+import React, { useEffect, useState } from "react";
 import DemoBar from "@/components/explore/demo/DemoBar";
 import DemoFlag from "@/components/explore/demo/DemoFlag";
+import DemoGuide from "@/components/explore/demo/DemoGuide";
 import AppFrame from "@/components/explore/demo/AppFrame";
-import NarrationBubble from "@/components/explore/demo/NarrationBubble";
 import WalkthroughOutcome from "@/components/explore/demo/WalkthroughOutcome";
 import TeamsScreen from "@/components/explore/demo/screens/TeamsScreen";
 import useDemoRun from "@/components/explore/demo/useDemoRun";
@@ -30,19 +29,21 @@ function TeamsCallout({ callout }) {
 }
 
 /**
- * The product name is spelled "Atreus" on screen and pronounced "Ah-tray-us",
- * so the voice gets a phonetic copy while the text keeps the real spelling.
+ * Atreus is named after the son of Kratos in God of War: "uh-tray-us", the A as
+ * in "above". The screen keeps the real spelling; only the voice gets the
+ * phonetic copy.
  */
-const spoken = (text) => String(text || "").replace(/\bAtreus\b/g, "Ah-tray-us");
+const spoken = (text) => String(text || "").replace(/\bAtreus\b/g, "uh-tray-us");
 
 /**
- * One run: the visitor presses the control the narration names, on the real
- * screen, until the outcome is reached. Back, restart and exit live in the bar.
+ * One run: the visitor presses the control the guide names, on the real screen,
+ * through all four acts of the storyline, until the outcome is reached.
  */
-export default function WalkthroughRun({ prototype, outcome, steps, onExit, onAnother, onPrototype }) {
+export default function WalkthroughRun({ prototype, steps, acts = [], onExit, onPrototype }) {
   const total = steps.length;
-  const { index, next, back, reset, atEnd } = useDemoRun(total);
+  const { index, next, back, jump, reset, atEnd } = useDemoRun(total);
   const narration = useNarration();
+  const [hint, setHint] = useState("");
 
   const step = steps[Math.min(index, total - 1)];
 
@@ -52,13 +53,21 @@ export default function WalkthroughRun({ prototype, outcome, steps, onExit, onAn
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, atEnd]);
 
+  useEffect(() => {
+    if (!hint) return undefined;
+    const timer = setTimeout(() => setHint(""), 2600);
+    return () => clearTimeout(timer);
+  }, [hint]);
+
   const restart = () => {
     narration.stop();
+    setHint("");
     reset();
   };
 
   const stepBack = () => {
     narration.stop();
+    setHint("");
     back();
   };
 
@@ -66,95 +75,119 @@ export default function WalkthroughRun({ prototype, outcome, steps, onExit, onAn
     return (
       <WalkthroughOutcome
         prototype={prototype}
-        outcome={outcome}
         steps={steps}
         onRestart={restart}
-        onAnother={onAnother}
         onPrototype={onPrototype}
       />
     );
   }
 
-  const isTeams = step.surface === "teams";
-  const screen = isTeams ? null : SCREENS[step.screen];
-  const Screen = screen?.component;
   const advance = () => {
     narration.stop();
+    setHint("");
     next();
   };
 
+  const goToAct = (startIndex) => {
+    narration.stop();
+    setHint("");
+    jump(startIndex);
+  };
+
+  const misclick = () => {
+    setHint(`Not yet — press “${step.action?.label || "the lit control"}”.`);
+  };
+
+  const screen = SCREENS[step.screen];
+  const Screen = screen?.component;
+  const isTeams = step.surface === "teams";
+
+  const guide = (
+    <DemoGuide
+      text={step.narration}
+      caption={
+        screen?.bare
+          ? `Act ${step.actIndex + 1} of ${acts.length}`
+          : `${prototype?.label} · ${step.beat || step.feature}`
+      }
+      stepLabel={step.action?.label || "the lit control"}
+      speaking={narration.speaking}
+      voiceOn={narration.voiceOn}
+      supported={narration.supported}
+      onReplay={() => narration.speak(spoken(step.narration))}
+      onToggleVoice={() => {
+        if (narration.voiceOn) narration.stop();
+        narration.setVoiceOn(!narration.voiceOn);
+      }}
+      onAction={advance}
+      hint={hint}
+    />
+  );
+
+  const bar = (
+    <DemoBar
+      prototype={prototype}
+      step={step}
+      index={index}
+      total={total}
+      acts={acts}
+      onBack={stepBack}
+      onRestart={restart}
+      onExit={onExit}
+      onJump={goToAct}
+    />
+  );
+
+  const screenProps = {
+    step,
+    activeAction: step.action?.id,
+    onAction: advance,
+    onInert: misclick,
+  };
+
+  // A chapter card between acts: no app chrome around it.
+  if (screen?.bare) {
+    return (
+      <div className="min-h-screen bg-background">
+        {bar}
+        <div className="lead-canvas min-h-[calc(100vh-2.5rem)]">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="sticky top-10 z-30">{guide}</div>
+            {Screen && <Screen {...screenProps} />}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isTeams) {
+    return (
+      <div className="min-h-screen bg-background">
+        {bar}
+        <div className="sticky top-10 z-30 bg-background">{guide}</div>
+        <TeamsScreen
+          variant={step.variant}
+          activeAction={step.action?.id}
+          onAction={advance}
+          onInert={misclick}
+        />
+        {step.flag && (
+          <div className="mx-auto max-w-5xl px-2 pb-4 sm:px-6">
+            <DemoFlag level={step.flag.level} text={step.flag.text} className="mt-0" />
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
-      <DemoBar
-        prototype={prototype}
-        step={step}
-        index={index}
-        total={total}
-        onBack={stepBack}
-        onRestart={restart}
-        onExit={onExit}
-      />
-
-      {isTeams ? (
-        <div>
-          <TeamsScreen
-            variant={step.variant}
-            activeAction={step.action?.id}
-            onAction={advance}
-            onInert={() => {}}
-          />
-          {step.flag && (
-            <div className="mx-auto max-w-5xl px-2 sm:px-6">
-              <div className="rounded-xl bg-[#fafafa] p-2">
-                <DemoFlag level={step.flag.level} text={step.flag.text} className="mt-0" />
-              </div>
-            </div>
-          )}
-        </div>
-      ) : (
-        <AppFrame nav={screen?.nav} canvas={screen?.canvas}>
-          {step.callout && <TeamsCallout callout={step.callout} />}
-          {Screen && (
-            <Screen
-              step={step}
-              activeAction={step.action?.id}
-              onAction={advance}
-              onInert={() => {}}
-            />
-          )}
-          {step.flag && <DemoFlag level={step.flag.level} text={step.flag.text} />}
-        </AppFrame>
-      )}
-
-      <NarrationBubble
-        text={step.narration}
-        caption={`${prototype.label} · ${step.beat || step.feature}`}
-        speaking={narration.speaking}
-        voiceOn={narration.voiceOn}
-        supported={narration.supported}
-        onReplay={() => narration.speak(spoken(step.narration))}
-        onToggleVoice={() => {
-          if (narration.voiceOn) narration.stop();
-          narration.setVoiceOn(!narration.voiceOn);
-        }}
-      >
-        <div className="mt-2 rounded-lg bg-[#0202ff]/[0.06] px-2.5 py-2">
-          <p className="flex items-start gap-1.5 text-[11.5px] leading-[1.45] text-foreground">
-            <MousePointerClick className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-[#0202ff]" />
-            <span>
-              Press <span className="font-semibold">{step.action?.label || "the highlighted control"}</span>{" "}
-              on the screen.
-            </span>
-          </p>
-          <button
-            type="button"
-            onClick={advance}
-            className="mt-1.5 text-[11px] font-medium text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground"
-          >
-            Or do it for me
-          </button>
-        </div>
-      </NarrationBubble>
+      {bar}
+      <AppFrame nav={screen?.nav} canvas={screen?.canvas} guide={guide}>
+        {step.callout && <TeamsCallout callout={step.callout} />}
+        {Screen && <Screen {...screenProps} />}
+        {step.flag && <DemoFlag level={step.flag.level} text={step.flag.text} />}
+      </AppFrame>
     </div>
   );
 }

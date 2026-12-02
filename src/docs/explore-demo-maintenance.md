@@ -36,11 +36,11 @@ A step can be shown three ways, and every prototype uses all three where the sto
 | Prototype list | `src/lib/exploreDemo/prototypes.js` |
 | Use cases and their two step tracks | `src/lib/exploreDemo/outcomes.js` |
 | Page state: prototype → use case → run | `src/pages/Explore.jsx` |
-| Prototype and use-case pickers | `src/components/explore/demo/PrototypePicker.jsx`, `OutcomePicker.jsx` |
+| Prototype picker and act chapter cards | `src/components/explore/demo/PrototypePicker.jsx`, `screens/ActTransition.jsx` |
 | The runner (click-through only) | `src/components/explore/demo/WalkthroughRun.jsx` |
 | The app shell the run happens inside | `src/components/explore/demo/AppFrame.jsx` |
 | Demo bar (progress, back, restart, exit) | `src/components/explore/demo/DemoBar.jsx` |
-| Voice + text narration | `src/hooks/useNarration.js`, `NarrationBubble.jsx` |
+| Voice + text narration | `src/hooks/useNarration.js`, `DemoGuide.jsx` |
 | Inline honesty marker | `src/components/explore/demo/DemoFlag.jsx` |
 | Simulated app screens | `src/components/explore/demo/screens/` |
 | End-of-run card (incl. "Flagged to build") | `src/components/explore/demo/WalkthroughOutcome.jsx` |

@@ -1,21 +1,25 @@
 import React from "react";
 import { ChevronLeft, RotateCcw, X } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 /**
  * The only piece of walkthrough furniture: a slim bar above the app that says
- * which prototype this is, which beat or feature the current step belongs to,
- * and how far along the visitor is.
+ * which prototype this is, which act the visitor is in, and how far along the
+ * storyline they are. The act chips are controls — a visitor who lost the thread
+ * can jump back to the start of any act.
  */
 export default function DemoBar({
   prototype,
   step,
   index,
   total,
+  acts = [],
   onBack,
   onRestart,
   onExit,
+  onJump,
 }) {
-  const tag = step?.beat || step?.feature;
+  const currentAct = step?.actIndex ?? 0;
 
   return (
     <div className="sticky top-0 z-50 flex h-10 items-center gap-2 bg-[#0b0b12] px-3 text-[11px] text-white/70 sm:px-4">
@@ -24,27 +28,31 @@ export default function DemoBar({
       <span className="hidden text-white/25 sm:inline">/</span>
       <span className="hidden truncate font-medium text-white/80 sm:inline">{prototype?.label}</span>
 
-      {tag && (
-        <>
-          <span className="hidden text-white/25 md:inline">/</span>
-          <span className="hidden truncate rounded-full bg-white/10 px-2 py-0.5 font-semibold text-white/85 md:inline">
-            {tag}
-          </span>
-        </>
+      {acts.length > 0 && (
+        <div className="ml-2 hidden items-center gap-1 lg:flex">
+          {acts.map((act, i) => (
+            <button
+              key={act.id}
+              type="button"
+              onClick={() => onJump?.(act.startIndex)}
+              title={act.fullTitle}
+              className={cn(
+                "max-w-[9rem] truncate rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors",
+                i === currentAct
+                  ? "bg-[#6f6fff] text-white"
+                  : i < currentAct
+                  ? "bg-white/10 text-white/70 hover:bg-white/20"
+                  : "bg-white/5 text-white/40 hover:bg-white/15 hover:text-white/70"
+              )}
+            >
+              {i + 1}. {act.title}
+            </button>
+          ))}
+        </div>
       )}
 
       <div className="ml-auto flex items-center gap-2">
-        <div className="hidden items-center gap-1 sm:flex">
-          {Array.from({ length: total }).map((_, i) => (
-            <span
-              key={i}
-              className={`h-1 w-4 rounded-full ${
-                i < index ? "bg-[#6f6fff]" : i === index ? "bg-white/70" : "bg-white/20"
-              }`}
-            />
-          ))}
-        </div>
-        <span className="tabular-nums text-white/55">
+        <span className="hidden tabular-nums text-white/55 sm:inline">
           {Math.min(index + 1, total)} / {total}
         </span>
 

@@ -1,20 +1,20 @@
 import React from "react";
-import { ArrowRight, LayoutGrid, Repeat2 } from "lucide-react";
+import { LayoutGrid, Repeat2 } from "lucide-react";
 import LeadCard from "@/components/lead/ui/LeadCard";
 import DemoFlag from "@/components/explore/demo/DemoFlag";
 
 /**
- * The end of a run: what the visitor just walked, which capabilities it touched,
- * and the three things they are most likely to want next.
+ * The end of the run: what the visitor just walked, which acts it covered, and
+ * the two things they are most likely to want next.
  */
-export default function WalkthroughOutcome({
-  prototype,
-  outcome,
-  steps = [],
-  onRestart,
-  onAnother,
-  onPrototype,
-}) {
+export default function WalkthroughOutcome({ prototype, steps = [], onRestart, onPrototype }) {
+  const acts = [];
+  steps.forEach((step) => {
+    if (step.actTitle && !acts.some((a) => a.title === step.actTitle)) {
+      acts.push({ title: step.actTitle, act: step.act });
+    }
+  });
+
   const covered = [...new Set(steps.map((step) => step.beat || step.feature).filter(Boolean))];
   const flags = steps.filter((step) => step.flag);
 
@@ -22,12 +22,32 @@ export default function WalkthroughOutcome({
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <LeadCard className="w-full max-w-2xl p-6 sm:p-8">
         <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#0202ff]">
-          Outcome reached · {prototype?.label}
+          Storyline complete · {prototype?.label}
         </p>
         <h1 className="mt-1.5 text-[26px] font-bold leading-tight text-foreground">
-          {outcome.title}
+          Four acts, one thread
         </h1>
-        <p className="mt-2 text-[13.5px] leading-[1.6] text-muted-foreground">{outcome.blurb}</p>
+        <p className="mt-2 text-[13.5px] leading-[1.6] text-muted-foreground">
+          A shift check-in became a conversation, the conversation became a record, and the record
+          became the numbers a director takes to the board. Nothing had to be re-entered between
+          them.
+        </p>
+
+        <div className="mt-4 space-y-1.5">
+          {acts.map((act, i) => (
+            <div
+              key={act.title}
+              className="flex items-center gap-2.5 rounded-lg border border-border bg-muted/30 px-3 py-2"
+            >
+              <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-[#0202ff] text-[10px] font-bold text-white">
+                {i + 1}
+              </span>
+              <p className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-foreground">
+                {act.title}
+              </p>
+            </div>
+          ))}
+        </div>
 
         <div className="mt-4 flex flex-wrap gap-1.5">
           {covered.map((item) => (
@@ -84,16 +104,8 @@ export default function WalkthroughOutcome({
           </button>
           <button
             type="button"
-            onClick={onAnother}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3.5 py-2 text-[12.5px] font-semibold text-foreground transition-colors hover:bg-muted"
-          >
-            Try another use case
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
             onClick={onPrototype}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[12.5px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3.5 py-2 text-[12.5px] font-semibold text-foreground transition-colors hover:bg-muted"
           >
             <LayoutGrid className="h-3.5 w-3.5" />
             Switch prototype

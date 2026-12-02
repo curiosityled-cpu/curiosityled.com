@@ -16,7 +16,7 @@ const NAV = [
   { label: "Develop", icon: Dumbbell },
 ];
 
-export default function AppFrame({ nav = "Lead", canvas = "lead", children }) {
+export default function AppFrame({ nav = "Lead", canvas = "lead", guide = null, children }) {
   return (
     <div className="lead-canvas min-h-screen">
       {/* Desktop sidebar */}
@@ -102,6 +102,10 @@ export default function AppFrame({ nav = "Lead", canvas = "lead", children }) {
       </header>
 
       <main className="min-h-screen pt-14 sm:ml-64 sm:pt-0">
+        {/* The guide is part of the page, not a floating panel: it can never
+            cover the screen the visitor is being asked to work in. */}
+        {guide && <div className="z-30 sm:sticky sm:top-10">{guide}</div>}
+
         {canvas === "pf" ? (
           <div className="pf-canvas min-h-screen">
             <div className="mx-auto w-full max-w-[1240px] px-4 pb-14 pt-5 sm:px-6 lg:px-8">

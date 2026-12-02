@@ -1,27 +1,27 @@
 /**
- * The two ways the same product can be walked through.
+ * The two ways the same storyline can be walked.
  *
- * Both keep the same three use cases. They differ only in how the steps are
- * organised: one follows a leader across a year, the other shows six
- * independent moments named by the feature they demonstrate.
+ * Both run the same four acts, in the same order, joined by the same chapter
+ * cards. They differ only in how each act is framed: one follows a leader across
+ * a year, the other presents the same acts as independent moments.
  */
 
 export const PROTOTYPES = [
   {
     id: "lifecycle",
     label: "Lifecycle journey",
-    short: "One leader, one arc",
+    short: "One leader, one year",
     blurb:
-      "Five beats in order — Signal, Act, Perform, Develop, Recognise. Each screen hands off to the next, so the story shows the system holding together rather than five separate tools.",
+      "Four acts in order — a shift check-in, a manager acting on it, a new hire's first week, and what the board sees. Each act hands off to the next, so the story shows the system holding together rather than four separate tools.",
     bestFor: "Showing that the parts connect.",
     beats: ["Signal", "Act", "Perform", "Develop", "Recognise"],
   },
   {
     id: "moments",
     label: "Curated moments",
-    short: "Six moments, any order",
+    short: "The same acts, as moments",
     blurb:
-      "Independent moments, each labelled with the feature it shows. No chronology: the visitor sees the strongest screen for each capability and can stop wherever the story has landed.",
+      "The same four acts, framed as moments rather than a chronology: the strongest screen for each capability, still joined end to end so nothing is left hanging.",
     bestFor: "Showing one capability quickly.",
     beats: null,
   },

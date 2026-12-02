@@ -36,8 +36,9 @@ export default function PrototypePicker({ onPick }) {
           The same product, told two ways
         </h1>
         <p className="mt-3 max-w-xl text-[14px] leading-[1.6] text-muted-foreground">
-          Both keep the same three use cases and the same screens. Only the order changes. Walk one,
-          then the other, and keep the one that lands.
+          Both run one continuous storyline of four acts, joined by a chapter card between each. The
+          only difference is how the acts are framed. Walk one, then the other, and keep the one that
+          lands.
         </p>
 
         <div className="mt-8 grid gap-4 md:grid-cols-2">
@@ -86,7 +87,7 @@ export default function PrototypePicker({ onPick }) {
         </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-muted-foreground">
-          <span>{OUTCOMES.length} use cases in each</span>
+          <span>{OUTCOMES.length} acts, one storyline</span>
           <span className="text-border">·</span>
           <span>Click-through only</span>
           <span className="text-border">·</span>

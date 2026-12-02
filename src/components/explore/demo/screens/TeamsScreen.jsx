@@ -357,13 +357,32 @@ export default function TeamsScreen({ variant = "checkin-card", activeAction, on
               )}
             </div>
 
-            {/* Composer */}
+            {/* Composer. In the rehearsal the reply is already drafted, so the
+                send control is the one thing left to press. */}
             <div className="border-t border-[#e1dfdd] px-3 py-2">
               <div className="flex items-center gap-2 rounded border border-[#d1d1d1] px-2 py-1.5">
                 <Smile className="h-3.5 w-3.5 text-[#616161]" />
                 <Paperclip className="h-3.5 w-3.5 text-[#616161]" />
-                <span className="flex-1 text-[11.5px] text-[#9a9a9a]">Type a message</span>
-                <Send className="h-3.5 w-3.5 text-[#5b5fc7]" />
+                {variant === "conversation" ? (
+                  <span className="flex-1 text-[11.5px] text-[#242424]">
+                    If the week stayed like this, what would you drop first?
+                  </span>
+                ) : (
+                  <span className="flex-1 text-[11.5px] text-[#9a9a9a]">Type a message</span>
+                )}
+                {variant === "conversation" ? (
+                  <DemoControl
+                    id="teams-reply"
+                    activeAction={activeAction}
+                    onAction={onAction}
+                    onInert={onInert}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#5b5fc7] text-white hover:bg-[#4f52b2]"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                  </DemoControl>
+                ) : (
+                  <Send className="h-3.5 w-3.5 text-[#5b5fc7]" />
+                )}
               </div>
             </div>
           </div>

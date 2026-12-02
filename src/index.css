@@ -890,16 +890,28 @@ h4.text-xs {
    steady ring and a slow pulse, so the visitor can find it without reading.
 ─────────────────────────────────────────────────────────────────────────── */
 @keyframes demo-target-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(2, 2, 255, 0.35); }
-  50% { box-shadow: 0 0 0 7px rgba(2, 2, 255, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(2, 2, 255, 0.45), 0 0 0 0 rgba(2, 2, 255, 0.25); }
+  50% { box-shadow: 0 0 0 6px rgba(2, 2, 255, 0), 0 0 0 11px rgba(2, 2, 255, 0); }
 }
 .demo-target {
-  outline: 2px solid #0202ff;
-  outline-offset: 2px;
-  animation: demo-target-pulse 1.9s ease-out infinite;
+  outline: 3px solid #0202ff;
+  outline-offset: 3px;
+  border-radius: 0.5rem;
+  animation: demo-target-pulse 1.8s ease-out infinite;
+  z-index: 1;
+}
+/* The tag sits above the control; it must never be clipped by the card it
+   lives in, so the ring is the reliable cue and the tag is the extra one. */
+.demo-tag {
+  animation: demo-tag-bob 1.8s ease-in-out infinite;
+}
+@keyframes demo-tag-bob {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, -2px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .demo-target {
+  .demo-target,
+  .demo-tag {
     animation: none;
   }
 }
