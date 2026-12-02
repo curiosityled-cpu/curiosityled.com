@@ -1,35 +1,26 @@
 /**
- * /explore — the guided walkthrough.
+ * /explore — the walkthrough, in two reviewable prototypes.
  *
- * A visitor picks how they want to move (click through it, choose what happens
- * next, or watch it run), then picks the outcome they care about, and walks the
- * real screens until they reach it. Voice and text narration run alongside.
- *
- * Each mode is one file in src/components/explore/modes plus one entry in
- * src/lib/exploreDemo/modes.js — removing a mode is those two deletions.
+ * A visitor picks a prototype (a lifecycle arc, or a set of curated moments),
+ * then one of the same three use cases, and clicks their way through the real
+ * screens until the outcome is reached. Both prototypes use one runner; the
+ * only difference is the order and labelling of the steps.
  */
 import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { getOutcome } from "@/lib/exploreDemo/outcomes";
-import { getMode } from "@/lib/exploreDemo/modes";
-import ModePicker from "@/components/explore/demo/ModePicker";
+import { getPrototype } from "@/lib/exploreDemo/prototypes";
+import { getOutcome, getSteps } from "@/lib/exploreDemo/outcomes";
+import PrototypePicker from "@/components/explore/demo/PrototypePicker";
 import OutcomePicker from "@/components/explore/demo/OutcomePicker";
-import ObserveMode from "@/components/explore/modes/ObserveMode";
-import ClickThroughMode from "@/components/explore/modes/ClickThroughMode";
-import GuidedChoicesMode from "@/components/explore/modes/GuidedChoicesMode";
-
-const RUNNERS = {
-  click: ClickThroughMode,
-  choices: GuidedChoicesMode,
-  observe: ObserveMode,
-};
+import WalkthroughRun from "@/components/explore/demo/WalkthroughRun";
 
 export default function Explore() {
-  const [modeId, setModeId] = useState(null);
+  const [prototypeId, setPrototypeId] = useState(null);
   const [outcomeId, setOutcomeId] = useState(null);
 
-  const mode = getMode(modeId);
+  const prototype = getPrototype(prototypeId);
   const outcome = getOutcome(outcomeId);
+  const steps = getSteps(outcome, prototypeId);
 
   useEffect(() => {
     document.title = "Curiosity Led — see it work";
@@ -40,49 +31,51 @@ export default function Explore() {
   }, []);
 
   useEffect(() => {
-    if (modeId) {
-      base44.analytics.track({ eventName: "explore_mode_selected", properties: { mode: modeId } });
+    if (prototypeId) {
+      base44.analytics.track({
+        eventName: "explore_prototype_selected",
+        properties: { prototype: prototypeId },
+      });
     }
-  }, [modeId]);
+  }, [prototypeId]);
 
   useEffect(() => {
     if (outcomeId) {
       base44.analytics.track({
         eventName: "explore_outcome_selected",
-        properties: { mode: modeId, outcome: outcomeId },
+        properties: { prototype: prototypeId, outcome: outcomeId },
       });
     }
-  }, [outcomeId, modeId]);
+  }, [outcomeId, prototypeId]);
 
-  const Runner = mode ? RUNNERS[mode.id] : null;
-
-  if (!mode) {
-    return <ModePicker onPick={setModeId} />;
+  if (!prototype) {
+    return <PrototypePicker onPick={setPrototypeId} />;
   }
 
-  if (!outcome || !Runner) {
+  if (!outcome || steps.length === 0) {
     return (
       <OutcomePicker
-        mode={mode}
+        prototype={prototype}
         onPick={setOutcomeId}
         onBack={() => {
           setOutcomeId(null);
-          setModeId(null);
+          setPrototypeId(null);
         }}
       />
     );
   }
 
   return (
-    <Runner
-      key={`${mode.id}-${outcome.id}`}
+    <WalkthroughRun
+      key={`${prototype.id}-${outcome.id}`}
+      prototype={prototype}
       outcome={outcome}
-      mode={mode}
+      steps={steps}
       onExit={() => setOutcomeId(null)}
       onAnother={() => setOutcomeId(null)}
-      onMode={() => {
+      onPrototype={() => {
         setOutcomeId(null);
-        setModeId(null);
+        setPrototypeId(null);
       }}
     />
   );
