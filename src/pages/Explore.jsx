@@ -1,32 +1,38 @@
 /**
- * /explore — the board walkthrough.
+ * /explore — the guided walkthrough.
  *
- * Six acts, each one an outcome rather than a feature tour: who sees what, a
- * frontline day, the read up the line, the year of evidence, recognition that
- * fits the role, and the onboarding journey. Every screen mirrors the working
- * app; the content lives in src/lib/exploreBoardDemo.js.
+ * A visitor picks how they want to move (click through it, choose what happens
+ * next, or watch it run), then picks the outcome they care about, and walks the
+ * real screens until they reach it. Voice and text narration run alongside.
+ *
+ * Each mode is one file in src/components/explore/modes plus one entry in
+ * src/lib/exploreDemo/modes.js — removing a mode is those two deletions.
  */
 import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { ACTS } from "@/lib/exploreBoardDemo";
-import DemoChrome from "@/components/explore/board/DemoChrome";
-import DataSourceStrip from "@/components/explore/board/DataSourceStrip";
-import ActHierarchy from "@/components/explore/board/ActHierarchy";
-import ActFrontline from "@/components/explore/board/ActFrontline";
-import ActUpward from "@/components/explore/board/ActUpward";
-import ActEvidence from "@/components/explore/board/ActEvidence";
-import ActMilestones from "@/components/explore/board/ActMilestones";
-import ActAcademy from "@/components/explore/board/ActAcademy";
+import { getOutcome } from "@/lib/exploreDemo/outcomes";
+import { getMode } from "@/lib/exploreDemo/modes";
+import ModePicker from "@/components/explore/demo/ModePicker";
+import OutcomePicker from "@/components/explore/demo/OutcomePicker";
+import ObserveMode from "@/components/explore/modes/ObserveMode";
+import ClickThroughMode from "@/components/explore/modes/ClickThroughMode";
+import GuidedChoicesMode from "@/components/explore/modes/GuidedChoicesMode";
 
-// Acts that lean on an outside system, and so carry the source disclosure.
-const SHOW_SOURCES = new Set(["frontline", "upward", "academy"]);
+const RUNNERS = {
+  click: ClickThroughMode,
+  choices: GuidedChoicesMode,
+  observe: ObserveMode,
+};
 
 export default function Explore() {
-  const [act, setAct] = useState(0);
-  const current = ACTS[act];
+  const [modeId, setModeId] = useState(null);
+  const [outcomeId, setOutcomeId] = useState(null);
+
+  const mode = getMode(modeId);
+  const outcome = getOutcome(outcomeId);
 
   useEffect(() => {
-    document.title = "Curiosity Led — board walkthrough";
+    document.title = "Curiosity Led — see it work";
     base44.analytics.track({ eventName: "explore_demo_view", properties: { entry: "direct" } });
     return () => {
       document.title = "Curiosity Led";
@@ -34,25 +40,50 @@ export default function Explore() {
   }, []);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    base44.analytics.track({
-      eventName: "explore_demo_step",
-      properties: { step: current?.id || "unknown" },
-    });
-  }, [act, current?.id]);
+    if (modeId) {
+      base44.analytics.track({ eventName: "explore_mode_selected", properties: { mode: modeId } });
+    }
+  }, [modeId]);
 
-  const go = (next) => setAct(Math.max(0, Math.min(ACTS.length - 1, next)));
+  useEffect(() => {
+    if (outcomeId) {
+      base44.analytics.track({
+        eventName: "explore_outcome_selected",
+        properties: { mode: modeId, outcome: outcomeId },
+      });
+    }
+  }, [outcomeId, modeId]);
+
+  const Runner = mode ? RUNNERS[mode.id] : null;
+
+  if (!mode) {
+    return <ModePicker onPick={setModeId} />;
+  }
+
+  if (!outcome || !Runner) {
+    return (
+      <OutcomePicker
+        mode={mode}
+        onPick={setOutcomeId}
+        onBack={() => {
+          setOutcomeId(null);
+          setModeId(null);
+        }}
+      />
+    );
+  }
 
   return (
-    <DemoChrome act={act} onAct={go} onPrev={() => go(act - 1)} onNext={() => go(act + 1)}>
-      {current?.id === "hierarchy" && <ActHierarchy />}
-      {current?.id === "frontline" && <ActFrontline onNext={() => go(2)} />}
-      {current?.id === "upward" && <ActUpward />}
-      {current?.id === "evidence" && <ActEvidence />}
-      {current?.id === "milestones" && <ActMilestones />}
-      {current?.id === "academy" && <ActAcademy />}
-
-      {SHOW_SOURCES.has(current?.id) && <DataSourceStrip />}
-    </DemoChrome>
+    <Runner
+      key={`${mode.id}-${outcome.id}`}
+      outcome={outcome}
+      mode={mode}
+      onExit={() => setOutcomeId(null)}
+      onAnother={() => setOutcomeId(null)}
+      onMode={() => {
+        setOutcomeId(null);
+        setModeId(null);
+      }}
+    />
   );
 }
