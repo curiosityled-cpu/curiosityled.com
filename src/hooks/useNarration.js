@@ -47,6 +47,7 @@ export default function useNarration() {
   const [voiceOn, setVoiceOn] = useState(true);
   const [speaking, setSpeaking] = useState(false);
   const audioRef = useRef(null);
+  const utterRef = useRef(null);
   const voiceRef = useRef(null);
   const tokenRef = useRef(0);
   const voiceOnRef = useRef(true);
@@ -127,29 +128,49 @@ export default function useNarration() {
       audio.removeAttribute("src");
       audio.load();
     }
+    utterRef.current = null;
     if (deviceSupported) window.speechSynthesis.cancel();
     setSpeaking(false);
   }, [deviceSupported]);
 
   const speakDevice = useCallback(
-    (text) => {
+    (text, token) => {
       if (!deviceSupported) return;
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       if (voiceRef.current) utterance.voice = voiceRef.current;
       utterance.rate = 0.97;
       utterance.pitch = 1;
-      utterance.onstart = () => setSpeaking(true);
-      utterance.onend = () => setSpeaking(false);
-      utterance.onerror = () => setSpeaking(false);
+      // A queued line the visitor has already moved past must never sound, so
+      // it is cancelled the moment it tries to start.
+      utterance.onstart = () => {
+        if (token !== tokenRef.current) {
+          window.speechSynthesis.cancel();
+          return;
+        }
+        setSpeaking(true);
+      };
+      utterance.onend = () => {
+        if (token === tokenRef.current) setSpeaking(false);
+      };
+      utterance.onerror = () => {
+        if (token === tokenRef.current) setSpeaking(false);
+      };
+      utterRef.current = utterance;
       window.speechSynthesis.speak(utterance);
     },
     [deviceSupported]
   );
 
   const play = useCallback((url, token) => {
+    if (token !== tokenRef.current) return;
     if (!audioRef.current) audioRef.current = new Audio();
     const audio = audioRef.current;
+    // Start from a released element, so a line that was still buffering can
+    // never resume under the new one.
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
     // A line that arrives after the visitor has moved on is dropped, never
     // played over the current one.
     audio.onplay = () => {
@@ -198,7 +219,7 @@ export default function useNarration() {
         play(result.url, token);
       } catch {
         if (token !== tokenRef.current) return;
-        speakDevice(text);
+        speakDevice(text, token);
       }
     },
     [play, speakDevice, stop]
