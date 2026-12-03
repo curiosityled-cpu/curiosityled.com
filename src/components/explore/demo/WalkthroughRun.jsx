@@ -107,7 +107,7 @@ export default function WalkthroughRun({ prototype, steps, acts = [], onExit }) 
       text={step.narration}
       caption={
         screen?.bare
-          ? `Act ${step.actIndex + 1} of ${acts.length}`
+          ? `${step.actIndex + 1} of ${acts.length}`
           : step.act === "intro"
           ? "Curiosity Led · why it exists"
           : `${prototype?.label} · ${step.beat || step.feature}`

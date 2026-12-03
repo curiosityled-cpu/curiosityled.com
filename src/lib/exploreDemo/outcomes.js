@@ -289,7 +289,7 @@ export const OUTCOMES = [
     blurb:
       "The same check-in reaches the floor by Teams link and reaches the manager inside the app — then both land in one record.",
     transition:
-      "Act one followed a new hire into the product. Most of the workforce never opens it: they answer in Teams, or from a link on a phone. Act two is that person.",
+      "We just followed a new manager into their experience. But, individual contributors never open it: they answer in Teams, or from a link on a phone. This experience focuses on that person.",
     tracks: {
       moments: [
         shiftTeamsMobile,
