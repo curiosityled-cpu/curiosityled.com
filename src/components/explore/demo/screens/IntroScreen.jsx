@@ -70,9 +70,8 @@ export default function IntroScreen({ step, activeAction, onAction, onInert }) {
         {!helps ? (
           <>
             <p className="mt-4 max-w-2xl text-[15px] leading-[1.65] text-[var(--ld-text)]">
-              Curiosity Led is one place where a manager's week, their team's check-ins, their
-              learning and their reviews all sit on the same record. Nothing is re-entered between
-              them, and nothing waits for a course to finish.
+              The check-in, the conversation, the learning, and the review all sit on one platform,
+              so nothing is left floating around in a random spreadsheet.
             </p>
 
             <div className="mt-7 flex flex-wrap gap-2">
