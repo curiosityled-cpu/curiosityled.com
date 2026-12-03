@@ -18,9 +18,6 @@ export default function ActTransition({ step, activeAction, onAction, onInert })
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0202ff] text-[10px] font-bold text-white">
             {step.actIndex + 1}
           </span>
-          <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#0202ff]">
-            Act {step.actIndex + 1}
-          </p>
           <span className="h-px flex-1 bg-[var(--ld-border)]" />
         </div>
 
