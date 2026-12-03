@@ -39,6 +39,27 @@ Deno.serve(async (req) => {
       dateFilter.$lte = endDate;
     }
 
+    // Resolve and authorize the target BEFORE reading any of their telemetry.
+    // The tenant check has to gate the data itself, not just the profile block,
+    // or a foreign email would still yield that person's login and activity logs.
+    const allUsers = await base44.asServiceRole.entities.User.list();
+    const targetUser = allUsers.find(u => u.email === userEmail);
+    if (!targetUser) {
+      return Response.json({ error: 'User not found' }, { status: 404 });
+    }
+    if (!isUserInScope(targetUser, scope)) {
+      return Response.json({ error: 'Forbidden — user not in your organization.' }, { status: 403 });
+    }
+    auditData.user_info = {
+      email: targetUser.email,
+      full_name: targetUser.full_name,
+      app_role: targetUser.app_role,
+      account_status: targetUser.account_status || 'active',
+      failed_login_attempts: targetUser.failed_login_attempts || 0,
+      created_date: targetUser.created_date,
+      last_login_date: targetUser.last_login_date
+    };
+
     // Fetch login history
     if (includeLoginHistory) {
       const allLoginHistory = await base44.asServiceRole.entities.LoginHistory.list('-login_timestamp');
@@ -87,25 +108,6 @@ Deno.serve(async (req) => {
       auditData.activity_log = {
         total_activities: activityLogs.length,
         records: activityLogs
-      };
-    }
-
-    // Fetch user data
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const user = allUsers.find(u => u.email === userEmail);
-    if (user) {
-      // Security: Tenant scoping — reject targets outside caller's scope
-      if (!isUserInScope(user, scope)) {
-        return Response.json({ error: 'Forbidden — user not in your organization.' }, { status: 403 });
-      }
-      auditData.user_info = {
-        email: user.email,
-        full_name: user.full_name,
-        app_role: user.app_role,
-        account_status: user.account_status || 'active',
-        failed_login_attempts: user.failed_login_attempts || 0,
-        created_date: user.created_date,
-        last_login_date: user.last_login_date
       };
     }
 

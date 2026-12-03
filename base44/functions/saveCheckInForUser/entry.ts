@@ -7,8 +7,11 @@
  * report's check-in through the client SDK. This function runs as the service
  * role and authorizes the caller as either:
  *   - the target themselves (target_email === caller.email), or
- *   - the target's manager (User.data.manager_email match, or the target is in
- *     the caller's subordinate_emails).
+ *   - the target's manager, resolved from the server-held manager link
+ *     (User.data.manager_email, or ICRoster.manager_email for frontline staff).
+ *
+ * The self-editable `subordinate_emails` profile field is never consulted: it
+ * would let any caller add a colleague's email and write their check-ins.
  *
  * Body: { target_email, check_in_date, check_in_type, scores, notes, custom_answers, questions_used }
  *   - scores: { energy, confidence, focus, load, growth } (1–5)
@@ -56,15 +59,11 @@ Deno.serve(async (req) => {
 
     // ── Authorize ────────────────────────────────────────────────────────────
     if (!isSelf) {
+      // `subordinate_emails` is self-editable, so it can never authorize a write
+      // to someone else's record — only the server-held manager link can.
       let authorized = false;
-      const subs =
-        (user.data?.subordinate_emails || user.subordinate_emails || []).map(
-          (s) => String(s).toLowerCase()
-        );
-      if (subs.includes(targetLower)) authorized = true;
 
-      if (!authorized) {
-        try {
+      try {
           const allUsers = await base44.asServiceRole.entities.User.list(
             null,
             500
@@ -80,7 +79,6 @@ Deno.serve(async (req) => {
         } catch (e) {
           console.warn('[saveCheckInForUser] manager resolve failed:', e.message);
         }
-      }
 
       // Frontline Staff are ICRoster records rather than users, so their manager
       // link is checked there too — a manager may backfill their own staff.

@@ -53,12 +53,22 @@ export default async function (req: Request): Promise<Response> {
       }
     }
 
+    // Progress ids arrive from the browser, so a row is only usable when it
+    // belongs to the course the caller just proved they may act on — otherwise
+    // a valid course_id plus a foreign progress id would reach another tenant.
+    const scopedRows = async (ids: string[]) => {
+      const rows = await service.entities.CourseProgress.filter({ id: { $in: ids }, course_id });
+      return rows.filter(
+        (row) => !course.client_id || !row.client_id || row.client_id === course.client_id
+      );
+    };
+
     // ── remind ──────────────────────────────────────────────────────────────
     if (action === 'remind') {
       if (!progress_ids.length) {
         return Response.json({ error: 'progress_ids is required' }, { status: 400 });
       }
-      const rows = await service.entities.CourseProgress.filter({ id: { $in: progress_ids } });
+      const rows = await scopedRows(progress_ids);
       const notifications = rows
         .filter((row) => row.learner_email)
         .map((row) => ({
@@ -87,11 +97,13 @@ export default async function (req: Request): Promise<Response> {
       if (!progress_ids.length) {
         return Response.json({ error: 'progress_ids is required' }, { status: 400 });
       }
+      const scoped = await scopedRows(progress_ids);
+      if (!scoped.length) return Response.json({ success: true, updated: 0 });
       await service.entities.CourseProgress.updateMany(
-        { id: { $in: progress_ids } },
+        { id: { $in: scoped.map((row) => row.id) } },
         { $set: { due_date: due_date || null, reminder_sent_at: null } }
       );
-      return Response.json({ success: true, updated: progress_ids.length });
+      return Response.json({ success: true, updated: scoped.length });
     }
 
     // ── unassign ────────────────────────────────────────────────────────────
@@ -99,7 +111,7 @@ export default async function (req: Request): Promise<Response> {
       if (!progress_ids.length) {
         return Response.json({ error: 'progress_ids is required' }, { status: 400 });
       }
-      const rows = await service.entities.CourseProgress.filter({ id: { $in: progress_ids } });
+      const rows = await scopedRows(progress_ids);
       const removedEmails = rows.map((row) => row.learner_email).filter(Boolean);
       await Promise.all(
         rows.map((row) => service.entities.CourseProgress.delete(row.id).catch(() => null))

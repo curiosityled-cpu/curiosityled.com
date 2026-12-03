@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
 import { escapeHtml } from '../../shared/safeResponses.ts';
+import { resolveUserScope, attachPartnerClientIds, isUserInScope } from '../../shared/userScope.ts';
 
 /**
  * Bulk assigns onboarding plans to multiple users
@@ -35,6 +36,19 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Onboarding plan not found' }, { status: 404 });
     }
     const plan = plans[0];
+
+    // The plan itself must be one the caller may reach. Target users are checked
+    // below through getAssignableUsers, but without this a tenant admin could
+    // name another tenant's plan id and copy its content into their own tenant.
+    // A plan with no client (a platform-wide template) stays assignable.
+    const scope = resolveUserScope(currentUser);
+    if (scope.role === 'Partner Business Administrator') {
+      const clientsList = await base44.asServiceRole.entities.Client.list();
+      attachPartnerClientIds(scope, clientsList);
+    }
+    if (plan.client_id && !isUserInScope({ client_id: plan.client_id }, scope)) {
+      return Response.json({ error: 'Onboarding plan not found' }, { status: 404 });
+    }
 
     // Verify user can assign to all target users
     const assignableResponse = await base44.functions.invoke('getAssignableUsers', {
