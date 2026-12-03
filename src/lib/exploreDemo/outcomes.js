@@ -308,7 +308,7 @@ export const OUTCOMES = [
     blurb:
       "One person's load climbs for four days. You see it while there is still time to change the week.",
     transition:
-      "A check-in is only worth the answer if somebody acts on it. Act three is the manager who sees it land, and has to do something with it before the week runs out.",
+      "A check-in is only worth the answer if somebody acts on it. It's the manager who sees it land, and has to do something with it before the week runs out.",
     tracks: {
       moments: [earlySignal, earlyBrief, earlyReview, earlyTeams, earlyRecognition],
     },
