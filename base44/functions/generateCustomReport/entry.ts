@@ -1,6 +1,17 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.7.1';
 import { jsPDF } from 'npm:jspdf@2.5.1';
 
+// Security: credential and reset material must never leave the server, whichever
+// field name a report selects. These are stripped at the fetch layer, so both the
+// CSV and PDF paths inherit the removal.
+const SENSITIVE_USER_FIELDS = ['temporary_password', 'must_reset_password', 'password_hash', 'reset_token'];
+
+function stripSensitiveUserFields(user) {
+    const safe = { ...user };
+    for (const field of SENSITIVE_USER_FIELDS) delete safe[field];
+    return safe;
+}
+
 Deno.serve(async (req) => {
     try {
         const base44 = createClientFromRequest(req);
@@ -108,13 +119,16 @@ Deno.serve(async (req) => {
 // Helper function to fetch and filter data based on user permissions and report filters
 async function fetchFilteredData(base44, currentUser, filters) {
     // Fetch ALL data using service role
-    const [allUsers, allAssessments, allGoals, allLearning, allJourneys] = await Promise.all([
+    const [rawUsers, allAssessments, allGoals, allLearning, allJourneys] = await Promise.all([
         base44.asServiceRole.entities.User.list(),
         base44.asServiceRole.entities.Assessment.list(),
         base44.asServiceRole.entities.Goal.list(),
         base44.asServiceRole.entities.AssignedLearning.list(),
         base44.asServiceRole.entities.JourneyEnrollment.list()
     ]);
+
+    // Credential fields never reach the export, whatever fields were selected.
+    const allUsers = (rawUsers || []).map(stripSensitiveUserFields);
 
     // PERMISSION ENFORCEMENT: Filter data based on user's role and client_id
     let authorizedUsers = allUsers;
@@ -332,6 +346,7 @@ function extractFieldValue(fieldId, data) {
     let value: string | number | Date | null = '';
 
     if (entity === 'user' && data.user) {
+        if (SENSITIVE_USER_FIELDS.includes(field)) return 'N/A';
         value = data.user[field] || '';
     } else if (entity === 'assessment') {
         if (data.assessment) {

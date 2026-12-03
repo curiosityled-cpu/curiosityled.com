@@ -43,6 +43,17 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Forbidden — only administrators may execute automations.' }, { status: 403 });
     }
 
+    // Security: an automation belongs to one organization, and its stored actions
+    // run with the service role. Executing another tenant's automation by id would
+    // let a tenant administrator write records and notify people inside that other
+    // organization. Platform Admin is the only cross-tenant operator.
+    if (user.app_role !== 'Platform Admin') {
+      if (!automation.client_id || automation.client_id !== callerClientId) {
+        return Response.json({ error: 'Forbidden — this automation belongs to another organization' }, { status: 403 });
+      }
+    }
+    const automationClientId = automation.client_id || null;
+
     // Package boundary: configurable automations are a Growth module. Standard
     // reminders run outside this function and stay available to every package.
     const gate = await enforceModule(
@@ -74,6 +85,13 @@ Deno.serve(async (req) => {
               }
               const Entity = base44.asServiceRole.entities[action.action_config.entity_name];
               if (Entity) {
+                // Security: the stored id must resolve inside the automation's own
+                // organization — a service-role write must not reach across tenants.
+                const target = await Entity.get(action.action_config.entity_id).catch(() => null);
+                if (!target) throw new Error('Target record not found');
+                if (automationClientId && target.client_id && target.client_id !== automationClientId) {
+                  throw new Error('Target record belongs to another organization');
+                }
                 actionResult = await Entity.update(action.action_config.entity_id, action.action_config.data);
               }
             }
@@ -86,6 +104,11 @@ Deno.serve(async (req) => {
               }
               const Entity = base44.asServiceRole.entities[action.action_config.entity_name];
               if (Entity) {
+                // Security: a created record cannot be stamped into another tenant.
+                const requestedClient = action.action_config.data?.client_id;
+                if (automationClientId && requestedClient && requestedClient !== automationClientId) {
+                  throw new Error('Cannot create a record in another organization');
+                }
                 actionResult = await Entity.create(action.action_config.data);
               }
             }

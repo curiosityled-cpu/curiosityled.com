@@ -815,40 +815,32 @@ async function executeCreateGoal(base44, user, params) {
 
 async function executeScheduleCalendarEvent(base44, user, params) {
   const { title, description, startTime, durationMinutes, attendeeEmails = [] } = params;
+  // Security: only managers/admins may invite other people; anyone else may only
+  // put an event on their own calendar, so meeting notifications cannot be spoofed.
+  const isMgr = ['User Level 2','User Level 3','Admin Level 1','Admin Level 2','Super Administrator','Partner Business Administrator','Platform Admin'].includes(user.app_role);
+  const invitees = isMgr ? attendeeEmails : [user.email];
 
-  // Create notification for the event organizer
   const notification = await base44.asServiceRole.entities.Notification.create({
-    user_email: user.email,
-    type: '1on1_scheduled',
-    title: `Calendar Event: ${title}`,
-    message: `Event scheduled for ${new Date(startTime).toLocaleString()}. Duration: ${durationMinutes} minutes.${attendeeEmails.length > 0 ? ` Attendees: ${attendeeEmails.join(', ')}` : ''}`,
-    scheduled_for: startTime,
-    priority: 'medium',
-    status: 'pending'
+    user_email: user.email, type: '1on1_scheduled', title: `Calendar Event: ${title}`,
+    message: `Event scheduled for ${new Date(startTime).toLocaleString()}. Duration: ${durationMinutes} minutes.${invitees.length > 0 ? ` Attendees: ${invitees.join(', ')}` : ''}`,
+    scheduled_for: startTime, priority: 'medium', status: 'pending'
   });
 
   // Security: restrict attendees to caller's org (prevents cross-tenant spoofing)
   const orgEmails = await getOrgEmails(base44, user);
   const attendeeNotifications = [];
-  for (const email of attendeeEmails.filter(e => e === user.email || orgEmails.has(e))) {
-    if (email !== user.email) {
-      const attendeeNotif = await base44.asServiceRole.entities.Notification.create({
-        user_email: email,
-        type: '1on1_scheduled',
-        title: `Meeting Invitation: ${title}`,
-        message: `${user.full_name} has scheduled "${title}" for ${new Date(startTime).toLocaleString()}. Duration: ${durationMinutes} minutes.`,
-        scheduled_for: startTime,
-        priority: 'medium',
-        status: 'pending'
-      });
-      attendeeNotifications.push(attendeeNotif);
-    }
+  for (const email of invitees.filter(e => e === user.email || orgEmails.has(e))) {
+    if (email === user.email) continue;
+    attendeeNotifications.push(await base44.asServiceRole.entities.Notification.create({
+      user_email: email, type: '1on1_scheduled', title: `Meeting Invitation: ${title}`,
+      message: `${user.full_name} has scheduled "${title}" for ${new Date(startTime).toLocaleString()}. Duration: ${durationMinutes} minutes.`,
+      scheduled_for: startTime, priority: 'medium', status: 'pending'
+    }));
   }
 
   return {
-    message: `Event "${title}" scheduled for ${new Date(startTime).toLocaleString()}${attendeeEmails.length > 0 ? ` with ${attendeeEmails.length} attendee(s)` : ''}`,
-    notification_id: notification.id,
-    attendee_notifications: attendeeNotifications.length,
+    message: `Event "${title}" scheduled for ${new Date(startTime).toLocaleString()}${invitees.length > 0 ? ` with ${invitees.length} attendee(s)` : ''}`,
+    notification_id: notification.id, attendee_notifications: attendeeNotifications.length,
     note: 'Calendar event reminders created for all participants.'
   };
 }
