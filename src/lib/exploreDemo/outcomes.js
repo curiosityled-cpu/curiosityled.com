@@ -87,7 +87,7 @@ const shiftTeamsMobile = {
   beat: "Signal",
   feature: "Atreus in Teams",
   narration:
-    "05:45. Most of the crew never open a platform before a shift, so Atreus sends the check-in to the phone they already have in their hand.",
+    "5:45. Most of the crew never open a platform before a shift, so Atreus sends the check-in to the phone they already have in their hand.",
   action: { id: "teams-link", label: "Open the check-in" },
   flag: {
     level: "pilot",
