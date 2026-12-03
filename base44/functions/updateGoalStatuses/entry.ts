@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.7.1';
+import { isInternalCall } from '../../shared/urlValidation.ts';
 
 /**
  * Scheduled function to automatically update goal statuses based on:
@@ -9,7 +10,21 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.7.1';
 Deno.serve(async (req) => {
     try {
         const base44 = createClientFromRequest(req);
-        
+
+        // This rewrites the status of every active goal in every organisation, so it
+        // runs only for the scheduled job (internal secret) or a Platform Admin by hand.
+        const internal = isInternalCall(req);
+        if (!internal) {
+            const caller = await base44.auth.me().catch(() => null);
+            const callerRole = caller?.app_role || caller?.data?.app_role;
+            if (callerRole !== 'Platform Admin') {
+                return Response.json(
+                    { error: 'Unauthorized — this job runs on a schedule or by a Platform Administrator' },
+                    { status: 403 }
+                );
+            }
+        }
+
         const now = new Date();
         const today = now.toISOString().split('T')[0];
         

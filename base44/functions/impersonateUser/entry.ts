@@ -5,10 +5,10 @@ Deno.serve(async (req) => {
     const base44 = createClientFromRequest(req);
     const adminUser = await base44.auth.me();
 
-    // Only Platform Admins, Partner Business Administrators, and Super Administrators can impersonate
+    // Only Platform Admins and Super Administrators can impersonate. Partner Business
+    // Administrators are a partner-scoped role and must not sign in as an employee.
     const canImpersonate = adminUser && (
       adminUser.app_role === 'Platform Admin' ||
-      adminUser.app_role === 'Partner Business Administrator' ||
       adminUser.app_role === 'Super Administrator'
     );
 
@@ -40,15 +40,6 @@ Deno.serve(async (req) => {
       }
       if (targetUser.client_id !== adminUser.client_id) {
         return Response.json({ error: 'Cannot impersonate user from different organization' }, { status: 403 });
-      }
-    } else if (adminUser.app_role === 'Partner Business Administrator') {
-      // Partner Admins can impersonate users in their managed client organizations
-      if (!targetUser.client_id) {
-        return Response.json({ error: 'Target user has no organization' }, { status: 403 });
-      }
-      const partnerClientIds = adminUser.partner_client_ids || adminUser.data?.partner_client_ids || [];
-      if (!partnerClientIds.includes(targetUser.client_id)) {
-        return Response.json({ error: 'Cannot impersonate user from non-client organization' }, { status: 403 });
       }
     }
     // Platform Admins have no restrictions
