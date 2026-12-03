@@ -152,7 +152,12 @@ export default function CheckInInsightsExplorer({
     leaderEmail ? `-${leaderEmail.split("@")[0]}` : ""
   }-${hasCustomRange ? `${customRange.start}_to_${customRange.end}` : `${days}d`}`;
 
+  // Individual check-in rows are owner-only data: the organisation-wide view
+  // exports aggregates only, so it never requests or includes them.
+  const allowIndividual = scope !== "org";
+
   const fetchSessions = async () => {
+    if (!allowIndividual) return [];
     const res = await base44.functions.invoke("getCheckInInsights", {
       scope,
       client_id: activeClientId || "",
@@ -182,13 +187,15 @@ export default function CheckInInsightsExplorer({
     if (selectedEntries.length === 0) return;
     setBusy("csv");
     try {
-      const sessions = exportOptions.sessions || exportOptions.summary ? await fetchSessions() : [];
+      const sessions = allowIndividual && (exportOptions.sessions || exportOptions.summary)
+        ? await fetchSessions()
+        : [];
       const csv = buildInsightsCsv({
         entries: selectedEntries,
         insightsByKey: insights,
         sessions,
-        includeSessions: exportOptions.sessions,
-        includeSummary: exportOptions.summary,
+        includeSessions: allowIndividual && exportOptions.sessions,
+        includeSummary: allowIndividual && exportOptions.summary,
         periodLabel,
       });
       saveFile(csv, "text/csv", `${exportName}.csv`);
@@ -201,7 +208,7 @@ export default function CheckInInsightsExplorer({
     if (selectedEntries.length === 0) return;
     setBusy("pdf");
     try {
-      const sessions = exportOptions.summary ? await fetchSessions() : [];
+      const sessions = allowIndividual && exportOptions.summary ? await fetchSessions() : [];
       const me = await base44.auth.me().catch(() => null);
       const selectionLabel = `${selectedEntries.length} ${
         selectedEntries.length === 1 ? "question" : "questions"
@@ -410,6 +417,7 @@ export default function CheckInInsightsExplorer({
         onExportCsv={handleExportCsv}
         onExportPdf={handleExportPdf}
         busy={busy}
+        allowIndividual={allowIndividual}
       />
 
       {/* Selected questions */}

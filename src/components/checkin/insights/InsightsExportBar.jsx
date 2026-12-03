@@ -11,6 +11,9 @@ export default function InsightsExportBar({
   onExportCsv,
   onExportPdf,
   busy = "",
+  // Organisational exports are aggregate-only: individual rows would identify
+  // employees, so the per-session and per-person choices are not offered there.
+  allowIndividual = true,
 }) {
   const disabled = selectedCount === 0 || !!busy;
 
@@ -31,17 +34,25 @@ export default function InsightsExportBar({
         </Button>
       </div>
 
-      <label className="flex items-center gap-1.5 text-[11px] text-gray-600 cursor-pointer">
+      <label
+        className={`flex items-center gap-1.5 text-[11px] text-gray-600 ${allowIndividual ? "cursor-pointer" : "opacity-50 pointer-events-none"}`}
+        title={allowIndividual ? undefined : "Organisation-wide exports are aggregate only"}
+      >
         <Checkbox
-          checked={options.sessions}
+          checked={allowIndividual && options.sessions}
+          disabled={!allowIndividual}
           onCheckedChange={(checked) => onOptionChange("sessions", checked === true)}
           className="h-3.5 w-3.5"
         />
         Individual sessions
       </label>
-      <label className="flex items-center gap-1.5 text-[11px] text-gray-600 cursor-pointer">
+      <label
+        className={`flex items-center gap-1.5 text-[11px] text-gray-600 ${allowIndividual ? "cursor-pointer" : "opacity-50 pointer-events-none"}`}
+        title={allowIndividual ? undefined : "Organisation-wide exports are aggregate only"}
+      >
         <Checkbox
-          checked={options.summary}
+          checked={allowIndividual && options.summary}
+          disabled={!allowIndividual}
           onCheckedChange={(checked) => onOptionChange("summary", checked === true)}
           className="h-3.5 w-3.5"
         />

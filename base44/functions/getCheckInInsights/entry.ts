@@ -66,6 +66,13 @@ export default async function(req: Request): Promise<Response> {
 
     const body = await req.json().catch(() => ({}));
     const scope: string = body.scope === "org" ? "org" : "team";
+    // Individual check-in answers are owner-only data. They may only leave the
+    // server for the caller's own reporting line (team scope) or the platform
+    // operator — organisational scope stays aggregate-only, exactly as its
+    // minimum-group floor already promises. Without this, the raw export would
+    // hand HR-adjacent roles every employee's identified answers and defeat the
+    // anonymity control the aggregate view enforces.
+    const canExportIndividualRows = scope === "team" || callerRole === "Platform Admin";
     // How much of the caller's own line the view covers:
     //   "self"     — only their own check-ins
     //   "direct"   — their own plus their direct reports
@@ -461,7 +468,7 @@ export default async function(req: Request): Promise<Response> {
 
     // ── Raw session rows (export only) ───────────────────────────
     let sessions: any[] = [];
-    if (includeRaw && selectedKeys.length > 0) {
+    if (includeRaw && selectedKeys.length > 0 && canExportIndividualRows) {
       const keySource = new Map<string, string>();
       for (const entry of catalog) keySource.set(entry.key, entry.type);
 
@@ -497,6 +504,7 @@ export default async function(req: Request): Promise<Response> {
       leaders,
       viewing_leader: viewingLeader,
       sessions,
+      individual_rows_allowed: canExportIndividualRows,
       scope,
       suppressed: false,
       days: range.days,

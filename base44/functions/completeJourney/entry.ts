@@ -27,17 +27,38 @@ Deno.serve(async (req) => {
 
     const journey = journeys[0];
 
-    // Security: verify the caller is enrolled in this journey before awarding
-    // completion points. Prevents points farming by enumerating journey IDs.
+    // Security: the reward is for completing the journey, so the enrollment must
+    // itself be complete — being enrolled is not evidence of finishing. The
+    // learner's progress (all required content done) is what sets this status,
+    // so a caller cannot earn points for content they never opened.
     const enrollments = await base44.asServiceRole.entities.JourneyEnrollment.filter({
       journey_id: journey_id,
       user_email: targetUserEmail,
     });
-    const activeEnrollment = enrollments.find(e =>
-      ['enrolled', 'active', 'completed', 'in_progress'].includes(e.status)
-    );
-    if (!activeEnrollment) {
-      return Response.json({ error: 'You are not enrolled in this journey' }, { status: 403 });
+    const completedEnrollment = enrollments.find(e => e.status === 'completed');
+    if (!completedEnrollment) {
+      return Response.json({ error: 'This journey is not complete yet' }, { status: 403 });
+    }
+
+    // The enrollment status alone is client-writable, so completion is verified
+    // against the journey's own required content — the same rule the learner's
+    // progress uses. Anything still outstanding means no reward.
+    const content = Array.isArray(journey.content_structure) && journey.content_structure.length
+      ? journey.content_structure
+      : (Array.isArray(journey.learning_items) ? journey.learning_items : []);
+    const requiredIds = content
+      .filter(entry => !entry?.is_optional)
+      .map(entry => entry?.learning_resource_id || entry?.resource_id)
+      .filter(Boolean);
+    if (requiredIds.length > 0) {
+      const done = new Set(
+        (completedEnrollment.content_progress || [])
+          .filter(row => row?.status === 'completed')
+          .map(row => row?.learning_resource_id || row?.resource_id)
+      );
+      if (requiredIds.some(id => !done.has(id))) {
+        return Response.json({ error: 'This journey is not complete yet' }, { status: 403 });
+      }
     }
 
     // Idempotency: check if points already awarded for this journey (prevents double-awarding)

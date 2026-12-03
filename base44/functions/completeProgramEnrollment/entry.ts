@@ -48,11 +48,18 @@ Deno.serve(async (req) => {
     if (cohorts.length === 0) {
       return Response.json({ error: 'Cannot verify enrollment — this program has no cohorts configured. Contact your administrator.' }, { status: 403 });
     }
-    const isEnrolled = cohorts.some(c =>
+    const memberCohorts = cohorts.filter(c =>
       (c.participant_emails || []).includes(targetUserEmail)
     );
-    if (!isEnrolled) {
+    if (memberCohorts.length === 0) {
       return Response.json({ error: 'You are not enrolled in this program' }, { status: 403 });
+    }
+    // Security: the reward is for completing the program. Enrollment alone is not
+    // completion, so the caller's cohort must be marked completed before points
+    // or a badge are granted.
+    const completedCohort = memberCohorts.find(c => c.status === 'completed');
+    if (!completedCohort) {
+      return Response.json({ error: 'This program is not complete yet' }, { status: 403 });
     }
 
     // Idempotency: check if points already awarded for this program (prevents double-awarding)

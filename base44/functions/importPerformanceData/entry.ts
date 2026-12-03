@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
 import { csvToObjects, processPerformanceRows, generateCSVTemplate } from '../../shared/performanceImport.ts';
 import { validateExternalUrl } from '../../shared/urlValidation.ts';
+import { roleTier } from '../../shared/userScope.ts';
 
 /**
  * CSV import for performance data. Supports dry-run preview before applying.
@@ -19,6 +20,16 @@ export default async function(req: Request): Promise<Response> {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+    // Performance data is organisational record — importing it is an HR
+    // administrator action, matching the other importers (staff roster,
+    // competencies, external learning). Any employee could otherwise rewrite
+    // the metrics that feed reviews and analytics.
+    const isAdmin =
+      user.role === "admin" || roleTier(user.app_role || "") >= roleTier("Admin Level 1");
+    if (!isAdmin) {
+      return Response.json({ error: "Only administrators can import performance data" }, { status: 403 });
+    }
 
     const body = await req.json();
     const mode = body.mode || "preview";
