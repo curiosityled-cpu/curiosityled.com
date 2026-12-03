@@ -1,28 +1,79 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { base44 } from "@/api/base44Client";
 
 /**
- * Speaks the walkthrough's narration with the device's own voice.
+ * Speaks the walkthrough's narration.
  *
- * Browsers ship a small set of system voices; we prefer the most natural
- * English one installed (macOS Samantha, Microsoft Aria/Jenny, Google US
- * English) and fall back to any English voice. If the browser has no speech
- * synthesis at all, the walkthrough keeps working on text alone.
+ * The voice is generated, not borrowed from the visitor's laptop, so the demo
+ * sounds the same on every machine and reads like a person explaining something
+ * rather than an announcer. The device's own voice is the fallback, and if
+ * neither can play the walkthrough still works on text alone.
+ *
+ * A line is generated once and cached for the session: replaying a step or
+ * re-walking the storyline costs nothing after the first pass. Nothing is
+ * generated before the visitor's first interaction, because the browser would
+ * refuse to play it anyway.
  */
 
+const VOICE = "honey"; // warm and soft
+const CACHE_KEY = "cl-demo-narration-v1";
 const NATURAL = /(natural|samantha|ava|aria|jenny|allison|serena|karen|google us english|enhanced)/i;
 
-export default function useNarration() {
-  const supported =
-    typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+const memo = new Map();
+let unlocked = false;
 
+function readCache() {
+  try {
+    const raw = sessionStorage.getItem(CACHE_KEY);
+    if (raw) Object.entries(JSON.parse(raw)).forEach(([key, url]) => memo.set(key, url));
+  } catch {
+    /* storage unavailable — the map still caches this session */
+  }
+}
+
+function writeCache(text, url) {
+  memo.set(text, url);
+  try {
+    const raw = sessionStorage.getItem(CACHE_KEY);
+    const all = raw ? JSON.parse(raw) : {};
+    all[text] = url;
+    sessionStorage.setItem(CACHE_KEY, JSON.stringify(all));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export default function useNarration() {
   const [voiceOn, setVoiceOn] = useState(true);
   const [speaking, setSpeaking] = useState(false);
+  const audioRef = useRef(null);
   const voiceRef = useRef(null);
-  const onEndRef = useRef(null);
+  const tokenRef = useRef(0);
+  const voiceOnRef = useRef(true);
+  voiceOnRef.current = voiceOn;
+
+  const deviceSupported =
+    typeof window !== "undefined" &&
+    "speechSynthesis" in window &&
+    "SpeechSynthesisUtterance" in window;
 
   useEffect(() => {
-    if (!supported) return undefined;
+    readCache();
+    if (typeof window === "undefined") return undefined;
+    const unlock = () => {
+      unlocked = true;
+    };
+    window.addEventListener("pointerdown", unlock, { once: true });
+    window.addEventListener("keydown", unlock, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, []);
 
+  // The device voice is only the fallback; pick the most natural one installed.
+  useEffect(() => {
+    if (!deviceSupported) return undefined;
     const pick = () => {
       const voices = window.speechSynthesis.getVoices() || [];
       const english = voices.filter((v) => /^en/i.test(v.lang || ""));
@@ -33,57 +84,93 @@ export default function useNarration() {
         voices[0] ||
         null;
     };
-
     pick();
     window.speechSynthesis.addEventListener("voiceschanged", pick);
     return () => {
       window.speechSynthesis.removeEventListener("voiceschanged", pick);
       window.speechSynthesis.cancel();
     };
-  }, [supported]);
+  }, [deviceSupported]);
+
+  useEffect(
+    () => () => {
+      tokenRef.current += 1;
+      if (audioRef.current) audioRef.current.pause();
+      if (deviceSupported) window.speechSynthesis.cancel();
+    },
+    [deviceSupported]
+  );
 
   const stop = useCallback(() => {
-    if (!supported) return;
-    onEndRef.current = null;
-    window.speechSynthesis.cancel();
+    tokenRef.current += 1;
+    if (audioRef.current) {
+      audioRef.current.onended = null;
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    if (deviceSupported) window.speechSynthesis.cancel();
     setSpeaking(false);
-  }, [supported]);
+  }, [deviceSupported]);
 
-  const speak = useCallback(
-    (text, onEnd) => {
-      if (!supported || !text) {
-        if (onEnd) onEnd();
-        return;
-      }
-      if (!voiceOn) {
-        if (onEnd) onEnd();
-        return;
-      }
-
+  const speakDevice = useCallback(
+    (text) => {
+      if (!deviceSupported) return;
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       if (voiceRef.current) utterance.voice = voiceRef.current;
-      utterance.rate = 0.98;
-      utterance.pitch = 1.02;
-      utterance.volume = 1;
-
-      onEndRef.current = onEnd || null;
+      utterance.rate = 0.97;
+      utterance.pitch = 1;
       utterance.onstart = () => setSpeaking(true);
-      utterance.onend = () => {
-        setSpeaking(false);
-        const done = onEndRef.current;
-        onEndRef.current = null;
-        if (done) done();
-      };
-      utterance.onerror = () => {
-        setSpeaking(false);
-        onEndRef.current = null;
-      };
-
+      utterance.onend = () => setSpeaking(false);
+      utterance.onerror = () => setSpeaking(false);
       window.speechSynthesis.speak(utterance);
     },
-    [supported, voiceOn]
+    [deviceSupported]
   );
 
-  return { supported, voiceOn, setVoiceOn, speaking, speak, stop };
+  const play = useCallback((url, token) => {
+    const audio = new Audio(url);
+    audioRef.current = audio;
+    audio.onplay = () => setSpeaking(true);
+    audio.onended = () => {
+      if (token === tokenRef.current) setSpeaking(false);
+    };
+    audio.onerror = () => {
+      if (token === tokenRef.current) setSpeaking(false);
+    };
+    audio.play().catch(() => {
+      if (token === tokenRef.current) setSpeaking(false);
+    });
+  }, []);
+
+  const speak = useCallback(
+    async (text) => {
+      if (!text || !voiceOnRef.current) return;
+      stop();
+      const token = tokenRef.current;
+
+      const cached = memo.get(text);
+      if (cached) {
+        play(cached, token);
+        return;
+      }
+
+      if (!unlocked) return;
+
+      setSpeaking(true);
+      try {
+        const result = await base44.integrations.Core.GenerateSpeech({ text, voice: VOICE });
+        if (token !== tokenRef.current) return;
+        if (!result?.url) throw new Error("no audio returned");
+        writeCache(text, result.url);
+        play(result.url, token);
+      } catch {
+        if (token !== tokenRef.current) return;
+        speakDevice(text);
+      }
+    },
+    [play, speakDevice, stop]
+  );
+
+  return { supported: true, voiceOn, setVoiceOn, speaking, speak, stop };
 }

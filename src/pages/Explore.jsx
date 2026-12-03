@@ -1,9 +1,9 @@
 /**
  * /explore — the walkthrough.
  *
- * One storyline, walked in order: four acts, each a moment in the product,
+ * One storyline, walked in order: five acts, each a moment in the product,
  * joined by a chapter card that says where the visitor is and what changes next.
- * It opens straight into act one.
+ * It opens on the intro, then hands straight over to onboarding.
  */
 import React, { useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";

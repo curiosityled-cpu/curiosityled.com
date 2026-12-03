@@ -77,7 +77,7 @@ export default function PerformScreen({ step, activeAction, onAction, onInert })
             <div>
               <h1 className="text-[24px] font-bold leading-tight text-foreground">Marcus Bell</h1>
               <p className="text-xs text-muted-foreground">
-                Warehouse associate · Shift A · 3 years
+                Logistics operations tracking rep · Shift A · 3 years
               </p>
             </div>
           </div>

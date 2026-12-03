@@ -7,6 +7,10 @@ import { CHECK_IN_PRESETS, SCALE_LABELS } from "@/lib/checkInPresets";
 const MEASURES = CHECK_IN_PRESETS.balance.measures;
 const SCORES = { energy: 3, confidence: 3, focus: 3, load: 4, growth: 3 };
 const CURRENT = MEASURES[3]; // Load · Pressure
+const ROLE = "Dana Whitfield · Operations manager · 14 direct reports";
+
+const TEAM_QUESTION = "Did you protect the time you planned for your team today?";
+const TEAM_ANSWERS = ["All of it", "Part of it", "Not today"];
 
 export default function CheckInScreen({ step, activeAction, onAction, onInert }) {
   const done = step?.variant === "done";
@@ -21,6 +25,7 @@ export default function CheckInScreen({ step, activeAction, onAction, onInert })
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-foreground">Morning check-in done</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">{ROLE}</p>
               <div className="mt-1 flex flex-wrap gap-3">
                 {MEASURES.map((measure) => (
                   <div key={measure.key} className="flex items-center gap-1">
@@ -49,11 +54,12 @@ export default function CheckInScreen({ step, activeAction, onAction, onInert })
             <div className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2">
               <span className="mt-0.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-amber-500" />
               <p className="text-[11.5px] leading-[1.5] text-amber-800">
-                Load 4/5 · flagged “two pickers short”. Two conversations suggested today.
+                Load 4/5 · flagged “review cycle and two 1:1s slipped”. One conversation suggested.
               </p>
             </div>
             <p className="mt-2 text-[11.5px] leading-[1.5] text-[var(--ld-muted)]">
-              Sam Whitfield has not checked in this week. That is visible to Dana, not to the site.
+              Your team: 11 of 14 checked in this week. Sam Whitfield, Tom Okafor and Lena Fischer
+              have not — visible to you, aggregated above you.
             </p>
             <div className="mt-3 flex justify-end">
               <DemoControl
@@ -76,14 +82,17 @@ export default function CheckInScreen({ step, activeAction, onAction, onInert })
   return (
     <div className="mx-auto max-w-2xl">
       <div className="ld-card overflow-hidden">
-        <div className="flex items-center gap-2 border-b border-[var(--ld-border)] px-5 pb-3 pt-4">
-          <Sun className="h-4 w-4 text-amber-400" />
-          <p className="text-xs font-semibold uppercase tracking-wide text-foreground">
-            Morning check-in
-          </p>
-          <span className="ml-auto text-xs text-muted-foreground">
-            {MEASURES.indexOf(CURRENT) + 1}/{MEASURES.length}
-          </span>
+        <div className="border-b border-[var(--ld-border)] px-5 pb-3 pt-4">
+          <div className="flex items-center gap-2">
+            <Sun className="h-4 w-4 text-amber-400" />
+            <p className="text-xs font-semibold uppercase tracking-wide text-foreground">
+              Morning check-in
+            </p>
+            <span className="ml-auto text-xs text-muted-foreground">
+              {MEASURES.indexOf(CURRENT) + 1}/{MEASURES.length}
+            </span>
+          </div>
+          <p className="mt-1 text-[11px] text-muted-foreground">{ROLE}</p>
         </div>
 
         <div className="h-1 bg-muted">
@@ -124,6 +133,27 @@ export default function CheckInScreen({ step, activeAction, onAction, onInert })
           </div>
 
           <p className="text-xs text-muted-foreground">+ Add a note</p>
+
+          <div className="rounded-xl border border-[var(--ld-border)] px-3 py-2.5">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--ld-muted)]">
+              Your KPI · custom question
+            </p>
+            <p className="mt-1 text-[12.5px] font-medium leading-snug text-foreground">
+              {TEAM_QUESTION}
+            </p>
+            <div className="mt-2 flex gap-1.5">
+              {TEAM_ANSWERS.map((option, i) => (
+                <span
+                  key={option}
+                  className={`flex-1 rounded-lg px-2 py-1.5 text-center text-[10.5px] font-semibold ${
+                    i === 1 ? "bg-[#0202ff] text-white" : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {option}
+                </span>
+              ))}
+            </div>
+          </div>
 
           <DemoControl
             id="submit-checkin"

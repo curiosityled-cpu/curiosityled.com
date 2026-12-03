@@ -79,6 +79,7 @@ ground the page sits on.
 - **Screens must look like the product.** The demo screens reuse the real `LeadCard`, `LeadSection`,
   `ZoneCard`, `PerformHero`, `DevHomeHeader`, `MomentumCard`, `ScopeSwitcher` and `ReviewStageTrack`.
   If a screen here drifts from the real one, fix the screen rather than adding an explanation of it.
-- **The voice is the device's.** `useNarration` prefers the most natural English voice installed
-  (Samantha, Aria, Jenny, Google US English) and falls back to any English voice. Browsers without
-  speech synthesis keep the walkthrough on text alone; nothing breaks.
+- **The voice is generated.** `useNarration` calls `GenerateSpeech` once per line and caches the URL
+  for the session, so the demo sounds the same on every machine and a replay costs nothing. It only
+  generates after the visitor's first interaction (browsers refuse audio before one), then falls back
+  to the device's own voice, then to text alone. Never hard-code a generated URL.

@@ -29,15 +29,15 @@ function TeamsCallout({ callout }) {
 }
 
 /**
- * Atreus is named after the son of Kratos in God of War: "uh-tray-us", the A as
- * in "above". The screen keeps the real spelling; only the voice gets the
+ * Atreus is pronounced "Uhtrayus" — the A as in "above", with no stress on any
+ * syllable. The screen keeps the real spelling; only the voice gets the
  * phonetic copy.
  */
-const spoken = (text) => String(text || "").replace(/\bAtreus\b/g, "uh-tray-us");
+const spoken = (text) => String(text || "").replace(/\bAtreus\b/g, "Uhtrayus");
 
 /**
  * One run: the visitor presses the control the guide names, on the real screen,
- * through all four acts of the storyline, until the outcome is reached.
+ * through all five acts of the storyline, until the outcome is reached.
  */
 export default function WalkthroughRun({ prototype, steps, acts = [], onExit }) {
   const total = steps.length;
@@ -108,6 +108,8 @@ export default function WalkthroughRun({ prototype, steps, acts = [], onExit }) 
       caption={
         screen?.bare
           ? `Act ${step.actIndex + 1} of ${acts.length}`
+          : step.act === "intro"
+          ? "Curiosity Led · why it exists"
           : `${prototype?.label} · ${step.beat || step.feature}`
       }
       stepLabel={step.action?.label || "the lit control"}

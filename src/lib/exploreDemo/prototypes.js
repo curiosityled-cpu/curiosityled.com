@@ -12,9 +12,9 @@ export const PROTOTYPES = [
   {
     id: "moments",
     label: "Curated moments",
-    short: "Four acts, in order",
+    short: "Five acts, in order",
     blurb:
-      "Four acts, framed as moments rather than a chronology: the strongest screen for each capability, joined end to end so nothing is left hanging.",
+      "Five acts, framed as moments rather than a chronology: why it exists, then the strongest screen for each capability, joined end to end so nothing is left hanging.",
   },
 ];
 

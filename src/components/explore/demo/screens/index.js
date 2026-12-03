@@ -1,3 +1,4 @@
+import IntroScreen from "@/components/explore/demo/screens/IntroScreen";
 import TodayScreen from "@/components/explore/demo/screens/TodayScreen";
 import CheckInScreen from "@/components/explore/demo/screens/CheckInScreen";
 import PerformScreen from "@/components/explore/demo/screens/PerformScreen";
@@ -20,6 +21,7 @@ import ActTransition from "@/components/explore/demo/screens/ActTransition";
  *   chrome   false for the frontline worker's phone, which is not in the app
  */
 export const SCREENS = {
+  intro: { component: IntroScreen, chrome: false },
   today: { component: TodayScreen, nav: "Lead", canvas: "lead" },
   checkin: { component: CheckInScreen, nav: "Lead", canvas: "lead" },
   perform: { component: PerformScreen, nav: "Perform", canvas: "lead" },

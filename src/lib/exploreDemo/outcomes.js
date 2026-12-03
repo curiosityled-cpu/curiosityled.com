@@ -1,5 +1,5 @@
 /**
- * The storyline: four acts, walked in order, in the curated-moments framing.
+ * The storyline: five acts, walked in order, in the curated-moments framing.
  *
  * A step is one screen of the working product (or the Teams / phone surface)
  * plus one sentence of narration:
@@ -14,7 +14,28 @@
  *   flag       an inline honesty marker: { level: "pilot" | "not_built", text }
  */
 
-/* ── Act 1 · Onboarding ───────────────────────────────────────────────────── */
+/* ── Act 1 · Why Curiosity Led ────────────────────────────────────────────── */
+
+const introWhat = {
+  screen: "intro",
+  beat: "Why",
+  feature: "What Curiosity Led is",
+  narration:
+    "Curiosity Led grows great managers in the flow of work. The check-in, the conversation, the learning and the review all sit on one record, so nothing is re-entered.",
+  action: { id: "intro-helps", label: "Show me how it helps" },
+};
+
+const introHelps = {
+  screen: "intro",
+  variant: "helps",
+  beat: "Why",
+  feature: "Who it is for",
+  narration:
+    "Managers get a brief before the conversation. HR gets leadership health by stage, never an individual's answers. BPO operations get every shift checked in without asking the floor to log in.",
+  action: { id: "intro-start", label: "Start with a new hire" },
+};
+
+/* ── Act 2 · Onboarding ───────────────────────────────────────────────────── */
 
 const firstWelcome = {
   screen: "teams",
@@ -216,12 +237,25 @@ const execSend = {
 
 export const OUTCOMES = [
   {
+    id: "intro",
+    shortTitle: "Why Curiosity Led",
+    title: "Grow great managers in the flow of work",
+    persona: "For managers, HR and BPO operations",
+    blurb:
+      "What it is, who it is for, and the one idea underneath all of it: a manager gets better inside the week they already have, not on a course they leave it for.",
+    tracks: {
+      moments: [introWhat, introHelps],
+    },
+  },
+  {
     id: "first-week",
     shortTitle: "Useful in week one",
     title: "Make a new hire useful in week one",
     persona: "Learning lead · 40 starters a year",
     blurb:
       "A journey instead of a folder of links: five modules in order, one thing to do today, practice before the real conversation.",
+    transition:
+      "That is the frame. Now follow it from day one: a new hire, a Teams message, and five short modules in the order they matter.",
     tracks: {
       moments: [
         firstWelcome,

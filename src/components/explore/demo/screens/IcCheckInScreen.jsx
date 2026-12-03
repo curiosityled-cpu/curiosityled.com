@@ -2,19 +2,53 @@ import React from "react";
 import { CheckCircle2 } from "lucide-react";
 import PhoneFrame from "@/components/explore/demo/screens/PhoneFrame";
 import DemoControl from "@/components/explore/demo/DemoControl";
-import { CHECK_IN_PRESETS } from "@/lib/checkInPresets";
 
 /**
  * The frontline check-in, as the worker actually sees it: a private page opened
- * from the Teams link, rebuilt to the same markup as /ic-checkin — the same
- * white card on grey, the same 1–5 buttons, the same submit and confirmation.
+ * from the Teams link, rebuilt to the same markup as /ic-checkin.
+ *
+ * The questions are the ones this role is configured with — a logistics tracking
+ * rep gets loads and safety, not a manager's 1:1 question, and not a course.
  */
 
-const MEASURES = CHECK_IN_PRESETS.balance.measures;
-const SCORES = { energy: 3, confidence: 3, focus: 3, load: 4, growth: 3 };
+const KPIS = [
+  {
+    id: "loads",
+    text: "How many assigned loads did you complete during this shift?",
+    type: "Likert",
+    value: 4,
+  },
+  {
+    id: "quality",
+    text: "How confident are you that the work you completed followed the required quality and safety procedures?",
+    type: "1–5",
+    value: 4,
+  },
+];
 
-const WORK_OPTIONS = ["All of it", "Most of it", "About half", "Less than half"];
-const WORK_ANSWER = "Most of it";
+const WELLBEING = [
+  { id: "energy", label: "Energy and Fatigue (Burnout)", value: 3 },
+  { id: "safety", label: "Support and Psychological Safety", value: 3 },
+];
+
+function Scale({ value }) {
+  return (
+    <div className="flex gap-1.5">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <div
+          key={n}
+          className={`flex h-7 flex-1 items-center justify-center rounded-lg border text-[11px] font-medium ${
+            n === value
+              ? "border-[#0202ff] bg-[#0202ff] text-white"
+              : "border-gray-200 bg-white text-gray-700"
+          }`}
+        >
+          {n}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function IcCheckInScreen({ step, activeAction, onAction, onInert }) {
   if (step?.variant === "done") {
@@ -52,57 +86,45 @@ export default function IcCheckInScreen({ step, activeAction, onAction, onInert 
       <div className="h-[600px] overflow-y-auto bg-gray-50 px-3 py-3">
         <div className="space-y-3.5 rounded-2xl border border-gray-200 bg-white p-3.5">
           <div>
-            <h1 className="text-base font-semibold text-gray-900">Daily Check-in</h1>
-            <p className="mt-0.5 text-[11px] text-gray-500">
-              Hi Marcus — a quick check-in. · Warehouse · Shift A
+            <div className="flex items-start justify-between gap-2">
+              <h1 className="text-base font-semibold text-gray-900">Daily Check-in</h1>
+              <span className="rounded-full bg-gray-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-gray-600">
+                Daily
+              </span>
+            </div>
+            <p className="mt-0.5 text-[10.5px] leading-snug text-gray-500">
+              Hi Marcus — a quick check-in.
+            </p>
+            <p className="text-[10px] text-gray-400">
+              Logistics operations tracking rep · Shift A
             </p>
           </div>
 
-          {MEASURES.map((measure) => (
-            <div key={measure.key} className="space-y-1.5">
-              <div>
-                <p className="text-[11.5px] font-medium text-gray-900">
-                  {measure.emoji ? `${measure.emoji} ` : ""}
-                  {measure.label}
-                </p>
-                <p className="text-[9.5px] text-gray-500">{measure.desc}</p>
+          {KPIS.map((kpi, i) => (
+            <div key={kpi.id} className="space-y-1.5">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-[11.5px] font-medium leading-snug text-gray-900">{kpi.text}</p>
+                <span className="mt-0.5 flex-shrink-0 rounded bg-amber-50 px-1 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-amber-700">
+                  Required
+                </span>
               </div>
-              <div className="flex gap-1.5">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <div
-                    key={n}
-                    className={`flex h-7 flex-1 items-center justify-center rounded-lg border text-[11px] font-medium ${
-                      n === SCORES[measure.key]
-                        ? "border-[#0202ff] bg-[#0202ff] text-white"
-                        : "border-gray-200 bg-white text-gray-700"
-                    }`}
-                  >
-                    {n}
-                  </div>
-                ))}
-              </div>
+              <p className="text-[9px] uppercase tracking-wide text-gray-400">
+                KPI {i + 1} · {kpi.type}
+              </p>
+              <Scale value={kpi.value} />
             </div>
           ))}
 
-          <div className="space-y-1.5">
-            <p className="text-[11.5px] font-medium text-gray-900">
-              How much of your planned work did you get through?
-            </p>
-            <div className="grid grid-cols-2 gap-1.5">
-              {WORK_OPTIONS.map((option) => (
-                <div
-                  key={option}
-                  className={`rounded-lg border px-2 py-1.5 text-center text-[10.5px] font-medium ${
-                    option === WORK_ANSWER
-                      ? "border-[#0202ff] bg-[#0202ff] text-white"
-                      : "border-gray-200 bg-white text-gray-700"
-                  }`}
-                >
-                  {option}
-                </div>
-              ))}
+          <div className="h-px bg-gray-100" />
+
+          {WELLBEING.map((measure) => (
+            <div key={measure.id} className="space-y-1.5">
+              <p className="text-[11.5px] font-medium leading-snug text-gray-900">
+                {measure.label}
+              </p>
+              <Scale value={measure.value} />
             </div>
-          </div>
+          ))}
 
           <DemoControl
             id="ic-submit"
