@@ -50,6 +50,7 @@ export default function useNarration() {
   const utterRef = useRef(null);
   const voiceRef = useRef(null);
   const tokenRef = useRef(0);
+  const textRef = useRef("");
   const voiceOnRef = useRef(true);
   voiceOnRef.current = voiceOn;
 
@@ -129,6 +130,7 @@ export default function useNarration() {
       audio.load();
     }
     utterRef.current = null;
+    textRef.current = "";
     if (deviceSupported) window.speechSynthesis.cancel();
     setSpeaking(false);
   }, [deviceSupported]);
@@ -157,13 +159,20 @@ export default function useNarration() {
         if (token === tokenRef.current) setSpeaking(false);
       };
       utterRef.current = utterance;
-      window.speechSynthesis.speak(utterance);
+      // cancel() leaves its queue behind when speak() follows in the same tick,
+      // which is how an abandoned line comes back mid-way through the next one.
+      // Speaking on the next tick, after cancelling again, is what clears it.
+      window.setTimeout(() => {
+        if (token !== tokenRef.current) return;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utterance);
+      }, 80);
     },
     [deviceSupported]
   );
 
-  const play = useCallback((url, token) => {
-    if (token !== tokenRef.current) return;
+  const play = useCallback((url, token, text) => {
+    if (token !== tokenRef.current || text !== textRef.current) return;
     if (!audioRef.current) audioRef.current = new Audio();
     const audio = audioRef.current;
     // Start from a released element, so a line that was still buffering can
@@ -171,10 +180,12 @@ export default function useNarration() {
     audio.pause();
     audio.removeAttribute("src");
     audio.load();
+    // Generated audio and the device voice must never sound together.
+    if (deviceSupported) window.speechSynthesis.cancel();
     // A line that arrives after the visitor has moved on is dropped, never
     // played over the current one.
     audio.onplay = () => {
-      if (token !== tokenRef.current) {
+      if (token !== tokenRef.current || text !== textRef.current) {
         audio.pause();
         return;
       }
@@ -190,17 +201,18 @@ export default function useNarration() {
     audio.play().catch(() => {
       if (token === tokenRef.current) setSpeaking(false);
     });
-  }, []);
+  }, [deviceSupported]);
 
   const speak = useCallback(
     async (text) => {
       if (!text || !voiceOnRef.current) return;
       stop();
       const token = tokenRef.current;
+      textRef.current = text;
 
       const cached = memo.get(text);
       if (cached) {
-        play(cached, token);
+        play(cached, token, text);
         return;
       }
 
@@ -216,7 +228,7 @@ export default function useNarration() {
         if (token !== tokenRef.current) return;
         if (!result?.url) throw new Error("no audio returned");
         writeCache(text, result.url);
-        play(result.url, token);
+        play(result.url, token, text);
       } catch {
         if (token !== tokenRef.current) return;
         speakDevice(text, token);
