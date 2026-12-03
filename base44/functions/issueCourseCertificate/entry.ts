@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { secrets } from 'base44:runtime';
+import { getAppUrl } from '../../shared/safeResponses.ts';
 
 /**
  * Issues a course-completion certificate for the signed-in learner.
@@ -78,7 +79,7 @@ export default async function (req: Request): Promise<Response> {
     }).catch((error) => console.warn('Learning record event failed:', error.message));
 
     // Rewards are best effort: they must never block the certificate itself.
-    const rewards = await awardCourseRewards(req, base44, service, {
+    const rewards = await awardCourseRewards(base44, service, {
       user,
       course,
       progress,
@@ -96,12 +97,14 @@ export default async function (req: Request): Promise<Response> {
  * Badge and points functions are reused rather than reimplemented, so their
  * scoring stays in one place; both are called as trusted internal callers.
  */
-async function awardCourseRewards(req, base44, service, { user, course, progress, certificate }) {
+async function awardCourseRewards(base44, service, { user, course, progress, certificate }) {
   const result = { points: 0, badges_awarded: [] };
   const internalSecret = secrets.get('INTERNAL_FUNCTION_SECRET');
   if (!internalSecret) return result;
 
-  const origin = req.headers.get('X-Base44-App-Url') || 'https://curiosity-led.base44.app';
+  // Security: the destination comes from server-side config only. A caller-supplied
+  // header must never decide where the internal automation secret is sent.
+  const origin = getAppUrl().replace(/\/$/, '');
   const internalPost = (functionName, payload) =>
     fetch(`${origin}/functions/${functionName}`, {
       method: 'POST',
