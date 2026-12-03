@@ -43,7 +43,7 @@ export default function ActTransition({ step, activeAction, onAction, onInert })
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#0202ff] px-4 py-2.5 text-[13px] font-semibold text-white hover:bg-[#0101dd]"
           >
             <Play className="h-3.5 w-3.5" />
-            Begin act {step.actIndex + 1}
+            Begin
             <ArrowRight className="h-3.5 w-3.5" />
           </DemoControl>
           <span className="text-[11.5px] text-[var(--ld-muted)]">

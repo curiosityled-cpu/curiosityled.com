@@ -366,7 +366,7 @@ export function getStoryline(trackId) {
         actPersona: outcome.persona,
         actBlurb: outcome.blurb,
         narration: outcome.transition,
-        action: { id: "begin-act", label: `Begin act ${i + 1}` },
+        action: { id: "begin-act", label: "Begin" },
       });
     }
 
