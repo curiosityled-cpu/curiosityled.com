@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
 import { csvToObjects, processPerformanceRows, generateCSVTemplate } from '../../shared/performanceImport.ts';
+import { validateExternalUrl } from '../../shared/urlValidation.ts';
 
 /**
  * CSV import for performance data. Supports dry-run preview before applying.
@@ -38,6 +39,8 @@ export default async function(req: Request): Promise<Response> {
     if (body.csv_text) {
       csvText = body.csv_text;
     } else if (body.file_url) {
+      const urlCheck = validateExternalUrl(String(body.file_url));
+      if (!urlCheck.valid) return Response.json({ error: urlCheck.error }, { status: 400 });
       const fileRes = await fetch(body.file_url);
       csvText = await fileRes.text();
     } else {

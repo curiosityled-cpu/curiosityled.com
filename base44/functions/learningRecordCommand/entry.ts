@@ -19,6 +19,24 @@ const ADMIN_ROLES = [
   'Platform Admin',
 ];
 
+/**
+ * Admin actions are tenant-scoped: a tenant administrator may only act on records
+ * belonging to their own organization. Platform Admin is the cross-tenant operator.
+ * Returns a refusal response when the target sits outside the caller's tenant.
+ */
+async function tenantScopeBlock(base44, user, clientId) {
+  if (user.app_role === 'Platform Admin') return null;
+  const tenant = await resolveTenantContext(base44, user, null);
+  if (tenant.blocked) return tenantBlockedResponse(tenant);
+  if (!tenant.client_id || !clientId || tenant.client_id !== clientId) {
+    return Response.json(
+      { error: 'Forbidden — this record belongs to another organization' },
+      { status: 403 }
+    );
+  }
+  return null;
+}
+
 /** How long a training record stays in its current state before it is archived. */
 const RETENTION_YEARS = 7;
 
@@ -329,6 +347,13 @@ export default async function (req) {
       if (!certificate) return Response.json({ error: 'Certificate not found' }, { status: 404 });
       if (certificate.status === 'revoked') return Response.json({ certificate, already_revoked: true });
 
+      const blocked = await tenantScopeBlock(
+        base44,
+        user,
+        course.client_id || certificate.client_id
+      );
+      if (blocked) return blocked;
+
       const now = new Date().toISOString();
       const updated = await service.entities.LearningCertificate.update(certificateId, {
         status: 'revoked',
@@ -381,6 +406,13 @@ export default async function (req) {
         return Response.json({ error: 'That learner is not assigned to this course.' }, { status: 404 });
       }
 
+      const blocked = await tenantScopeBlock(
+        base44,
+        user,
+        course.client_id || progress.client_id
+      );
+      if (blocked) return blocked;
+
       const held = action === 'set_legal_hold';
       const now = new Date().toISOString();
 
@@ -429,6 +461,15 @@ export default async function (req) {
       const progress = rows[0];
       if (!progress) {
         return Response.json({ error: 'That learner is not assigned to this course.' }, { status: 404 });
+      }
+
+      if (isAdminAction) {
+        const blocked = await tenantScopeBlock(
+          base44,
+          user,
+          course.client_id || progress.client_id
+        );
+        if (blocked) return blocked;
       }
 
       const now = new Date().toISOString();

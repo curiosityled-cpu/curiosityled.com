@@ -194,9 +194,9 @@ export default async function(req: Request): Promise<Response> {
         });
       }
     } else {
-      // Team scope: caller's full reporting tree (their vertical)
-      const subEmails: string[] = user?.data?.subordinate_emails || user?.subordinate_emails || [];
-      const ownTree = subtreeOf(userEmail, subEmails);
+      // Team scope: caller's full reporting tree (their vertical), derived from the
+      // server-side manager relationship — never from a self-editable profile list.
+      const ownTree = subtreeOf(userEmail);
       const ownEmails = dedupe([userEmail, ...ownTree.map((m) => m.email)]);
       const ownSet = new Set(ownEmails.map((e) => e.toLowerCase()));
 
@@ -204,7 +204,7 @@ export default async function(req: Request): Promise<Response> {
         if (!ownSet.has(anchorEmail)) {
           return Response.json({ error: "Leader is outside your reporting tree" }, { status: 403 });
         }
-        const sub = subtreeOf(anchorEmail, anchorEmail === userEmail.toLowerCase() ? subEmails : []);
+        const sub = subtreeOf(anchorEmail);
         emailsInScope = dedupe([anchorEmail, ...sub.map((m) => m.email)]);
         teamMembers = [{ email: anchorEmail, name: nameOf(anchorEmail) }, ...sub];
         viewingLeader = leaderEntry(anchorEmail);

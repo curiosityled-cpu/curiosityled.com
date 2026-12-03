@@ -14,7 +14,21 @@ export default async function(req: Request): Promise<Response> {
     if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
     const managerEmail = (user.email || "").toLowerCase().trim();
-    const subordinateEmails: string[] = user.data?.subordinate_emails || [];
+
+    // Reporting lines are derived server-side from the manager relationship. The
+    // profile's own subordinate_emails is self-editable, so it is never trusted to
+    // decide whose private check-ins and trends this caller may read.
+    const [directReports, managedICs] = await Promise.all([
+      base44.asServiceRole.entities.User.filter({ manager_email: managerEmail }).catch(() => []),
+      base44.asServiceRole.entities.ICRoster.filter({ manager_email: managerEmail }).catch(() => []),
+    ]);
+    const subordinateEmails: string[] = Array.from(
+      new Set(
+        [...directReports, ...managedICs]
+          .map((row: any) => String(row?.email || "").toLowerCase().trim())
+          .filter((email: string) => email && email !== managerEmail)
+      )
+    );
 
     if (subordinateEmails.length === 0) {
       return Response.json({ alerts: [], summary: { total: 0, overdue_goals: 0, off_track_kpis: 0, missed_checkins: 0, stale_1on1s: 0, declining_trends: 0 } });

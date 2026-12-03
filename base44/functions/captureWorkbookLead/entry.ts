@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { escapeHtml } from '../../shared/safeResponses.ts';
 
 const WORKBOOK_URL =
   'https://base44.app/api/apps/69d4650b54be3dc79a1fd0b9/files/mp/public/69d4650b54be3dc79a1fd0b9/e9982f6b0_Curiosity-Led-Succession-Planning-Workbook.pdf';
@@ -49,13 +50,14 @@ export default async function (req) {
     }
 
     const firstName = fullName.split(' ')[0];
+    const safeFirstName = escapeHtml(firstName);
     const html = `<!doctype html><html><body style="margin:0;padding:0;background:#121317;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#121317;padding:24px 12px;">
 <tr><td align="center">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;background:#ffffff;border-radius:12px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
 <tr><td style="background:#0202ff;padding:34px 36px;">
 <p style="margin:0 0 12px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#ffffff;font-weight:700;">Succession planning workbook</p>
-<h1 style="margin:0 0 16px;font-size:30px;line-height:1.15;color:#ffffff;font-weight:700;">Here is your workbook, ${firstName}.</h1>
+<h1 style="margin:0 0 16px;font-size:30px;line-height:1.15;color:#ffffff;font-weight:700;">Here is your workbook, ${safeFirstName}.</h1>
 <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#e6e6ff;">Seven sections per critical role, each shipped with a completed worked example, so you can copy a filled-in template and defend your bench strength.</p>
 <a href="${WORKBOOK_URL}" style="display:inline-block;background:#ffffff;color:#0202ff;font-size:15px;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px;">Download the PDF</a>
 </td></tr>

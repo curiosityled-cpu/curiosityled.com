@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
 import { waitUntil } from 'base44:runtime';
+import { authorizeScheduledTask } from '../../shared/scheduledTaskAuth.ts';
 
 /**
  * Scheduled function (called by workflow) that processes review cycle deadlines.
@@ -13,6 +14,11 @@ import { waitUntil } from 'base44:runtime';
 export default async function(req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
+
+    // Only the internal automation secret or an authenticated platform admin may run
+    // this: it mutates review-cycle state across every tenant.
+    const _auth = await authorizeScheduledTask(req, base44);
+    if (!_auth.authorized) return _auth.response;
 
     // Find all active review cycles across tenants
     const activeCycles = await base44.asServiceRole.entities.CustomForm.filter({

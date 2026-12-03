@@ -43,6 +43,27 @@ Deno.serve(async (req) => {
     }
     const ic = icRows[0];
 
+    // A user session may only submit for an IC it is responsible for: that IC's own
+    // manager, a tenant administrator of the IC's organization, or a platform
+    // administrator. The Teams router calls with the internal secret and skips this.
+    if (!internalCall) {
+      const callerEmail = String(user?.email || '').toLowerCase().trim();
+      const managerEmail = String(ic.manager_email || '').toLowerCase().trim();
+      const callerClient = user?.data?.client_id || null;
+      const isManager = !!managerEmail && managerEmail === callerEmail;
+      const isTenantAdmin =
+        ['Admin Level 1', 'Admin Level 2', 'Super Administrator'].includes(user?.app_role) &&
+        !!callerClient &&
+        ic.client_id === callerClient;
+      const isPlatformAdmin = user?.app_role === 'Platform Admin';
+      if (!isManager && !isTenantAdmin && !isPlatformAdmin) {
+        return Response.json(
+          { error: 'Forbidden — you are not responsible for this check-in' },
+          { status: 403 }
+        );
+      }
+    }
+
     // Fetch the client to get the tenant business timezone for date computation
     let timezone: string | undefined;
     if (ic.client_id) {
