@@ -34,7 +34,11 @@ function TeamsCallout({ callout }) {
  * dashes, because dashes make the voice pause. The screen keeps the real
  * spelling; only the voice gets the phonetic copy.
  */
-const spoken = (text) => String(text || "").replace(/\bAtreus\b/g, "atrayus");
+const spoken = (text) =>
+  String(text || "")
+    .replace(/\bAtreus\b/g, "atrayus")
+    // "1:1" reads as a ratio out loud; the voice says "one on one".
+    .replace(/\b1:1\b/g, "1 on 1");
 
 /**
  * One run: the visitor presses the control the guide names, on the real screen,
