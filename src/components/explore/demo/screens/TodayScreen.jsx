@@ -41,7 +41,7 @@ export default function TodayScreen({ activeAction, onAction, onInert }) {
           <div className="mt-1.5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
             <div className="min-w-0">
               <h1 className="max-w-[620px] text-[26px] font-extrabold leading-[1.05] tracking-[-0.02em] text-white sm:text-[34px]">
-                Good morning, Dana.
+                Good morning, Priya.
               </h1>
 
               <div className="mt-3 flex items-center gap-1.5">

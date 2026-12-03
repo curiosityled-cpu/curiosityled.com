@@ -69,7 +69,7 @@ export default function AppFrame({ nav = "Lead", canvas = "lead", guide = null, 
             </div>
             <div className="min-w-0 flex-1 px-1">
               <p className="truncate text-xs font-medium" style={{ color: "hsl(var(--foreground))" }}>
-                Dana Whitfield
+                Priya Whitfield
               </p>
             </div>
             <span className="text-muted-foreground">

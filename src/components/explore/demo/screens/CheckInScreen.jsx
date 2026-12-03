@@ -7,7 +7,7 @@ import { CHECK_IN_PRESETS, SCALE_LABELS } from "@/lib/checkInPresets";
 const MEASURES = CHECK_IN_PRESETS.balance.measures;
 const SCORES = { energy: 3, confidence: 3, focus: 3, load: 4, growth: 3 };
 const CURRENT = MEASURES[3]; // Load · Pressure
-const ROLE = "Dana Whitfield · Operations manager · 14 direct reports";
+const ROLE = "Priya Whitfield · Operations manager · 14 direct reports";
 
 const TEAM_QUESTION = "Did you protect the time you planned for your team today?";
 const TEAM_ANSWERS = ["All of it", "Part of it", "Not today"];

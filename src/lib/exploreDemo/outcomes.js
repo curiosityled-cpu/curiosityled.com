@@ -119,7 +119,7 @@ const shiftUserForm = {
   beat: "Perform",
   feature: "Check-ins",
   narration:
-    "Dana does the same check-in from inside Curiosity Led, where the shift and the week are already on her screen.",
+    "Priya Whitfield does the same check-in from inside Curiosity Led, where the shift and the week are already on her screen.",
   action: { id: "submit-checkin", label: "Complete check-in" },
 };
 

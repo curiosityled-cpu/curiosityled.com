@@ -12,7 +12,7 @@ const LEADERS = [
   { rank: 1, name: "Aisha Rahman", points: "2,480", tone: "text-yellow-500" },
   { rank: 2, name: "Marcus Bell", points: "2,120", tone: "text-gray-400" },
   { rank: 3, name: "Lena Fischer", points: "1,940", tone: "text-amber-700" },
-  { rank: 4, name: "Dana Whitfield", points: "1,760", you: true },
+  { rank: 4, name: "Priya Whitfield", points: "1,760", you: true },
   { rank: 5, name: "Tom Okafor", points: "1,510" },
 ];
 
