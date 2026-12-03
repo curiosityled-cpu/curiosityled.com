@@ -11,6 +11,7 @@ import ReportsScreen from "@/components/explore/demo/screens/ReportsScreen";
 import TeamsMobileScreen from "@/components/explore/demo/screens/TeamsMobileScreen";
 import IcCheckInScreen from "@/components/explore/demo/screens/IcCheckInScreen";
 import ActTransition from "@/components/explore/demo/screens/ActTransition";
+import IntroScreen from "@/components/explore/demo/screens/IntroScreen";
 
 /**
  * Each screen carries the app nav item it belongs under and which ground it
@@ -33,4 +34,5 @@ export const SCREENS = {
   teamsMobile: { component: TeamsMobileScreen, chrome: false },
   icCheckIn: { component: IcCheckInScreen, chrome: false },
   act: { component: ActTransition, bare: true },
+  intro: { component: IntroScreen, bare: true },
 };

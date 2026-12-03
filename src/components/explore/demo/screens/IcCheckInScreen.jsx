@@ -2,19 +2,48 @@ import React from "react";
 import { CheckCircle2 } from "lucide-react";
 import PhoneFrame from "@/components/explore/demo/screens/PhoneFrame";
 import DemoControl from "@/components/explore/demo/DemoControl";
-import { CHECK_IN_PRESETS } from "@/lib/checkInPresets";
 
 /**
- * The frontline check-in, as the worker actually sees it: a private page opened
- * from the Teams link, rebuilt to the same markup as /ic-checkin — the same
- * white card on grey, the same 1–5 buttons, the same submit and confirmation.
+ * The frontline check-in, as the worker actually sees it.
+ *
+ * Two questions come from his title — a Logistics Operations Tracking
+ * Representative — and two are written for the shift by Atreus. Nothing here is
+ * asked of a manager: no leadership measures, no "how is your week going".
  */
 
-const MEASURES = CHECK_IN_PRESETS.balance.measures;
-const SCORES = { energy: 3, confidence: 3, focus: 3, load: 4, growth: 3 };
+const SCALE = [1, 2, 3, 4, 5];
 
-const WORK_OPTIONS = ["All of it", "Most of it", "About half", "Less than half"];
-const WORK_ANSWER = "Most of it";
+const LOADS = ["None", "A few", "About half", "Most", "All of them"];
+const LOADS_ANSWER = "Most";
+
+function Scale({ value }) {
+  return (
+    <div className="flex gap-1.5">
+      {SCALE.map((n) => (
+        <div
+          key={n}
+          className={`flex h-7 flex-1 items-center justify-center rounded-lg border text-[11px] font-semibold ${
+            n === value
+              ? "border-[#0202ff] bg-[#0202ff] text-white"
+              : "border-gray-200 bg-white text-gray-700"
+          }`}
+        >
+          {n}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Question({ label, hint, children }) {
+  return (
+    <div className="space-y-1.5">
+      <p className="text-[11.5px] font-medium leading-snug text-gray-900">{label}</p>
+      {children}
+      {hint && <p className="text-[9px] text-gray-400">{hint}</p>}
+    </div>
+  );
+}
 
 export default function IcCheckInScreen({ step, activeAction, onAction, onInert }) {
   if (step?.variant === "done") {
@@ -54,46 +83,26 @@ export default function IcCheckInScreen({ step, activeAction, onAction, onInert 
           <div>
             <h1 className="text-base font-semibold text-gray-900">Daily Check-in</h1>
             <p className="mt-0.5 text-[11px] text-gray-500">
-              Hi Marcus — a quick check-in. · Warehouse · Shift A
+              Hi Marcus — a quick check-in. · Logistics · Shift A
             </p>
           </div>
 
-          {MEASURES.map((measure) => (
-            <div key={measure.key} className="space-y-1.5">
-              <div>
-                <p className="text-[11.5px] font-medium text-gray-900">
-                  {measure.emoji ? `${measure.emoji} ` : ""}
-                  {measure.label}
-                </p>
-                <p className="text-[9.5px] text-gray-500">{measure.desc}</p>
-              </div>
-              <div className="flex gap-1.5">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <div
-                    key={n}
-                    className={`flex h-7 flex-1 items-center justify-center rounded-lg border text-[11px] font-medium ${
-                      n === SCORES[measure.key]
-                        ? "border-[#0202ff] bg-[#0202ff] text-white"
-                        : "border-gray-200 bg-white text-gray-700"
-                    }`}
-                  >
-                    {n}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-
-          <div className="space-y-1.5">
-            <p className="text-[11.5px] font-medium text-gray-900">
-              How much of your planned work did you get through?
+          <div className="rounded-lg bg-gray-50 px-2.5 py-1.5">
+            <p className="text-[9.5px] leading-snug text-gray-500">
+              Two questions for your role, two written for today&rsquo;s shift by Atreus.
             </p>
-            <div className="grid grid-cols-2 gap-1.5">
-              {WORK_OPTIONS.map((option) => (
+          </div>
+
+          <Question
+            label="How many assigned loads did you complete during this shift?"
+            hint="Logistics Operations Tracking Representative"
+          >
+            <div className="grid grid-cols-3 gap-1.5">
+              {LOADS.map((option) => (
                 <div
                   key={option}
-                  className={`rounded-lg border px-2 py-1.5 text-center text-[10.5px] font-medium ${
-                    option === WORK_ANSWER
+                  className={`rounded-lg border px-1 py-1.5 text-center text-[10px] font-medium ${
+                    option === LOADS_ANSWER
                       ? "border-[#0202ff] bg-[#0202ff] text-white"
                       : "border-gray-200 bg-white text-gray-700"
                   }`}
@@ -101,6 +110,27 @@ export default function IcCheckInScreen({ step, activeAction, onAction, onInert 
                   {option}
                 </div>
               ))}
+            </div>
+          </Question>
+
+          <Question
+            label="How confident are you that the work you completed followed the required quality and safety procedures?"
+            hint="1 = not at all · 5 = completely"
+          >
+            <Scale value={4} />
+          </Question>
+
+          <div className="border-t border-dashed border-gray-200 pt-3">
+            <p className="mb-2 text-[9px] font-semibold uppercase tracking-wide text-gray-400">
+              Written for today
+            </p>
+            <div className="space-y-3.5">
+              <Question label="How is your energy holding up on this shift?">
+                <Scale value={3} />
+              </Question>
+              <Question label="If something went wrong today, would you feel safe saying so?">
+                <Scale value={4} />
+              </Question>
             </div>
           </div>
 

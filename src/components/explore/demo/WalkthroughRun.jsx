@@ -29,11 +29,10 @@ function TeamsCallout({ callout }) {
 }
 
 /**
- * Atreus is named after the son of Kratos in God of War: "uh-tray-us", the A as
- * in "above". The screen keeps the real spelling; only the voice gets the
- * phonetic copy.
+ * The screen keeps the real spelling; only the voice gets a phonetic copy, said
+ * flat and even — "Uhtrayus" — rather than broken at the dash.
  */
-const spoken = (text) => String(text || "").replace(/\bAtreus\b/g, "uh-tray-us");
+const spoken = (text) => String(text || "").replace(/\bAtreus\b/g, "Uhtrayus");
 
 /**
  * One run: the visitor presses the control the guide names, on the real screen,
