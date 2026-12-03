@@ -698,25 +698,9 @@
   ],
   "rls": {
     "create": {
-      "$or": [
-        {
-          "user_condition": {
-            "data.app_role": "Platform Admin"
-          }
-        },
-        {
-          "$and": [
-            {
-              "user_condition": {
-                "role": "admin"
-              }
-            },
-            {
-              "data.client_id": "{{user.data.client_id}}"
-            }
-          ]
-        }
-      ]
+      "user_condition": {
+        "data.app_role": "Platform Admin"
+      }
     },
     "read": {
       "$or": [

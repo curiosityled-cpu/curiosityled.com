@@ -166,15 +166,15 @@
         }
       ]
     },
-    "update": null,
+    "update": {
+      "user_condition": {
+        "data.app_role": "Platform Admin"
+      }
+    },
     "delete": {
-      "$or": [
-        {
-          "user_condition": {
-            "data.app_role": "Platform Admin"
-          }
-        }
-      ]
+      "user_condition": {
+        "data.app_role": "Platform Admin"
+      }
     }
   }
 }

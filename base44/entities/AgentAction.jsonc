@@ -62,7 +62,11 @@
     "read": {
       "data.user_email": "{{user.email}}"
     },
-    "update": null,
-    "delete": null
+    "update": {
+      "data.user_email": "{{user.email}}"
+    },
+    "delete": {
+      "data.user_email": "{{user.email}}"
+    }
   }
 }

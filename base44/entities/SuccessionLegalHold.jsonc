@@ -111,16 +111,38 @@
     "placed_at"
   ],
   "rls": {
-    "create": null,
-    "update": {
-      "user_condition": {
-        "role": "Platform Admin"
-      }
-    },
-    "delete": {
-      "user_condition": {
-        "role": "Platform Admin"
-      }
+    "create": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
     },
     "read": {
       "$or": [
@@ -154,6 +176,16 @@
           }
         }
       ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "Platform Admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "Platform Admin"
+      }
     }
   }
 }

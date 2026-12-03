@@ -61,7 +61,11 @@
     "published_at"
   ],
   "rls": {
-    "create": null,
+    "create": {
+      "user_condition": {
+        "data.app_role": "Platform Admin"
+      }
+    },
     "read": {
       "$or": [
         {
@@ -71,7 +75,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "User Level 2"
+                "data.app_role": "User Level 2"
               }
             },
             {
@@ -83,7 +87,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Analyst"
+                "data.app_role": "Analyst"
               }
             },
             {
@@ -93,19 +97,19 @@
         },
         {
           "user_condition": {
-            "role": "Platform Admin"
+            "data.app_role": "Platform Admin"
           }
         }
       ]
     },
     "update": {
       "user_condition": {
-        "role": "Platform Admin"
+        "data.app_role": "Platform Admin"
       }
     },
     "delete": {
       "user_condition": {
-        "role": "Platform Admin"
+        "data.app_role": "Platform Admin"
       }
     }
   }
