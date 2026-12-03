@@ -14,7 +14,7 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
 import { resolveActiveClient } from "../../shared/tenantContext.ts";
 import { getPreset, DEFAULT_PRESET_ID } from "../../shared/checkInPresets.ts";
-import { createReportingTree, normalizeEmail, rosterAsTreeUsers, subordinateSeeds } from "../../shared/checkInScope.ts";
+import { createReportingTree, normalizeEmail, rosterAsTreeUsers } from "../../shared/checkInScope.ts";
 import { resolveDateRange, recordInRange } from "../../shared/checkInRange.ts";
 
 export default async function(req: Request): Promise<Response> {
@@ -34,7 +34,17 @@ export default async function(req: Request): Promise<Response> {
     const tenant = await resolveActiveClient(base44, user);
     const clientId = tenant.client_id || "";
 
-    const allUsers = await svc.entities.User.list(null, 2000).catch(() => []);
+    // The tree is built with the service role, so it must stay inside the caller's
+    // resolved organisation: a manager_email pointing at another tenant would
+    // otherwise pull that tenant's check-ins into this response. With no resolved
+    // organisation, only a platform administrator may walk the whole tree.
+    const isPlatformCaller = tenant.is_platform === true;
+    const rawUsers: any = await svc.entities.User.list(null, 2000).catch(() => []);
+    const allUsers = (Array.isArray(rawUsers) ? rawUsers : rawUsers?.items || []).filter((u: any) => {
+      if (isPlatformCaller) return true;
+      if (!clientId) return normalizeEmail(u.email) === callerEmail;
+      return (u.client_id ?? u?.data?.client_id ?? null) === clientId;
+    });
 
     // Frontline Staff are ICRoster records, not users, so their manager link only
     // exists there — merge them in so a manager can open their check-ins.
@@ -52,9 +62,10 @@ export default async function(req: Request): Promise<Response> {
 
     // ── Authorisation: the person must be in the caller's line ──
     const tree = createReportingTree(treeUsers, nameOf);
-    const allowed = new Set(
-      tree.emailsWithSubtree(user.email, subordinateSeeds(user)).map(normalizeEmail)
-    );
+    // Reporting lines come from User.manager_email only. subordinate_emails is
+    // self-editable, so seeding the tree from it would let anyone add a colleague
+    // and read their owner-only check-ins.
+    const allowed = new Set(tree.emailsWithSubtree(user.email).map(normalizeEmail));
     if (!allowed.has(subjectEmail)) {
       return Response.json(
         { error: "You can only view check-ins for your own team" },

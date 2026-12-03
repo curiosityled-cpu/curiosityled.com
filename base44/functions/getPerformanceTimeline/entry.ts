@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
+import { canViewPerson } from '../../shared/personAccess.ts';
 
 /**
  * Aggregates all performance-relevant records for one employee into a chronological timeline feed.
@@ -21,6 +22,18 @@ export default async function(req: Request): Promise<Response> {
     if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
     const email = employee_email.toLowerCase().trim();
+
+    // Authorisation: only the person themselves, someone in their manager chain,
+    // an administrator of their organisation, or a platform administrator may read
+    // this timeline. The service-role reads below bypass the owner-only rules on
+    // check-ins, coaching notes and review ratings, so this is the only boundary.
+    const access = await canViewPerson(base44, user, email);
+    if (!access.allowed) {
+      return Response.json(
+        { error: "You can only view your own timeline, or the timeline of someone in your team." },
+        { status: 403 }
+      );
+    }
 
     // Fetch all sources in parallel using service role for aggregation
     const [goals, kpis, coachingSessions, dailyCheckIns, weeklyCheckIns, reviewSubs] = await Promise.all([

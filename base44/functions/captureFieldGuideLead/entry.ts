@@ -26,6 +26,38 @@ export default async function (req) {
     const base44 = createClientFromRequest(req);
     const service = base44.asServiceRole;
 
+    // This endpoint is public and emails an address the caller chooses, so it must
+    // not become a relay: a per-IP guard inside this instance, plus durable
+    // per-email and global limits counted from the lead records themselves.
+    const clientIp =
+      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      req.headers.get('x-real-ip') ||
+      'unknown';
+    const nowMs = Date.now();
+    if (!globalThis._leadCaptureRateLimit) globalThis._leadCaptureRateLimit = new Map();
+    const rateMap = globalThis._leadCaptureRateLimit;
+    const ipKey = `field_guide:${clientIp}`;
+    const recentFromIp = (rateMap.get(ipKey) || []).filter((t) => nowMs - t < 3600000);
+    if (recentFromIp.length >= 10) {
+      return Response.json({ error: 'Too many requests. Please try again later.' }, { status: 429 });
+    }
+    recentFromIp.push(nowMs);
+    rateMap.set(ipKey, recentFromIp);
+
+    const rowsOf = (res: any) => (Array.isArray(res) ? res : res?.items || []);
+    const oneHourAgo = new Date(nowMs - 3600000).toISOString();
+    const [recentForEmail, recentGlobal] = await Promise.all([
+      service.entities.FieldGuideLead
+        .filter({ email, created_date: { $gte: oneHourAgo } }, { sort: '-created_date', limit: 5 })
+        .catch(() => []),
+      service.entities.FieldGuideLead
+        .filter({ created_date: { $gte: oneHourAgo } }, { sort: '-created_date', limit: 61 })
+        .catch(() => []),
+    ]);
+    if (rowsOf(recentForEmail).length >= 2 || rowsOf(recentGlobal).length >= 60) {
+      return Response.json({ error: 'Too many requests. Please try again later.' }, { status: 429 });
+    }
+
     const existing = await service.entities.FieldGuideLead.filter(
       { email },
       { sort: '-created_date', limit: 1 }

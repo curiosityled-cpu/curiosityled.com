@@ -1,4 +1,14 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
+import { escapeHtml } from '../../shared/safeResponses.ts';
+import { isInternalCall } from '../../shared/urlValidation.ts';
+
+const TEMPLATE_ADMIN_ROLES = [
+  'Platform Admin',
+  'Super Administrator',
+  'Admin Level 1',
+  'Admin Level 2',
+  'Partner Business Administrator',
+];
 
 Deno.serve(async (req) => {
   try {
@@ -8,6 +18,13 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me().catch(() => null);
     if (!user) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    // Internal templates are administrative content: only roles that manage email
+    // templates may read them, and variable values are escaped before substitution
+    // so a caller cannot inject HTML into the returned body.
+    const role = user?.app_role || user?.data?.app_role;
+    if (!isInternalCall(req) && !TEMPLATE_ADMIN_ROLES.includes(role)) {
+      return Response.json({ error: 'Forbidden — administrator access required' }, { status: 403 });
     }
     const { template_key, variables = {} } = await req.json();
 
@@ -45,9 +62,11 @@ Deno.serve(async (req) => {
     // Replace variables in subject and body
     for (const [key, value] of Object.entries(allVariables)) {
       const placeholder = `{{${key}}}`;
-      subject = subject.replaceAll(placeholder, value || '');
-      body_html = body_html.replaceAll(placeholder, value || '');
-      body_text = body_text.replaceAll(placeholder, value || '');
+      const raw = value == null ? '' : String(value);
+      const safe = escapeHtml(raw);
+      subject = subject.replaceAll(placeholder, raw);
+      body_html = body_html.replaceAll(placeholder, safe);
+      body_text = body_text.replaceAll(placeholder, raw);
     }
 
     // Handle conditional blocks (simple implementation)

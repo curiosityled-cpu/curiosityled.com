@@ -4,9 +4,9 @@
  *
  * DailyCheckIn RLS is owner-only, so a manager cannot fetch team members'
  * check-ins through the client SDK. This function runs as the service role,
- * resolves the caller's direct reports (User.data.manager_email match +
- * subordinate_emails), fetches each person's recent DailyCheckIn records, and
- * returns them merged and sorted with owner names for display.
+ * resolves the caller's reporting tree from User.data.manager_email only (never
+ * the self-editable subordinate_emails list), fetches each person's recent
+ * DailyCheckIn records, and returns them merged and sorted with owner names.
  *
  * No request body required — identity comes from auth.me().
  */
@@ -106,37 +106,6 @@ Deno.serve(async (req) => {
           });
           queue.push(em);
         }
-      }
-    }
-
-    // Include subordinate_emails if present on the user profile (fallback)
-    const subEmails =
-      user?.data?.subordinate_emails || user?.subordinate_emails || [];
-    for (const se of subEmails) {
-      if (se && !seenEmails.has(se.toLowerCase())) {
-        // A subordinate must be a person inside the caller's own organisation
-        // tree; otherwise a stale email list pulls another tenant's check-ins in.
-        const subUser = userByEmail.get(se.toLowerCase());
-        if (!subUser) continue;
-        seenEmails.add(se.toLowerCase());
-        teamMembers.push({ email: se, name: se });
-        // Also traverse down from this subordinate
-        queue.push(se.toLowerCase());
-      }
-    }
-    // Drain any remaining queue entries from subordinate_emails expansion
-    while (queue.length > 0) {
-      const currentMgr = queue.shift();
-      const reports = managerToReports.get(currentMgr) || [];
-      for (const u of reports) {
-        const em = u.email.toLowerCase();
-        if (em === userEmail.toLowerCase() || seenEmails.has(em)) continue;
-        seenEmails.add(em);
-        teamMembers.push({
-          email: u.email,
-          name: u?.data?.display_name || u?.full_name || u.email,
-        });
-        queue.push(em);
       }
     }
 

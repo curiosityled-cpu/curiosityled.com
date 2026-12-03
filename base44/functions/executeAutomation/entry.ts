@@ -141,14 +141,27 @@ Deno.serve(async (req) => {
             }
             break;
 
-          case 'invoke_function':
-            if (action.action_config?.function_name && action.action_config?.payload) {
-              actionResult = await base44.asServiceRole.functions.invoke(
-                action.action_config.function_name,
-                action.action_config.payload
-              );
+          case 'invoke_function': {
+            // Security: only the fixed set of prompt-trigger functions below may be
+            // called from a stored automation. Invoking an arbitrary function with
+            // the service role would let a stored action bypass that function's own
+            // admin checks (awarding badges, sending mail, writing any entity).
+            const AUTOMATION_SAFE_FUNCTIONS = [
+              'triggerPostMeetingDebrief',
+              'triggerPreMeetingPrompt',
+              'triggerCalendarBasedPrompt',
+            ];
+            const functionName = String(action.action_config?.function_name || '');
+            if (!AUTOMATION_SAFE_FUNCTIONS.includes(functionName)) {
+              throw new Error(`Function "${functionName}" is not permitted in automations`);
             }
+            const storedPayload = action.action_config?.payload;
+            actionResult = await base44.asServiceRole.functions.invoke(functionName, {
+              ...(storedPayload && typeof storedPayload === 'object' ? storedPayload : {}),
+              invoked_by_email: user.email,
+            });
             break;
+          }
 
           default:
             throw new Error(`Unknown action type: ${action.action_type}`);

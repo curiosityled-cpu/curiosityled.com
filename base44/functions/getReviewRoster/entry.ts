@@ -81,16 +81,40 @@ export default async function(req: Request): Promise<Response> {
       };
     });
 
+    // Visibility: administrators see the whole cycle, a manager sees the rows of
+    // the people they manage, and everyone else sees only their own row. Who is
+    // reviewing whom is confidential process metadata, not tenant-wide reading.
+    const REVIEW_ADMIN_ROLES = [
+      "Platform Admin",
+      "Super Administrator",
+      "Admin Level 1",
+      "Admin Level 2",
+      "Partner Business Administrator",
+    ];
+    const role = user?.app_role || user?.data?.app_role;
+    const callerEmail = String(user.email || "").toLowerCase();
+    const visible = REVIEW_ADMIN_ROLES.includes(role)
+      ? enriched
+      : enriched.filter(
+          (p: any) =>
+            String(p.employee_email || "").toLowerCase() === callerEmail ||
+            String(p.manager_email || "").toLowerCase() === callerEmail
+        );
+
+    if (visible.length === 0) {
+      return Response.json({ error: "You are not part of this review cycle" }, { status: 403 });
+    }
+
     // Compute completion stats
     const stats = {
-      total: enriched.length,
-      self_submitted: enriched.filter(p => p.self_assessment_submitted).length,
-      manager_submitted: enriched.filter(p => p.manager_review_submitted).length,
-      completed: enriched.filter(p => p.status === "completed").length,
-      acknowledged: enriched.filter(p => p.acknowledged).length,
+      total: visible.length,
+      self_submitted: visible.filter(p => p.self_assessment_submitted).length,
+      manager_submitted: visible.filter(p => p.manager_review_submitted).length,
+      completed: visible.filter(p => p.status === "completed").length,
+      acknowledged: visible.filter(p => p.acknowledged).length,
     };
 
-    return Response.json({ roster: enriched, total: enriched.length, completion_stats: stats });
+    return Response.json({ roster: visible, total: visible.length, completion_stats: stats });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
