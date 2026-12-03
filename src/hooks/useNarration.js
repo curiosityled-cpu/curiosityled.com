@@ -4,43 +4,39 @@ import { base44 } from "@/api/base44Client";
 /**
  * Speaks the walkthrough's narration.
  *
- * The voice is generated in American English by the `demoNarration` function,
- * not borrowed from the visitor's laptop, so the demo sounds the same on every
- * machine and reads like a person explaining something rather than an
- * announcer. The device's own US voice is the fallback, and if neither can play
- * the walkthrough still works on text alone.
+ * The voice is generated, not borrowed from the visitor's laptop, so the demo
+ * sounds the same on every machine and reads like a person explaining something
+ * rather than an announcer. The device's own voice is the fallback, and if
+ * neither can play the walkthrough still works on text alone.
  *
- * A line is generated once and its file kept for the session: replaying a step
- * or re-walking the storyline costs nothing after the first pass. Nothing is
+ * A line is generated once and cached for the session: replaying a step or
+ * re-walking the storyline costs nothing after the first pass. Nothing is
  * generated before the visitor's first interaction, because the browser would
  * refuse to play it anyway.
  */
 
-const CACHE_KEY = "cl-demo-narration-v2";
+const VOICE = "honey"; // warm and soft, read in American English
+const CACHE_KEY = "cl-demo-narration-v1";
 const NATURAL = /(natural|samantha|ava|aria|jenny|allison|serena|karen|google us english|enhanced)/i;
 
-/** text → { uri, url }. The playable url is only ever held in memory. */
 const memo = new Map();
 let unlocked = false;
 
 function readCache() {
   try {
     const raw = sessionStorage.getItem(CACHE_KEY);
-    if (!raw) return;
-    Object.entries(JSON.parse(raw)).forEach(([key, uri]) => {
-      if (!memo.has(key)) memo.set(key, { uri, url: null });
-    });
+    if (raw) Object.entries(JSON.parse(raw)).forEach(([key, url]) => memo.set(key, url));
   } catch {
     /* storage unavailable — the map still caches this session */
   }
 }
 
-function writeCache(text, entry) {
-  memo.set(text, entry);
+function writeCache(text, url) {
+  memo.set(text, url);
   try {
     const raw = sessionStorage.getItem(CACHE_KEY);
     const all = raw ? JSON.parse(raw) : {};
-    all[text] = entry.uri;
+    all[text] = url;
     sessionStorage.setItem(CACHE_KEY, JSON.stringify(all));
   } catch {
     /* storage unavailable */
@@ -75,7 +71,7 @@ export default function useNarration() {
     };
   }, []);
 
-  // The device voice is only the fallback; pick the most natural American one.
+  // The device voice is only the fallback; pick the most natural one installed.
   useEffect(() => {
     if (!deviceSupported) return undefined;
     const pick = () => {
@@ -151,24 +147,6 @@ export default function useNarration() {
     });
   }, []);
 
-  const signAndPlay = useCallback(
-    async (uri, token) => {
-      try {
-        const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({
-          file_uri: uri,
-          expires_in: 600,
-        });
-        if (token !== tokenRef.current) return true;
-        if (!signed_url) throw new Error("no url");
-        play(signed_url, token);
-        return true;
-      } catch {
-        return false;
-      }
-    },
-    [play]
-  );
-
   const speak = useCallback(
     async (text) => {
       if (!text || !voiceOnRef.current) return;
@@ -176,13 +154,8 @@ export default function useNarration() {
       const token = tokenRef.current;
 
       const cached = memo.get(text);
-      if (cached?.url) {
-        play(cached.url, token);
-        return;
-      }
-      if (cached?.uri) {
-        const played = await signAndPlay(cached.uri, token);
-        if (!played && token === tokenRef.current) speakDevice(text);
+      if (cached) {
+        play(cached, token);
         return;
       }
 
@@ -190,25 +163,21 @@ export default function useNarration() {
 
       setSpeaking(true);
       try {
-        const response = await base44.functions.invoke("demoNarration", { text });
+        const result = await base44.integrations.Core.GenerateSpeech({
+          text,
+          voice: VOICE,
+          language_code: "en",
+        });
         if (token !== tokenRef.current) return;
-        const uri = response?.data?.file_uri;
-        const url = response?.data?.signed_url;
-        if (!uri) throw new Error("no audio returned");
-        writeCache(text, { uri, url: url || null });
-
-        if (url) {
-          play(url, token);
-          return;
-        }
-        const played = await signAndPlay(uri, token);
-        if (!played && token === tokenRef.current) speakDevice(text);
+        if (!result?.url) throw new Error("no audio returned");
+        writeCache(text, result.url);
+        play(result.url, token);
       } catch {
         if (token !== tokenRef.current) return;
         speakDevice(text);
       }
     },
-    [play, signAndPlay, speakDevice, stop]
+    [play, speakDevice, stop]
   );
 
   return { supported: true, voiceOn, setVoiceOn, speaking, speak, stop };

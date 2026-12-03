@@ -21,7 +21,7 @@ const introWhat = {
   beat: "Why",
   feature: "What Curiosity Led is",
   narration:
-    "Curiosity Led grows great managers in the flow of work. The check-in, the conversation, the learning, and the review all sit on one platform, so nothing is left floating around in a random spreadsheet.",
+    "Curiosity Led grows great managers in the flow of work. The check-in, the conversation, the learning and the review all sit on one record, so nothing is re-entered.",
   action: { id: "intro-helps", label: "Show me how it helps" },
 };
 
