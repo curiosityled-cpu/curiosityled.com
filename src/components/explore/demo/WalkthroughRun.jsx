@@ -29,12 +29,11 @@ function TeamsCallout({ callout }) {
 }
 
 /**
- * Atreus is pronounced "uhtrayus" — the A as in "above", one unbroken word with
- * no stress on any syllable. The screen keeps the real spelling; only the voice
- * gets the phonetic copy, in lower case so the engine reads it as one word
- * rather than splitting it and leaning on a syllable.
+ * Atreus is pronounced "Uhtrayus" — the A as in "above", with no stress on any
+ * syllable. The screen keeps the real spelling; only the voice gets the
+ * phonetic copy.
  */
-const spoken = (text) => String(text || "").replace(/\bAtreus\b/g, "uhtrayus");
+const spoken = (text) => String(text || "").replace(/\bAtreus\b/g, "Uhtrayus");
 
 /**
  * One run: the visitor presses the control the guide names, on the real screen,
