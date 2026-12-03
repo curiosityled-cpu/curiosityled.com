@@ -39,7 +39,7 @@ const spoken = (text) => String(text || "").replace(/\bAtreus\b/g, "uh-tray-us")
  * One run: the visitor presses the control the guide names, on the real screen,
  * through all four acts of the storyline, until the outcome is reached.
  */
-export default function WalkthroughRun({ prototype, steps, acts = [], onExit, onPrototype }) {
+export default function WalkthroughRun({ prototype, steps, acts = [], onExit }) {
   const total = steps.length;
   const { index, next, back, jump, reset, atEnd } = useDemoRun(total);
   const narration = useNarration();
@@ -77,7 +77,7 @@ export default function WalkthroughRun({ prototype, steps, acts = [], onExit, on
         prototype={prototype}
         steps={steps}
         onRestart={restart}
-        onPrototype={onPrototype}
+        onExit={onExit}
       />
     );
   }
@@ -156,6 +156,24 @@ export default function WalkthroughRun({ prototype, steps, acts = [], onExit, on
             {Screen && <Screen {...screenProps} />}
           </div>
         </div>
+      </div>
+    );
+  }
+
+  // The frontline worker's phone: no app chrome, because they are not in the app.
+  if (screen?.chrome === false) {
+    return (
+      <div className="min-h-screen bg-background">
+        {bar}
+        <div className="sticky top-10 z-30 bg-background">{guide}</div>
+        <div className="bg-muted/40">
+          {Screen && <Screen {...screenProps} />}
+        </div>
+        {step.flag && (
+          <div className="mx-auto max-w-5xl px-4 pb-6">
+            <DemoFlag level={step.flag.level} text={step.flag.text} className="mt-0" />
+          </div>
+        )}
       </div>
     );
   }

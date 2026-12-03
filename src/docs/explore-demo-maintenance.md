@@ -36,7 +36,7 @@ A step can be shown three ways, and every prototype uses all three where the sto
 | Prototype list | `src/lib/exploreDemo/prototypes.js` |
 | Use cases and their two step tracks | `src/lib/exploreDemo/outcomes.js` |
 | Page state: prototype → use case → run | `src/pages/Explore.jsx` |
-| Prototype picker and act chapter cards | `src/components/explore/demo/PrototypePicker.jsx`, `screens/ActTransition.jsx` |
+| Act chapter cards, frontline phone | `screens/ActTransition.jsx`, `screens/PhoneFrame.jsx`, `screens/TeamsMobileScreen.jsx`, `screens/IcCheckInScreen.jsx` |
 | The runner (click-through only) | `src/components/explore/demo/WalkthroughRun.jsx` |
 | The app shell the run happens inside | `src/components/explore/demo/AppFrame.jsx` |
 | Demo bar (progress, back, restart, exit) | `src/components/explore/demo/DemoBar.jsx` |

@@ -1,5 +1,5 @@
 import React from "react";
-import { LayoutGrid, Repeat2 } from "lucide-react";
+import { ArrowLeft, Repeat2 } from "lucide-react";
 import LeadCard from "@/components/lead/ui/LeadCard";
 import DemoFlag from "@/components/explore/demo/DemoFlag";
 
@@ -7,7 +7,7 @@ import DemoFlag from "@/components/explore/demo/DemoFlag";
  * The end of the run: what the visitor just walked, which acts it covered, and
  * the two things they are most likely to want next.
  */
-export default function WalkthroughOutcome({ prototype, steps = [], onRestart, onPrototype }) {
+export default function WalkthroughOutcome({ prototype, steps = [], onRestart, onExit }) {
   const acts = [];
   steps.forEach((step) => {
     if (step.actTitle && !acts.some((a) => a.title === step.actTitle)) {
@@ -28,9 +28,8 @@ export default function WalkthroughOutcome({ prototype, steps = [], onRestart, o
           Four acts, one thread
         </h1>
         <p className="mt-2 text-[13.5px] leading-[1.6] text-muted-foreground">
-          A shift check-in became a conversation, the conversation became a record, and the record
-          became the numbers a director takes to the board. Nothing had to be re-entered between
-          them.
+          A new hire started, a shift checked in from a phone and from the app, a manager acted on
+          it, and the same numbers reached the board. Nothing had to be re-entered between them.
         </p>
 
         <div className="mt-4 space-y-1.5">
@@ -71,13 +70,6 @@ export default function WalkthroughOutcome({ prototype, steps = [], onRestart, o
           </p>
         </div>
 
-        {prototype?.id === "lifecycle" && (
-          <DemoFlag
-            level="not_built"
-            text="There is no single lifecycle record that stitches check-ins, reviews and learning together. Today each of those is its own screen."
-          />
-        )}
-
         {flags.length > 0 && (
           <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3">
             <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-amber-900">
@@ -104,11 +96,11 @@ export default function WalkthroughOutcome({ prototype, steps = [], onRestart, o
           </button>
           <button
             type="button"
-            onClick={onPrototype}
+            onClick={onExit}
             className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3.5 py-2 text-[12.5px] font-semibold text-foreground transition-colors hover:bg-muted"
           >
-            <LayoutGrid className="h-3.5 w-3.5" />
-            Switch prototype
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to the site
           </button>
         </div>
       </LeadCard>

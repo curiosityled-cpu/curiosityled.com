@@ -1,14 +1,10 @@
 /**
- * The storyline, written once and walked in order.
+ * The storyline: four acts, walked in order, in the curated-moments framing.
  *
- * Four acts, each a use case, chained into one continuous run: every act starts
- * on a chapter card that says where the visitor is and what changes next, so a
- * visitor never has to guess how one use case relates to the other.
+ * A step is one screen of the working product (or the Teams / phone surface)
+ * plus one sentence of narration:
  *
- * A step is one screen of the working app (or the Teams surface) plus one
- * sentence of narration:
- *
- *   screen     which simulated app screen to render
+ *   screen     which simulated screen to render
  *   surface    "app" (default) or "teams"
  *   variant    a state within that screen
  *   beat       the beat of the arc the step belongs to
@@ -18,66 +14,105 @@
  *   flag       an inline honesty marker: { level: "pilot" | "not_built", text }
  */
 
-const shiftSignal = {
+/* ── Act 1 · Onboarding ───────────────────────────────────────────────────── */
+
+const firstWelcome = {
   screen: "teams",
   surface: "teams",
-  variant: "checkin-card",
+  variant: "welcome",
   beat: "Signal",
   feature: "Atreus in Teams",
   narration:
-    "05:45, inside Teams. Atreus puts the shift check-in where the crew already is, so nothing has to be remembered at 06:00.",
-  action: { id: "teams-checkin", label: "Start check-in" },
+    "Day one starts in Teams: one message, one week, five short modules in the order they matter.",
+  action: { id: "teams-open", label: "Open week one" },
   flag: {
     level: "pilot",
-    text: "The card is built. The 05:45 send is still scheduled by hand.",
+    text: "The welcome card is built. It is triggered by an administrator, not by the hire date.",
   },
 };
 
-const shiftCheckIn = {
-  screen: "checkin",
+const firstJourney = {
+  screen: "develop",
+  variant: "journey",
   beat: "Act",
-  feature: "Check-ins",
+  feature: "Journeys",
   narration:
-    "Five taps on a phone. Load is the one that matters before a shift, and it takes four seconds.",
-  action: { id: "submit-checkin", label: "Complete check-in" },
+    "The journey picks the next useful step, so week one is never a folder of links.",
+  action: { id: "open-journey", label: "Resume journey" },
 };
 
-const shiftPerform = {
-  screen: "perform",
-  variant: "team",
-  beat: "Perform",
-  feature: "Perform",
-  narration:
-    "By 06:10 it is in Perform: one person flagged, one not checked in, and the shift lead already named.",
-  action: { id: "open-person", label: "Open Marcus" },
-  callout: {
-    from: "Atreus · Teams",
-    title: "Two pickers short — flagged 05:52",
-    body: "Sent to Dana's chat, not to the whole channel.",
-  },
-};
-
-const shiftPractice = {
+const firstPractice = {
   screen: "practice",
   beat: "Develop",
   feature: "Practice",
   narration:
-    "Before the briefing, the shift lead rehearses the conversation with Atreus. Two minutes, no audience.",
+    "She rehearses the late-load conversation before the floor hands her one for real.",
   action: { id: "send-reply", label: "Send your first line" },
 };
 
-const shiftRecognition = {
+const firstRecognition = {
   screen: "recognition",
   beat: "Recognise",
-  feature: "Gamification",
+  feature: "Recognition",
   narration:
-    "A full week of check-ins unlocks the team badge, and the site leaderboard moves without ever showing anyone's scores.",
+    "Week one complete: a badge, a certificate, and a record her manager can read without asking.",
   action: { id: "open-achievements", label: "Open achievements" },
+};
+
+/* ── Act 2 · The check-in, from the floor ─────────────────────────────────── */
+
+const shiftTeamsMobile = {
+  screen: "teamsMobile",
+  beat: "Signal",
+  feature: "Atreus in Teams",
+  narration:
+    "05:45. Most of the crew never open a platform before a shift, so Atreus sends the check-in to the phone they already have in their hand.",
+  action: { id: "teams-link", label: "Open the check-in" },
   flag: {
     level: "pilot",
-    text: "Badges and the leaderboard are built. Award rules are still configured by hand.",
+    text: "The card and the private link are built. The 05:45 send is still scheduled by hand.",
   },
 };
+
+const shiftIcForm = {
+  screen: "icCheckIn",
+  beat: "Act",
+  feature: "Frontline check-in",
+  narration:
+    "The link opens a private page. No login, no app to install — five taps and it is done.",
+  action: { id: "ic-submit", label: "Submit check-in" },
+};
+
+const shiftIcDone = {
+  screen: "icCheckIn",
+  variant: "done",
+  beat: "Act",
+  feature: "Frontline check-in",
+  narration:
+    "That is the whole thing. Marcus never signs in, and his answers still land in the record his manager reads.",
+  action: { id: "ic-done", label: "Done" },
+};
+
+const shiftUserForm = {
+  screen: "checkin",
+  beat: "Perform",
+  feature: "Check-ins",
+  narration:
+    "Dana does the same check-in from inside Curiosity Led, where the shift and the week are already on her screen.",
+  action: { id: "submit-checkin", label: "Complete check-in" },
+};
+
+const shiftUserDone = {
+  screen: "checkin",
+  variant: "done",
+  beat: "Perform",
+  feature: "Check-ins",
+  narration:
+    "One from a link, one from the app, and both sit in the same place. Nobody reconciles anything at 06:00.",
+  action: { id: "see-perform", label: "See it in Perform" },
+};
+
+/* ── Act 3 · The manager acts on it ───────────────────────────────────────── */
 
 const earlySignal = {
   screen: "perform",
@@ -87,6 +122,11 @@ const earlySignal = {
   narration:
     "Priya opens Perform and the roster is already ordered by need: one load climbing, one person not checked in.",
   action: { id: "open-person", label: "Open Marcus" },
+  callout: {
+    from: "Atreus · Teams",
+    title: "Two pickers short — flagged 05:52",
+    body: "Sent to Priya's chat, not to the whole channel.",
+  },
 };
 
 const earlyBrief = {
@@ -140,58 +180,7 @@ const earlyRecognition = {
   },
 };
 
-const firstWelcome = {
-  screen: "teams",
-  surface: "teams",
-  variant: "welcome",
-  beat: "Signal",
-  feature: "Atreus in Teams",
-  narration:
-    "Day one starts in Teams: one message, one week, five short modules in the order they matter.",
-  action: { id: "teams-open", label: "Open week one" },
-  flag: {
-    level: "pilot",
-    text: "The welcome card is built. It is triggered by an administrator, not by the hire date.",
-  },
-};
-
-const firstJourney = {
-  screen: "develop",
-  variant: "journey",
-  beat: "Act",
-  feature: "Journeys",
-  narration:
-    "The journey picks the next useful step, so week one is never a folder of links.",
-  action: { id: "open-journey", label: "Resume journey" },
-};
-
-const firstReview = {
-  screen: "review",
-  variant: "probation",
-  beat: "Perform",
-  feature: "Performance reviews",
-  narration:
-    "Week four: a 30-day check-in with her manager, on the same record the review cycle already uses.",
-  action: { id: "share-review", label: "Share the check-in" },
-};
-
-const firstPractice = {
-  screen: "practice",
-  beat: "Develop",
-  feature: "Practice",
-  narration:
-    "She rehearses the late-load conversation before the floor hands her one for real.",
-  action: { id: "send-reply", label: "Send your first line" },
-};
-
-const firstRecognition = {
-  screen: "recognition",
-  beat: "Recognise",
-  feature: "Recognition",
-  narration:
-    "Week one complete: a badge, a certificate, and a record her manager can read without asking.",
-  action: { id: "open-achievements", label: "Open achievements" },
-};
+/* ── Act 4 · What HR and the board see ────────────────────────────────────── */
 
 const execHub = {
   screen: "hub",
@@ -227,68 +216,13 @@ const execSend = {
 
 export const OUTCOMES = [
   {
-    id: "shift",
-    shortTitle: "Every shift checked in",
-    title: "Get every shift checked in",
-    persona: "Operations lead · 180 frontline staff",
-    blurb:
-      "A forty-second check-in inside the flow of the shift, and a manager who sees the risk before the day runs away.",
-    transition:
-      "Act one: a shift starts. Everything after this exists because somebody answered five questions on a phone at 05:45.",
-    tracks: {
-      lifecycle: [shiftSignal, shiftCheckIn, shiftPerform, shiftPractice, shiftRecognition],
-      moments: [
-        shiftSignal,
-        shiftCheckIn,
-        shiftPerform,
-        {
-          screen: "insights",
-          feature: "Leadership Intelligence",
-          narration:
-            "The site lead sees the pattern across four sites, and never anyone's individual answers.",
-          action: { id: "finish", label: "Open the roll-up" },
-        },
-        {
-          screen: "teams",
-          surface: "teams",
-          variant: "recognition",
-          feature: "Gamification",
-          narration:
-            "Recognition lands in the channel the crew already reads: a badge, and the leaderboard beside it.",
-          action: { id: "open-achievements", label: "See the leaderboard" },
-          flag: {
-            level: "not_built",
-            text: "The badge announcement is a mock of the Teams card. The in-app leaderboard is built.",
-          },
-        },
-      ],
-    },
-  },
-  {
-    id: "early-help",
-    shortTitle: "Help before Friday",
-    title: "Spot who needs help before Friday",
-    persona: "Team manager · 14 direct reports",
-    blurb:
-      "One person's load climbs for four days. You see it while there is still time to change the week.",
-    transition:
-      "The check-in only matters if somebody acts on it. Act two is the same week, one desk over — where a manager has to do something with what the shift just reported.",
-    tracks: {
-      lifecycle: [earlySignal, earlyBrief, earlyReview, earlyTeams, earlyRecognition],
-      moments: [earlySignal, earlyBrief, earlyReview, earlyTeams, earlyRecognition],
-    },
-  },
-  {
     id: "first-week",
     shortTitle: "Useful in week one",
     title: "Make a new hire useful in week one",
     persona: "Learning lead · 40 starters a year",
     blurb:
       "A journey instead of a folder of links: five modules in order, one thing to do today, practice before the real conversation.",
-    transition:
-      "Before any of that can happen, somebody has to be new. Act three goes back to day one, because the manager in act two only had something to act on because this happened first.",
     tracks: {
-      lifecycle: [firstWelcome, firstJourney, firstReview, firstPractice, firstRecognition],
       moments: [
         firstWelcome,
         firstJourney,
@@ -314,6 +248,38 @@ export const OUTCOMES = [
     },
   },
   {
+    id: "shift",
+    shortTitle: "Every shift checked in",
+    title: "Get every shift checked in",
+    persona: "Operations lead · 180 frontline staff",
+    blurb:
+      "The same check-in reaches the floor by Teams link and reaches the manager inside the app — then both land in one record.",
+    transition:
+      "Act one followed a new hire into the product. Most of the workforce never opens it: they answer in Teams, or from a link on a phone. Act two is that person.",
+    tracks: {
+      moments: [
+        shiftTeamsMobile,
+        shiftIcForm,
+        shiftIcDone,
+        shiftUserForm,
+        shiftUserDone,
+      ],
+    },
+  },
+  {
+    id: "early-help",
+    shortTitle: "Help before Friday",
+    title: "Spot who needs help before Friday",
+    persona: "Team manager · 14 direct reports",
+    blurb:
+      "One person's load climbs for four days. You see it while there is still time to change the week.",
+    transition:
+      "A check-in is only worth the answer if somebody acts on it. Act three is the manager who sees it land, and has to do something with it before the week runs out.",
+    tracks: {
+      moments: [earlySignal, earlyBrief, earlyReview, earlyTeams, earlyRecognition],
+    },
+  },
+  {
     id: "exec",
     shortTitle: "What leaders see",
     title: "Show HR and the board what is actually happening",
@@ -323,7 +289,6 @@ export const OUTCOMES = [
     transition:
       "Every one of those moments leaves a trace. Act four steps back to the person who owns all of it — and who has to answer for it on Monday.",
     tracks: {
-      lifecycle: [execHub, execReport, execSend],
       moments: [execHub, execReport, execSend],
     },
   },
@@ -333,22 +298,22 @@ export function getOutcome(id) {
   return OUTCOMES.find((outcome) => outcome.id === id) || null;
 }
 
-/** The steps for one act under one prototype. */
-export function getSteps(outcome, prototypeId) {
+/** The steps for one act. */
+export function getSteps(outcome, trackId) {
   if (!outcome) return [];
-  return outcome.tracks?.[prototypeId] || [];
+  return outcome.tracks?.[trackId] || [];
 }
 
 /**
  * The whole run: every act, in order, with a chapter card in front of each act
  * after the first. `acts` carries where each act begins so the bar can jump.
  */
-export function getStoryline(prototypeId) {
+export function getStoryline(trackId) {
   const steps = [];
   const acts = [];
 
   OUTCOMES.forEach((outcome, i) => {
-    const track = outcome.tracks?.[prototypeId] || [];
+    const track = outcome.tracks?.[trackId] || [];
     if (!track.length) return;
 
     acts.push({

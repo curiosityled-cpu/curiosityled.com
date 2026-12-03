@@ -8,13 +8,16 @@ import RecognitionScreen from "@/components/explore/demo/screens/RecognitionScre
 import InsightsScreen from "@/components/explore/demo/screens/InsightsScreen";
 import HubScreen from "@/components/explore/demo/screens/HubScreen";
 import ReportsScreen from "@/components/explore/demo/screens/ReportsScreen";
+import TeamsMobileScreen from "@/components/explore/demo/screens/TeamsMobileScreen";
+import IcCheckInScreen from "@/components/explore/demo/screens/IcCheckInScreen";
 import ActTransition from "@/components/explore/demo/screens/ActTransition";
 
 /**
  * Each screen carries the app nav item it belongs under and which ground it
- * sits on (the Lead canvas or the Practice canvas), so the frame around it is
- * the same frame the real page has. A `bare` screen is a chapter card between
- * acts: it has no app chrome around it.
+ * sits on, so the frame around it is the same frame the real page has.
+ *
+ *   bare     a chapter card between acts: no app chrome at all
+ *   chrome   false for the frontline worker's phone, which is not in the app
  */
 export const SCREENS = {
   today: { component: TodayScreen, nav: "Lead", canvas: "lead" },
@@ -27,5 +30,7 @@ export const SCREENS = {
   develop: { component: DevelopScreen, nav: "Develop", canvas: "pf" },
   practice: { component: PracticeScreen, nav: "Develop", canvas: "pf" },
   recognition: { component: RecognitionScreen, nav: "Develop", canvas: "pf" },
+  teamsMobile: { component: TeamsMobileScreen, chrome: false },
+  icCheckIn: { component: IcCheckInScreen, chrome: false },
   act: { component: ActTransition, bare: true },
 };

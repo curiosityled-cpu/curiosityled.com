@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -16,12 +16,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import LeadershipLifecycleFilter from "@/components/intelligence/LeadershipLifecycleFilter";
 import DemoControl from "@/components/explore/demo/DemoControl";
 
 /**
- * The Leadership Intelligence Hub, rebuilt to the same markup the live page
- * uses: the same three headline cards, the same gradient hand-off to Org
- * Insights, the same distribution chart, the same 90-day narrative.
+ * The Leadership Intelligence Hub, rebuilt from the live page: the same
+ * lifecycle filter, the same three headline cards, the same gradient hand-off
+ * to Org Insights, the same distribution chart and 90-day narrative.
  */
 
 const COLORS = {
@@ -84,6 +85,8 @@ function StatCard({ label, pct, count, icon: Icon, iconBg, iconColor, valueColor
 }
 
 export default function HubScreen({ activeAction, onAction, onInert }) {
+  const [stage, setStage] = useState(null);
+
   return (
     <div className="space-y-5">
       <div>
@@ -94,6 +97,22 @@ export default function HubScreen({ activeAction, onAction, onInert }) {
           Org-wide view across 40 leaders in your organisation.
         </p>
       </div>
+
+      <LeadershipLifecycleFilter selectedStage={stage} onStageChange={setStage} />
+
+      {stage && (
+        <div className="flex items-center gap-2 px-1">
+          <span className="text-xs text-gray-500">Filtering by lifecycle stage:</span>
+          <span className="text-xs font-semibold capitalize text-[#0202ff]">{stage}</span>
+          <button
+            type="button"
+            onClick={() => setStage(null)}
+            className="ml-1 text-xs text-gray-400 underline hover:text-gray-600"
+          >
+            Clear
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-3 gap-4">
         {STATS.map((stat) => (
