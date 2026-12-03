@@ -1,0 +1,33 @@
+{
+  "name": "AiUsageDaily",
+  "type": "object",
+  "description": "One row per person per day counting AI requests, so a single account cannot drain the app's integration credits. Written only by the aiAssist backend function.",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Person the requests are counted against"
+    },
+    "day": {
+      "type": "string",
+      "format": "date",
+      "description": "Day the requests were made, YYYY-MM-DD (UTC)"
+    },
+    "count": {
+      "type": "number",
+      "default": 0,
+      "description": "Requests made by this person on this day"
+    }
+  },
+  "required": [
+    "user_email",
+    "day"
+  ],
+  "rls": {
+    "create": false,
+    "update": false,
+    "delete": false,
+    "read": {
+      "data.user_email": "{{user.email}}"
+    }
+  }
+}

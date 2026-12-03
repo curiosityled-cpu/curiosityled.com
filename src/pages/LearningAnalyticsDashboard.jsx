@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BookOpen, TrendingUp, Users, CheckCircle, Clock, AlertCircle, AlertTriangle, Brain, Award, RefreshCw, Target, Loader2, Filter, Calendar as CalendarIcon, UserPlus, Send, Search, Activity, Download, FileText } from "lucide-react";
 import { motion } from "framer-motion";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { useAuth } from "@/components/useAuth";
 import { useClient } from "@/components/contexts/ClientContext";
 import { toast } from "sonner";

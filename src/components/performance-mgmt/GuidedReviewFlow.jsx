@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Sparkles, ChevronRight, ChevronLeft, CheckCircle2, Info, Lightbulb } from "lucide-react";
@@ -74,22 +75,15 @@ function AIStepAssist({ role, stepIndex, stepTitle, employeeEmail, sectionType }
     setLoading(true);
     try {
       const roleLabel = ROLE_GUIDANCE[role]?.title || "Reviewer";
-      const res = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are an expert HR coach helping a ${roleLabel} complete a performance review step: "${stepTitle}".
-The step type is: ${sectionType}.
-The employee being reviewed is: ${employeeEmail}.
-
-Provide ONE concise, actionable tip (2-3 sentences max) to help the reviewer complete this step effectively. Focus on:
-- What to pay attention to
-- A specific question to ask themselves
-- What good looks like
-
-Keep it practical and encouraging. No fluff.`,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            tip: { type: "string" },
-          },
+      const res = await runAiTask('review_step_tip', {
+        reviewer_role: roleLabel,
+        step_title: stepTitle,
+        step_type: sectionType,
+        employee_email: employeeEmail,
+      }, {
+        type: "object",
+        properties: {
+          tip: { type: "string" },
         },
       });
       setTip(res.tip);

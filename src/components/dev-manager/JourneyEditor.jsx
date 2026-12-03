@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Plus, X, Briefcase, BookOpen, Loader2, Library, Sparkles, Search, Layers, Radio } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { toast } from "sonner";
 import ThumbnailPicker from "@/components/dev-manager/ThumbnailPicker";
 import CompetencyLibraryPicker from "@/components/learning/CompetencyLibraryPicker";

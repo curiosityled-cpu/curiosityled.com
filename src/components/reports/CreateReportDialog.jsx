@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Sparkles, Trash2, Mail, Loader2, Wand2 } from "lucide-react";
 import { format } from "date-fns";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -94,28 +95,16 @@ export default function CreateReportDialog({
     }
     setAIGenerating(true);
     try {
-      const result = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are a report builder assistant for a leadership development platform. Based on the user's request below, suggest a report name and which metrics to include.
-
-Available metrics: ${AVAILABLE_METRICS.map(m => `${m.id} (${m.label})`).join(', ')}
-
-User request: "${aiPrompt}"
-
-Respond with JSON only:
-{
-  "report_name": "...",
-  "metrics": ["metric_id_1", "metric_id_2"],
-  "timeframe": "3months|6months|12months|all",
-  "rationale": "1-2 sentence explanation"
-}`,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            report_name: { type: "string" },
-            metrics: { type: "array", items: { type: "string" } },
-            timeframe: { type: "string" },
-            rationale: { type: "string" }
-          }
+      const result = await runAiTask('report_suggestion', {
+        available_metrics: AVAILABLE_METRICS.map(m => `${m.id} (${m.label})`),
+        user_request: aiPrompt,
+      }, {
+        type: "object",
+        properties: {
+          report_name: { type: "string" },
+          metrics: { type: "array", items: { type: "string" } },
+          timeframe: { type: "string" },
+          rationale: { type: "string" }
         }
       });
 

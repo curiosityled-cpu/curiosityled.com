@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "@/components/ui/button";
 import { Loader2, Send, Sparkles, MessageCircle, RotateCcw, Trophy } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { motion, AnimatePresence } from "framer-motion";
 
 /**
@@ -56,8 +57,11 @@ If the manager hasn't said anything yet, open the conversation naturally as ${at
   const startConversation = async () => {
     setLoading(true);
     try {
-      const res = await base44.integrations.Core.InvokeLLM({
-        prompt: `${buildSystemPrompt()}\n\nBegin the role-play now. Output ONLY ${attendeeName}'s opening line (no preamble, no quotes).`,
+      const res = await runAiTask('roleplay_open', {
+        attendee: attendeeName,
+        meeting_title: record?.title || '1:1 Meeting',
+        agenda: agenda.length ? agenda : ['Open conversation'],
+        notes_from_last_time: record?.meeting_notes ? record.meeting_notes.slice(0, 500) : 'None',
       });
       setMessages([{ role: 'report', text: res }]);
     } catch (e) {
@@ -75,8 +79,13 @@ If the manager hasn't said anything yet, open the conversation naturally as ${at
     setInput("");
     setLoading(true);
     try {
-      const res = await base44.integrations.Core.InvokeLLM({
-        prompt: `${buildSystemPrompt()}\n\nConversation so far:\n${transcriptString()}\nManager: ${userMsg}\n\nNow respond as ${attendeeName}. Output ONLY ${attendeeName}'s next line (no preamble, no quotes).`,
+      const res = await runAiTask('roleplay_reply', {
+        attendee: attendeeName,
+        meeting_title: record?.title || '1:1 Meeting',
+        agenda: agenda.length ? agenda : ['Open conversation'],
+        notes_from_last_time: record?.meeting_notes ? record.meeting_notes.slice(0, 500) : 'None',
+        conversation_so_far: transcriptString(),
+        manager_said: userMsg,
       });
       setMessages([...newMessages, { role: 'report', text: res }]);
     } catch (e) {
@@ -89,24 +98,15 @@ If the manager hasn't said anything yet, open the conversation naturally as ${at
   const generateDebrief = async () => {
     setDebriefLoading(true);
     try {
-      const res = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are Atreus, a leadership coach. The manager just finished a practice 1:1 role-play with ${attendeeName}. Here is the transcript:
-
-${transcriptString()}
-
-Provide a concise coaching debrief (max 180 words) with three short sections:
-1. "What worked" — 2-3 specific things the manager did well.
-2. "What to try next time" — 2-3 concrete, specific adjustments.
-3. "One question to sit with" — a single reflective question.
-
-Be specific to what was actually said. Be direct but warm. No fluff.`,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            what_worked: { type: "array", items: { type: "string" } },
-            try_next: { type: "array", items: { type: "string" } },
-            question: { type: "string" }
-          }
+      const res = await runAiTask('roleplay_debrief', {
+        attendee: attendeeName,
+        transcript: transcriptString(),
+      }, {
+        type: "object",
+        properties: {
+          what_worked: { type: "array", items: { type: "string" } },
+          try_next: { type: "array", items: { type: "string" } },
+          question: { type: "string" }
         }
       });
       setDebrief(res);

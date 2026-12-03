@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -46,34 +47,13 @@ export default function UATAIRecommendations({ testCases }) {
         highRiskAreas: [...new Set(highRiskCases.map(tc => tc.feature_area))].filter(Boolean)
       };
 
-      const prompt = `You are a UAT testing expert analyzing test results for a leadership development platform. Analyze the following UAT test data and provide actionable recommendations.
-
-**Test Overview:**
-- Total Test Cases: ${analysisData.totalTests}
-- High Risk Cases (≥50): ${analysisData.highRiskCount}
-- Failed Cases: ${analysisData.failedCount}
-- Average Risk Score: ${analysisData.avgRiskScore}/100
-
-**High-Risk Feature Areas:**
-${analysisData.highRiskAreas.length > 0 ? analysisData.highRiskAreas.map(area => `- ${area}`).join('\n') : 'None identified'}
-
-**Top Failed Test Cases:**
-${analysisData.topFailures.length > 0 ? analysisData.topFailures.map(tc => 
-  `- ${tc.id} (${tc.feature}) - Role: ${tc.role}, Risk: ${tc.riskScore || 0}, Severity: ${tc.latestFailure?.severity || 'N/A'}`
-).join('\n') : 'None'}
-
-Provide a structured analysis with:
-1. **Priority Issues** - Most critical problems requiring immediate attention
-2. **Testing Gaps** - Areas with insufficient coverage or repeated failures
-3. **Resource Allocation** - Suggestions for tester assignment and focus areas
-4. **Risk Mitigation** - Specific steps to reduce overall risk score
-5. **Next Steps** - Concrete action items for the next sprint
-
-Be concise, specific, and actionable. Focus on patterns and systemic issues rather than individual test cases.`;
-
-      const response = await base44.integrations.Core.InvokeLLM({
-        prompt,
-        add_context_from_internet: false
+      const response = await runAiTask('uat_recommendations', {
+        total_tests: analysisData.totalTests,
+        high_risk_count: analysisData.highRiskCount,
+        failed_count: analysisData.failedCount,
+        average_risk_score: analysisData.avgRiskScore,
+        high_risk_areas: analysisData.highRiskAreas,
+        top_failures: analysisData.topFailures,
       });
 
       setRecommendations(response);

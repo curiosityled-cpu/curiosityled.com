@@ -1,4 +1,5 @@
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 
 /**
  * Conversational learning modules: the coaching turn itself, plus the small set

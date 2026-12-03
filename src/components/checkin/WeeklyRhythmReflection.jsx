@@ -5,6 +5,7 @@
  */
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -111,37 +112,29 @@ export default function WeeklyRhythmReflection({ isOpen, onClose, onSuccess, use
       const activeGoals = (goalsData || []).filter(g => g.status === "active");
       const stalledGoals = activeGoals.filter(g => (g.progress || 0) < 20);
 
-      const prompt = `You are Atreus, a leadership intelligence system. Analyze this manager's week.
-
-Weekly check-in data:
-- Energy avg: ${weekStats.energy.avg}/5 (${weekStats.energy.trend})
-- Confidence avg: ${weekStats.confidence.avg}/5 (${weekStats.confidence.trend})
-- Focus avg: ${weekStats.focus.avg}/5 (${weekStats.focus.trend})
-- Load avg: ${weekStats.load.avg}/5 (${weekStats.load.trend}) [5=highest pressure]
-- Growth avg: ${weekStats.growth.avg}/5 (${weekStats.growth.trend})
-- Check-in consistency: ${morningCount} mornings, ${eveningCount} evenings out of ${records.length} days
-- Big 3 priorities set: ${allBig3.length} total, ${shiftedCount} shifted or blocked mid-week
-- Active goals: ${activeGoals.length}, stalled: ${stalledGoals.length}
-${insight ? `- Leadership archetype: ${insight.archetype}\n- Development areas: ${(insight.development_areas || []).join(", ")}` : ""}
-
-Generate a leadership rhythm analysis. Return JSON with:
-- narrative: 2-3 sentence reflection on what this week revealed about their leadership rhythm (specific, not generic)
-- risk_areas: 2-3 specific risks or patterns that need attention (short, named, concrete)
-- recognition: 2-3 positive signals or strengths demonstrated this week
-- recommendations: 3 specific, actionable recommendations for next week (each under 15 words)
-- competency_signals: 1-2 leadership competency areas signaled by this week's patterns (pick from: Situational Intelligence, Decision Making, Communication, Resource Management, Stakeholder Management, Performance Management)`;
-
-      const result = await base44.integrations.Core.InvokeLLM({
-        prompt,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            narrative: { type: "string" },
-            risk_areas: { type: "array", items: { type: "string" } },
-            recognition: { type: "array", items: { type: "string" } },
-            recommendations: { type: "array", items: { type: "string" } },
-            competency_signals: { type: "array", items: { type: "string" } },
-          },
+      const result = await runAiTask('weekly_rhythm_reflection', {
+        energy_avg: weekStats.energy.avg, energy_trend: weekStats.energy.trend,
+        confidence_avg: weekStats.confidence.avg, confidence_trend: weekStats.confidence.trend,
+        focus_avg: weekStats.focus.avg, focus_trend: weekStats.focus.trend,
+        load_avg: weekStats.load.avg, load_trend: weekStats.load.trend,
+        growth_avg: weekStats.growth.avg, growth_trend: weekStats.growth.trend,
+        mornings_completed: morningCount,
+        evenings_completed: eveningCount,
+        days_tracked: records.length,
+        big3_set: allBig3.length,
+        big3_shifted_or_blocked: shiftedCount,
+        active_goals: activeGoals.length,
+        stalled_goals: stalledGoals.length,
+        archetype: insight?.archetype || null,
+        development_areas: insight?.development_areas || [],
+      }, {
+        type: "object",
+        properties: {
+          narrative: { type: "string" },
+          risk_areas: { type: "array", items: { type: "string" } },
+          recognition: { type: "array", items: { type: "string" } },
+          recommendations: { type: "array", items: { type: "string" } },
+          competency_signals: { type: "array", items: { type: "string" } },
         },
       });
       setAiData(result);

@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Brain, TrendingUp, Clock, Target, AlertCircle, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { toast } from "sonner";
 
 export default function AdvancedFormInsights({ form }) {
@@ -116,30 +117,23 @@ export default function AdvancedFormInsights({ form }) {
 
   const generateAIInsights = async (data) => {
     try {
-      const prompt = `Analyze this form performance data and provide 3-5 actionable insights:
-      
-- Average completion time: ${data.avgCompletionTime} seconds
-- Drop-off rate: ${data.dropOffRate}%
-- Total submissions: ${data.submissions.length}
-- Response patterns: ${JSON.stringify(data.responseAnalysis)}
-
-Provide specific, actionable recommendations to improve form performance.`;
-
-      const response = await base44.integrations.Core.InvokeLLM({
-        prompt,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            insights: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  title: { type: "string" },
-                  description: { type: "string" },
-                  priority: { type: "string", enum: ["high", "medium", "low"] },
-                  action: { type: "string" }
-                }
+      const response = await runAiTask('form_performance_insights', {
+        average_completion_seconds: data.avgCompletionTime,
+        drop_off_rate: data.dropOffRate,
+        total_submissions: data.submissions.length,
+        response_patterns: data.responseAnalysis,
+      }, {
+        type: "object",
+        properties: {
+          insights: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                title: { type: "string" },
+                description: { type: "string" },
+                priority: { type: "string", enum: ["high", "medium", "low"] },
+                action: { type: "string" }
               }
             }
           }

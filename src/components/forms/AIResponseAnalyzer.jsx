@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Sparkles, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 
 export default function AIResponseAnalyzer({ submission, form, onUpdate }) {
   const [analyzing, setAnalyzing] = useState(false);
@@ -23,30 +24,18 @@ export default function AIResponseAnalyzer({ submission, form, onUpdate }) {
       }).join("\n\n");
 
       // Call LLM
-      const result = await base44.integrations.Core.InvokeLLM({
-        prompt: `Analyze this form submission and provide insights:
-
-Form: ${form.title}
-Type: ${form.form_type}
-
-Responses:
-${responsesText}
-
-Provide:
-1. Summary of responses
-2. Key insights or patterns
-3. Sentiment analysis (positive/neutral/negative)
-4. Recommendations or follow-up actions
-5. Overall quality score (1-10)`,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            summary: { type: "string" },
-            key_insights: { type: "array", items: { type: "string" } },
-            sentiment: { type: "string", enum: ["positive", "neutral", "negative"] },
-            recommendations: { type: "array", items: { type: "string" } },
-            quality_score: { type: "number" }
-          }
+      const result = await runAiTask('form_response_analysis', {
+        form_title: form.title,
+        form_type: form.form_type,
+        responses: responsesText,
+      }, {
+        type: "object",
+        properties: {
+          summary: { type: "string" },
+          key_insights: { type: "array", items: { type: "string" } },
+          sentiment: { type: "string", enum: ["positive", "neutral", "negative"] },
+          recommendations: { type: "array", items: { type: "string" } },
+          quality_score: { type: "number" }
         }
       });
 

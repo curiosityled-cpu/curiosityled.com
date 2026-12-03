@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Sparkles, Loader2, Check, X, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
+import { runAiTask } from '@/lib/aiTask';
 import { useAuth } from '@/components/useAuth';
 
 /**
@@ -55,35 +56,21 @@ export default function AtreusGoalRefiner({ title = '', description = '', dueDat
     setAccepted(false);
     setError(false);
 
-    const prompt = `You are a goal quality coach helping a ${appRole || 'professional'} sharpen their development goal.
-
-Current goal draft:
-- Title: "${title || '(none)'}"
-- Description: "${description || '(none)'}"
-${dueDate ? `- Due date: ${dueDate}` : ''}
-${competency ? `- Related competency: ${competency}` : ''}
-
-Analyze this goal and return a JSON object with:
-1. "vague_parts": array of short strings describing what is vague or weak (max 3)
-2. "improved_title": a tighter, more specific, measurable version of the title (1 sentence)
-3. "improved_description": a clearer, actionable description (2-3 sentences max)
-4. "milestones": array of 2-3 concrete milestone strings
-5. "success_measure": a single sentence describing how success will be measured
-
-Keep language direct and professional. Do not add unnecessary preamble.`;
-
     try {
-      const result = await base44.integrations.Core.InvokeLLM({
-        prompt,
-        response_json_schema: {
-          type: 'object',
-          properties: {
-            vague_parts: { type: 'array', items: { type: 'string' } },
-            improved_title: { type: 'string' },
-            improved_description: { type: 'string' },
-            milestones: { type: 'array', items: { type: 'string' } },
-            success_measure: { type: 'string' },
-          },
+      const result = await runAiTask('goal_refine', {
+        role: appRole || 'professional',
+        title: title || '(none)',
+        description: description || '(none)',
+        due_date: dueDate || null,
+        competency: competency || null,
+      }, {
+        type: 'object',
+        properties: {
+          vague_parts: { type: 'array', items: { type: 'string' } },
+          improved_title: { type: 'string' },
+          improved_description: { type: 'string' },
+          milestones: { type: 'array', items: { type: 'string' } },
+          success_measure: { type: 'string' },
         },
       });
       if (mountedRef.current) setSuggestion(result);

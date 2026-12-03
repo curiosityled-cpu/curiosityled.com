@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { useClient } from "@/components/contexts/ClientContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -360,16 +361,17 @@ function AIInsightsPanel({ checkIns, employeeName }) {
         accomplishments: c.accomplishments, blockers: c.help_needed,
         priority: c.next_priority, feedback: c.feedback_to_give,
       }));
-      const result = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are an executive coach analyzing weekly check-ins for ${employeeName || "a team member"}.\n\nCheck-in data (last ${summary.length} weeks):\n${JSON.stringify(summary, null, 2)}\n\nProvide:\n1. SUMMARY (2 sentences)\n2. FLAGS (bullet list of risks, repeated blockers, energy drops)\n3. OPPORTUNITIES (bullet list: strengths, growth areas)\n4. RECOMMENDATIONS (2-3 action items for the manager)\n\nBe specific and actionable.`,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            summary: { type: "string" },
-            flags: { type: "array", items: { type: "string" } },
-            opportunities: { type: "array", items: { type: "string" } },
-            recommendations: { type: "array", items: { type: "string" } },
-          },
+      const result = await runAiTask('checkin_insight_summary', {
+        employee: employeeName || "a team member",
+        weeks_covered: summary.length,
+        check_ins: summary,
+      }, {
+        type: "object",
+        properties: {
+          summary: { type: "string" },
+          flags: { type: "array", items: { type: "string" } },
+          opportunities: { type: "array", items: { type: "string" } },
+          recommendations: { type: "array", items: { type: "string" } },
         },
       });
       setInsights(result);

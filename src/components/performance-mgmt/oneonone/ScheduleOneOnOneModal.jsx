@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { useClient } from "@/components/contexts/ClientContext";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -62,8 +63,9 @@ function LogisticsPage({ form, setForm, users, onNext, onClose }) {
         checkIns.length > 0 ? `Recent priorities: ${checkIns.filter(c => c.next_priority).map(c => c.next_priority).join("; ")}` : "",
       ].filter(Boolean).join("\n");
 
-      const res = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are an executive coach. Generate a concise 1-on-1 meeting agenda for a manager meeting with ${participant?.full_name || form.participant_email}.\n\nContext:\n${context || "No context available."}\n\nGenerate 4-5 agenda items as a bullet list. Be specific and actionable. Keep it under 150 words.`,
+      const res = await runAiTask('one_on_one_agenda_coach', {
+        attendee: participant?.full_name || form.participant_email,
+        context: context || "No context available.",
       });
 
       setAiAgenda(res);

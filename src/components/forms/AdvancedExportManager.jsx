@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Download, FileText, Table2, Image as ImageIcon, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 
 export default function AdvancedExportManager({ form, submissions }) {
   const [exporting, setExporting] = useState(false);
@@ -44,28 +45,16 @@ export default function AdvancedExportManager({ form, submissions }) {
       };
 
       // Generate PDF using LLM to create formatted content
-      const pdfContent = await base44.integrations.Core.InvokeLLM({
-        prompt: `Generate a professional PDF report for this form submission data:
-
-Title: ${reportData.form_title}
-Total Submissions: ${reportData.total_submissions}
-Date: ${new Date().toLocaleDateString()}
-
-Create a well-formatted summary with:
-1. Executive summary
-2. Key statistics
-3. Submission details table
-4. Insights and trends
-
-Data: ${JSON.stringify(reportData)}
-
-Return HTML that can be converted to PDF.`,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            html_content: { type: "string" },
-            summary: { type: "string" }
-          }
+      const pdfContent = await runAiTask('form_export_report', {
+        form_title: reportData.form_title,
+        total_submissions: reportData.total_submissions,
+        report_date: new Date().toLocaleDateString(),
+        submissions: reportData.submissions,
+      }, {
+        type: "object",
+        properties: {
+          html_content: { type: "string" },
+          summary: { type: "string" }
         }
       });
 

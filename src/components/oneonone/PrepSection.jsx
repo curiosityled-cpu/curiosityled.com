@@ -8,6 +8,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import AttendeeSelector from "./AttendeeSelector";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 
 /**
  * PrepSection — standalone 1:1 preparation area.
@@ -45,21 +46,14 @@ export default function PrepSection({ record, directReports = [], rollupReports 
     setAiSuggestions(null);
     try {
       const openCommitments = (record?.commitments || []).filter(c => c.status === "open").map(c => c.action);
-      const prompt = `You are a leadership coach helping a manager prepare for a 1:1 meeting. Suggest 4-5 relevant agenda items.
-
-Meeting: ${record?.title || "1:1 Meeting"}
-With: ${record?.attendee_name || "Direct report"}
-Existing notes: ${record?.meeting_notes || "None yet"}
-Open commitments from last time: ${openCommitments.length ? openCommitments.join("; ") : "None"}
-
-Return practical, conversational agenda items that a manager would actually discuss — for example: "Review progress on [X]", "Check in on workload and energy", "Discuss upcoming priorities", "Get feedback on my communication style". Keep each item to one short sentence.`;
-
-      const res = await base44.integrations.Core.InvokeLLM({
-        prompt,
-        response_json_schema: {
-          type: "object",
-          properties: { items: { type: "array", items: { type: "string" } } },
-        },
+      const res = await runAiTask('one_on_one_agenda', {
+        meeting_title: record?.title || "1:1 Meeting",
+        attendee: record?.attendee_name || "Direct report",
+        existing_notes: record?.meeting_notes || "None yet",
+        open_commitments: openCommitments,
+      }, {
+        type: "object",
+        properties: { items: { type: "array", items: { type: "string" } } },
       });
       setAiSuggestions(res.items || []);
     } catch (e) {

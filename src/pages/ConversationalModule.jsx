@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Send, Brain, CheckCircle2, ArrowLeft, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { useAuth } from "@/components/useAuth";
 import { toast } from "sonner";
 import { Link, useLocation } from "react-router-dom";

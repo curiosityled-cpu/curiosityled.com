@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Mail, Edit, Save, RefreshCw, Eye, Loader2, Info, Code, FileText, Shield, Sparkles } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { withAuthProtection } from "@/components/hoc/withAuthProtection";
 import { toast } from "sonner";
 import PageHeader from "@/components/common/PageHeader";

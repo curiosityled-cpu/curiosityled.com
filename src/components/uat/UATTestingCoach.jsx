@@ -7,6 +7,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { toast } from "sonner";
 import { createPageUrl } from "@/utils";
 import CoachMessage from "@/components/ai/CoachMessage";
@@ -576,14 +577,9 @@ ${currentTestIndex + 1 < assignedTests.length
         return;
       }
 
-      const response = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are a helpful UAT testing assistant. The user is testing: ${currentTest.description || 'a feature'}.
-        
-User said: "${text}"
-
-Provide a brief, helpful response. If they seem confused, guide them through the testing steps. If they're reporting an issue, acknowledge it and ask if they want to mark it as Failed.
-
-Keep response under 100 words.`
+      const response = await runAiTask('uat_chat', {
+        test_being_run: currentTest.description || 'a feature',
+        tester_said: text,
       });
 
       const assistantMsg = { role: "assistant", content: response, timestamp: new Date().toISOString() };

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { Button } from "@/components/ui/button";
 import { Loader2, Sparkles, Lightbulb } from "lucide-react";
 import { toast } from "sonner";
@@ -26,34 +27,21 @@ export default function CycleAIAssist({ form, onApply }) {
         "360": "360° Review",
       }[form.review_type] || "Performance Review";
 
-      const res = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are an HR performance management expert. A user is creating a performance review cycle with these details:
-- Review Phase: ${phaseLabel}
-- Cycle Length: ${form.cycle_length || "annual"}
-- Period: ${periodDesc}
-- Skip-level review enabled: ${form.skip_level_review_enabled ? "Yes" : "No"}
-- Current name: "${form.name || "(none)"}"
-- Current description: "${form.description || "(none)"}"
-
-Generate helpful suggestions in JSON format:
-{
-  "suggested_name": "A clear, professional cycle name (e.g., 'Q4 2026 Manager Performance Review')",
-  "suggested_description": "A 1-2 sentence description of the cycle's focus and goals",
-  "focus_areas": ["3-4 key focus areas for this review cycle, e.g., 'Goal achievement', 'Leadership behaviors', 'Cross-functional collaboration']",
-  "timeline_tips": ["2-3 practical tips for managing the timeline effectively"],
-  "communication_tips": ["2-3 tips for communicating the cycle to participants"]
-}
-
-Keep suggestions concise, practical, and tailored to the review phase type.`,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            suggested_name: { type: "string" },
-            suggested_description: { type: "string" },
-            focus_areas: { type: "array", items: { type: "string" } },
-            timeline_tips: { type: "array", items: { type: "string" } },
-            communication_tips: { type: "array", items: { type: "string" } },
-          },
+      const res = await runAiTask('review_cycle_draft', {
+        review_phase: phaseLabel,
+        cycle_length: form.cycle_length || "annual",
+        period: periodDesc,
+        skip_level_review: form.skip_level_review_enabled ? "Yes" : "No",
+        current_name: form.name || "(none)",
+        current_description: form.description || "(none)",
+      }, {
+        type: "object",
+        properties: {
+          suggested_name: { type: "string" },
+          suggested_description: { type: "string" },
+          focus_areas: { type: "array", items: { type: "string" } },
+          timeline_tips: { type: "array", items: { type: "string" } },
+          communication_tips: { type: "array", items: { type: "string" } },
         },
       });
 
