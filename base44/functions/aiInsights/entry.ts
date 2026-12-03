@@ -11,7 +11,22 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
 const TURN_SCHEMA_INSIGHTS = {
   type: 'object',
-  properties: { insights: { type: 'array', items: { type: 'object' } } },
+  properties: {
+    insights: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          title: { type: 'string' },
+          description: { type: 'string' },
+          priority: { type: 'string' },
+          action: { type: 'string' },
+          actionable: { type: 'boolean' },
+        },
+        required: ['title', 'description', 'priority'],
+      },
+    },
+  },
   required: ['insights'],
 };
 
