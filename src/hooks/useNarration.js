@@ -99,18 +99,33 @@ export default function useNarration() {
   useEffect(
     () => () => {
       tokenRef.current += 1;
-      if (audioRef.current) audioRef.current.pause();
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.removeAttribute("src");
+        audioRef.current.load();
+      }
       if (deviceSupported) window.speechSynthesis.cancel();
     },
     [deviceSupported]
   );
 
+  /**
+   * Silence the line that is playing, completely.
+   *
+   * One audio element is reused for the whole session and its source is
+   * released on stop, so a line that was still buffering when the visitor moved
+   * on can never start sounding after the next one has begun.
+   */
   const stop = useCallback(() => {
     tokenRef.current += 1;
-    if (audioRef.current) {
-      audioRef.current.onended = null;
-      audioRef.current.pause();
-      audioRef.current = null;
+    const audio = audioRef.current;
+    if (audio) {
+      audio.onplay = null;
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
     }
     if (deviceSupported) window.speechSynthesis.cancel();
     setSpeaking(false);
@@ -133,15 +148,24 @@ export default function useNarration() {
   );
 
   const play = useCallback((url, token) => {
-    const audio = new Audio(url);
-    audioRef.current = audio;
-    audio.onplay = () => setSpeaking(true);
+    if (!audioRef.current) audioRef.current = new Audio();
+    const audio = audioRef.current;
+    // A line that arrives after the visitor has moved on is dropped, never
+    // played over the current one.
+    audio.onplay = () => {
+      if (token !== tokenRef.current) {
+        audio.pause();
+        return;
+      }
+      setSpeaking(true);
+    };
     audio.onended = () => {
       if (token === tokenRef.current) setSpeaking(false);
     };
     audio.onerror = () => {
       if (token === tokenRef.current) setSpeaking(false);
     };
+    audio.src = url;
     audio.play().catch(() => {
       if (token === tokenRef.current) setSpeaking(false);
     });
