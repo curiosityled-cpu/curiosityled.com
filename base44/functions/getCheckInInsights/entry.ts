@@ -30,7 +30,7 @@ import {
   getEnabledMeasureKeys,
   customQuestionsEnabled,
 } from "../../shared/checkInPresets.ts";
-import { createReportingTree, rosterAsTreeUsers } from "../../shared/checkInScope.ts";
+import { createReportingTree, rosterAsTreeUsers, normalizeEmail } from "../../shared/checkInScope.ts";
 import { resolveDateRange, recordInRange } from "../../shared/checkInRange.ts";
 import {
   loadTaxonomy,
@@ -111,7 +111,17 @@ export default async function(req: Request): Promise<Response> {
     const enabledMeasureKeys = getEnabledMeasureKeys(checkInConfig);
     const includeCustomQuestions = customQuestionsEnabled(checkInConfig);
 
-    const allUsers = await svc.entities.User.list(null, 2000).catch(() => []);
+    // Security: the reporting tree is built with the service role, so it must stay
+    // inside the caller's resolved organisation — a manager_email pointing at
+    // another tenant would otherwise pull that tenant's check-ins into this
+    // response. With no resolved organisation, only the caller's own record is used.
+    const isPlatformCaller = tenant.is_platform === true;
+    const rawUsers: any = await svc.entities.User.list(null, 2000).catch(() => []);
+    const allUsers = (Array.isArray(rawUsers) ? rawUsers : rawUsers?.items || []).filter((u: any) => {
+      if (isPlatformCaller) return true;
+      if (!clientId) return normalizeEmail(u.email) === normalizeEmail(userEmail);
+      return (u.client_id ?? u?.data?.client_id ?? null) === clientId;
+    });
 
     // Frontline Staff never sign in: they live on the tenant's ICRoster, and the
     // manager recorded there is what places their check-ins in that manager's

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.7.1';
+import { resolveActiveClient } from '../../shared/tenantContext.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -44,8 +45,17 @@ Deno.serve(async (req) => {
         startDate.setDate(now.getDate() - 30);
     }
 
-    // Fetch all users to identify direct reports
-    const allUsers = await base44.asServiceRole.entities.User.list();
+    // Security: the tenant is resolved on the server. The service-role user list
+    // must stay inside it, so a cross-tenant manager_email edge cannot reach
+    // another organisation's people — and cannot feed the benchmark below.
+    const tenant = await resolveActiveClient(base44, user);
+    const clientId = tenant.client_id || '';
+
+    // Fetch users in the caller's organisation to identify direct reports
+    const rawUsers = await base44.asServiceRole.entities.User.list();
+    const allUsers = clientId
+      ? rawUsers.filter(u => (u.client_id ?? u?.data?.client_id ?? null) === clientId)
+      : rawUsers.filter(u => u.email === user.email);
     
     // Find direct reports (users where manager_email equals current user's email)
     const directReports = allUsers.filter(u => u.manager_email === user.email);
@@ -414,8 +424,14 @@ Deno.serve(async (req) => {
       return b.risk_score - a.risk_score;
     });
 
-    // Calculate benchmark comparison with other User Level 2 managers
-    const allManagers = allUsers.filter(u => u.app_role === 'User Level 2' && u.email !== user.email);
+    // Calculate benchmark comparison with other User Level 2 managers in the
+    // caller's own organisation only: other tenants' team scores are not ours
+    // to aggregate or expose.
+    const allManagers = allUsers.filter(u =>
+      u.app_role === 'User Level 2' &&
+      u.email !== user.email &&
+      (u.client_id ?? u?.data?.client_id ?? null) === clientId
+    );
     let benchmarkComparison = null;
 
     if (allManagers.length > 0) {
