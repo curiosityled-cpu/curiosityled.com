@@ -37,7 +37,7 @@ const HELP = [
   },
   {
     icon: Building2,
-    who: "BPO organizations",
+    who: "Organizations",
     lines: [
       "Enterprise-wide leadership intelligence",
       "Performance management and succession support",
