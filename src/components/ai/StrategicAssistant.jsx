@@ -42,7 +42,7 @@ export default function StrategicAssistant({ riskData, onClose, onMinimize, user
   const loadStrategicAnalysis = async () => {
     setLoading(true);
     try {
-      const response = await base44.integrations.Core.InvokeLLM({
+      const response = await runAiTask({
         prompt: `You are a strategic AI assistant analyzing organizational risk.
 
 Risk Title: ${riskData.title}

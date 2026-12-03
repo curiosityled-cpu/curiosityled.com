@@ -132,7 +132,7 @@ Return ONLY a JSON object:
 - recommended_competency_ids: array of competency IDs from the catalog
 - reasoning: a concise 3-4 sentence explanation of why this mix fits`;
 
-      const res = await base44.integrations.Core.InvokeLLM({
+      const res = await runAiTask({
         prompt,
         response_json_schema: {
           type: "object",

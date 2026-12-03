@@ -158,7 +158,7 @@ export default function JourneyEditor({ open, onClose, onSaved, journey, user, u
     setAiLoading(true);
     try {
       const competencyNames = (await base44.entities.Competency.list("name")).map((c) => c.name);
-      const res = await base44.integrations.Core.InvokeLLM({
+      const res = await runAiTask({
         prompt: `You are a leadership development designer. Draft a complete development journey titled "${form.title}".
 ${form.description ? `Existing description: ${form.description}` : ""}
 ${form.target_competencies?.length ? `Already-selected competencies: ${form.target_competencies.join(", ")}` : ""}

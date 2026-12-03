@@ -1,4 +1,4 @@
-import { base44 } from "@/api/base44Client";
+import { getFileUrl } from "@/lib/fileUrl";
 
 export const VIDEO_ACCEPT = "video/mp4,video/webm,video/quicktime,video/x-m4v,video/ogg,video/*";
 export const DOCUMENT_ACCEPT = ".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.md,.rtf,.odt,.ods,.odp";
@@ -60,10 +60,7 @@ export async function resolveFileUri(uri) {
   if (/^https?:\/\//i.test(uri)) return uri;
 
   try {
-    const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({
-      file_uri: uri,
-      expires_in: 3600,
-    });
+    const signed_url = await getFileUrl(uri, 3600);
     return signed_url || null;
   } catch (error) {
     console.error("Failed to create signed URL:", error);

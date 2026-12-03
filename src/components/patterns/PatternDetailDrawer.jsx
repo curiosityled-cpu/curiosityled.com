@@ -18,6 +18,7 @@ import {
   ArrowRight, Check, X, Sparkles, FileText
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { useAuth } from "@/lib/AuthContext";
 import { toast } from "sonner";
 import DecisionPreMortemPanel from "@/components/intelligence/DecisionPreMortemPanel";
@@ -137,7 +138,7 @@ export default function PatternDetailDrawer({ pattern, open, onClose, onOpenAtre
     if (aiDecision) return;
     setLoadingAi(true);
     try {
-      const result = await base44.integrations.Core.InvokeLLM({
+      const result = await runAiTask({
         prompt: `You are a BPO leadership coach. A manager has the following leadership pattern showing up in their data:
 
 Pattern: ${pattern.name} (${pattern.bucket})
@@ -181,7 +182,7 @@ Return JSON:
     // Auto-populate remaining fields using AI
     setLoadingAiAssist(true);
     try {
-      const result = await base44.integrations.Core.InvokeLLM({
+      const result = await runAiTask({
         prompt: `You are a BPO leadership coach. A manager has selected this decision to commit to this week:
 
 Decision: "${d.decision}"
@@ -230,7 +231,7 @@ Fill in the remaining fields for their decision journal entry. Return JSON:
     if (loadingAiAssist) return;
     setLoadingAiAssist(true);
     try {
-      const result = await base44.integrations.Core.InvokeLLM({
+      const result = await runAiTask({
         prompt: `You are a BPO leadership coach. A manager is working on addressing this pattern:
 
 Pattern: ${pattern.name} (${pattern.bucket})

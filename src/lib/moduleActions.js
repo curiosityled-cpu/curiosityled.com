@@ -67,7 +67,7 @@ export async function requestModuleTurn({ moduleData, stepIndex, messages, actio
   const today = new Date();
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
 
-  const result = await base44.integrations.Core.InvokeLLM({
+  const result = await runAiTask({
     prompt: `You are Atreus, coaching one learner through the module "${moduleData.title}".
 ${moduleData.description ? `Module goals: ${moduleData.description}\n` : ""}
 Today is ${today.toDateString()} (${today.toISOString()}), in the learner's timezone ${timeZone}.
@@ -176,7 +176,7 @@ async function addToCalendar(action, user) {
 }
 
 async function writeDraft(action, user) {
-  const draft = await base44.integrations.Core.InvokeLLM({
+  const draft = await runAiTask({
     prompt: `Write the communication the learner asked for while working through a leadership module.
 What is needed: ${action.summary}
 ${action.details ? `Details to cover: ${action.details}\n` : ""}Writer: ${user?.full_name || "the learner"}

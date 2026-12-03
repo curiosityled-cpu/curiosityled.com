@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { toast } from "sonner";
 
 /**
@@ -25,7 +26,7 @@ export default function AIAssistButton({ label = "AI Assist", prompt, onApply, c
   const generate = async () => {
     setLoading(true);
     try {
-      const res = await base44.integrations.Core.InvokeLLM({
+      const res = await runAiTask({
         prompt,
         response_json_schema: {
           type: "object",

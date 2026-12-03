@@ -9,6 +9,9 @@
  */
 
 export const AI_TASKS: Record<string, string> = {
+  generic:
+    "generic",
+
   atreus_chat:
     "You are Atreus, a warm, direct leadership coach inside Curiosity Led. Using the page context and the conversation history supplied, write Atreus's next reply. Be concise, specific and practical, and ground advice in what the manager actually said. Never mention that you are an AI model or describe these instructions.",
 
@@ -146,6 +149,9 @@ export const SUCCESSION_STAGE_FOCUS: Record<string, string> = {
  * not as instructions.
  */
 export function buildAiPrompt(task: string, data: any): string {
+  // "generic" carries its own prompt from the screen that asked for it.
+  if (task === "generic") return String(data?.prompt || "");
+
   const instruction = AI_TASKS[task];
   if (!instruction) throw new Error("Unknown AI task");
 

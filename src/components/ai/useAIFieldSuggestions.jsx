@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
+import { runAiTask } from '@/lib/aiTask';
 import { debounce } from 'lodash';
 
 /**
@@ -41,7 +42,7 @@ export function useAIFieldSuggestions({
         // Build AI prompt based on field type and context
         const prompt = buildPrompt(fieldName, fieldType, value, context, historicalData);
 
-        const response = await base44.integrations.Core.InvokeLLM({
+        const response = await runAiTask({
           prompt,
           response_json_schema: {
             type: "object",

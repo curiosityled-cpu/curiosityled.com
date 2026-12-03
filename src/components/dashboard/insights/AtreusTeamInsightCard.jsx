@@ -5,6 +5,7 @@ import { Sparkles, ChevronRight, AlertCircle, TrendingDown, Zap } from 'lucide-r
 import { motion } from "framer-motion";
 import { useAtreusChat } from '@/components/ai/AtreusContext';
 import { base44 } from '@/api/base44Client';
+import { runAiTask } from '@/lib/aiTask';
 
 /**
  * AtreusTeamInsightCard — Team/organizational intelligence for team leaders, analysts, and HR admins.
@@ -20,7 +21,7 @@ export default function AtreusTeamInsightCard({ user, appRole, teamData = {} }) 
     setGenerating(true);
     try {
       const prompt = buildTeamAnalysisPrompt(appRole, teamData, user);
-      const result = await base44.integrations.Core.InvokeLLM({
+      const result = await runAiTask({
         prompt,
         response_json_schema: {
           type: 'object',

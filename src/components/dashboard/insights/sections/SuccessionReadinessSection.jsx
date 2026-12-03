@@ -95,7 +95,7 @@ export default function SuccessionReadinessSection({ user, assessment }) {
       } else {
         // Fallback: generate via AI on the fly
         setAiGenerated(true);
-        const result = await base44.integrations.Core.InvokeLLM({
+        const result = await runAiTask({
           prompt: `Given a leader with these assessment scores: Overall=${assessment?.overall_pct}%, SI=${assessment?.si_pct}%, DM=${assessment?.dm_pct}%, Comm=${assessment?.comm_pct}%, RM=${assessment?.rm_pct}%, SM=${assessment?.sm_pct}%, PM=${assessment?.pm_pct}%. Archetype: ${assessment?.archetype_label}. Suggest a realistic next leadership role title, an overall readiness score (0-100), and 4 concrete steps to get there.`,
           response_json_schema: {
             type: "object",

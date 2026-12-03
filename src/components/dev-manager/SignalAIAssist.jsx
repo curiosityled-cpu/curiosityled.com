@@ -116,7 +116,7 @@ Guidelines:
 
 Return ONLY valid JSON matching the schema.`;
 
-      const res = await base44.integrations.Core.InvokeLLM({
+      const res = await runAiTask({
         prompt,
         response_json_schema: RESPONSE_SCHEMA,
       });

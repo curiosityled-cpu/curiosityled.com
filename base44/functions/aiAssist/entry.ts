@@ -40,8 +40,17 @@ export default async function(req: Request): Promise<Response> {
       );
     }
 
+    // A "generic" task carries its own prompt; any extra options travel with it.
+    const options = task === 'generic'
+      ? {
+          ...(data?.add_context_from_internet ? { add_context_from_internet: true } : {}),
+          ...(data?.file_urls ? { file_urls: data.file_urls } : {}),
+        }
+      : {};
+
     const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt: buildAiPrompt(task, data),
+      ...options,
       ...(schema ? { response_json_schema: schema } : {}),
     });
 

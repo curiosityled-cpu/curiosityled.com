@@ -139,7 +139,7 @@ function LearningAnalyticsDashboard() {
         
         Provide insights as a JSON array with: title, description, priority (High Risk, Strategic Priority, Positive Impact, or Opportunity), action (suggested action label)`;
       
-      const result = await base44.integrations.Core.InvokeLLM({
+      const result = await runAiTask({
         prompt,
         response_json_schema: {
           type: "object",

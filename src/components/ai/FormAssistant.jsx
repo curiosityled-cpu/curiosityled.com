@@ -42,7 +42,7 @@ Generate a JSON object that fills in the form fields based on the user's descrip
 
 IMPORTANT: Return ONLY valid JSON that matches the schema. No markdown, no explanations.`;
 
-      const response = await base44.integrations.Core.InvokeLLM({
+      const response = await runAiTask({
         prompt: prompt,
         response_json_schema: formSchema
       });

@@ -5,6 +5,7 @@ import { Sparkles, ChevronRight, Loader2 } from 'lucide-react';
 import { motion } from "framer-motion";
 import { useAtreusChat } from '@/components/ai/AtreusContext';
 import { base44 } from '@/api/base44Client';
+import { runAiTask } from '@/lib/aiTask';
 import JourneyDraftConfirmModal from '@/components/ai/JourneyDraftConfirmModal';
 import { toast } from 'sonner';
 
@@ -115,7 +116,7 @@ Return a JSON object with this exact structure:
 
 Include 2-3 experiences. Only reference resources from the library list provided (use exact titles). Return only the JSON object.`;
 
-            const result = await base44.integrations.Core.InvokeLLM({
+            const result = await runAiTask({
                 prompt,
                 response_json_schema: {
                     type: 'object',

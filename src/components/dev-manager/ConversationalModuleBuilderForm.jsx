@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { MessageSquare, Plus, Save, Trash2, Play, GripVertical, Sparkles, Loader2 } from "lucide-react";
 import ThumbnailPicker from "@/components/dev-manager/ThumbnailPicker";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -121,7 +122,7 @@ const ConversationalModuleBuilderForm = forwardRef(function ConversationalModule
     }
     setGeneratingFlow(true);
     try {
-      const res = await base44.integrations.Core.InvokeLLM({
+      const res = await runAiTask({
         prompt: `Design a conversational learning flow for a module titled "${module.title}". ${module.description ? `Description: ${module.description}.` : ""} Competencies: ${(module.competencies || []).join(", ") || "general leadership"}. Leadership level: ${module.leadership_level || "mid-level manager"}. Create 4-6 conversation steps. Each step should have: step_type (one of: intro, question, scenario, reflection, knowledge_check, summary), content (the AI coach's message), learning_objective, and coaching_notes. Return as JSON.`,
         response_json_schema: {
           type: "object",

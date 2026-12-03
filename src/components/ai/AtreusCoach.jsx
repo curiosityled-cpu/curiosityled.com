@@ -833,7 +833,7 @@ export default function AtreusCoach({
           .join('\n');
 
         response = await handleApiCall(() =>
-          base44.integrations.Core.InvokeLLM({
+          runAiTask({
             prompt: `${systemPrompt}\n\nConversation History:\n${conversationHistory}\n\nProvide a helpful response.`,
             add_context_from_internet: false
           }),

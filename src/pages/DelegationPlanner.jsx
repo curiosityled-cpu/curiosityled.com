@@ -72,7 +72,7 @@ Return:
 3. success_criteria: 2-3 clear, measurable bullet points defining what "done" looks like.
 4. check_in_suggestion: A suggested check-in timeframe (e.g. "1 week" or "3 days").`;
 
-      const res = await base44.integrations.Core.InvokeLLM({
+      const res = await runAiTask({
         prompt,
         response_json_schema: {
           type: "object",

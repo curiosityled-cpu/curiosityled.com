@@ -165,7 +165,7 @@ ${userInput}
 
 Respond as Atreus, providing guidance and determining if this step is complete.`;
 
-      const response = await base44.integrations.Core.InvokeLLM({
+      const response = await runAiTask({
         prompt: systemPrompt,
       });
 

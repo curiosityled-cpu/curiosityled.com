@@ -13,6 +13,14 @@ import { base44 } from "@/api/base44Client";
  * @param {object} schema optional JSON schema for the response
  */
 export async function runAiTask(task, data = {}, schema = null) {
+  // A screen may hand over the whole request object instead of (task, data, schema).
+  if (task && typeof task === 'object') {
+    const { prompt, response_json_schema, ...rest } = task;
+    data = { prompt, ...rest };
+    schema = response_json_schema ?? null;
+    task = 'generic';
+  }
+
   const response = await base44.functions.invoke('aiAssist', { task, data, schema });
   const body = response?.data;
   if (body?.error) throw new Error(body.error);

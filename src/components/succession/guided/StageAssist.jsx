@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { Sparkles, Loader2, X, Check, Lightbulb } from "lucide-react";
 import { ASSIST_CONFIG, ASSIST_SCHEMA } from "./stageConfig";
 
@@ -25,7 +26,7 @@ export default function StageAssist({ stageKey, context }) {
     setLoading(true);
     setError(null);
     try {
-      const res = await base44.integrations.Core.InvokeLLM({
+      const res = await runAiTask({
         prompt: config.prompt(context || {}),
         response_json_schema: ASSIST_SCHEMA,
       });

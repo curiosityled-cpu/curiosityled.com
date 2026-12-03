@@ -61,7 +61,7 @@ function NewDecisionForm({ onSave, onCancel, userEmail }) {
 
     setIsGenerating(true);
     try {
-      const result = await base44.integrations.Core.InvokeLLM({
+      const result = await runAiTask({
         prompt: `A manager is documenting a strategic decision. Based on their summary, help them think through the decision by generating thoughtful responses for each field.
 
 Manager's Decision Summary: "${aiSummary}"

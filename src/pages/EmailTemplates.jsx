@@ -143,7 +143,7 @@ function EmailTemplates() {
 
     setAiGenerating(true);
     try {
-      const { data } = await base44.integrations.Core.InvokeLLM({
+      const { data } = await runAiTask({
         prompt: `Generate an email template with the following requirements:
 ${aiPrompt}
 
