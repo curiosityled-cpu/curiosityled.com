@@ -37,7 +37,7 @@ export default function DemoBar({
               onClick={() => onJump?.(act.startIndex)}
               title={act.fullTitle}
               className={cn(
-                "max-w-[7rem] truncate rounded-full px-2 py-0.5 text-[9.5px] font-semibold transition-colors",
+                "max-w-[9rem] truncate rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors",
                 i === currentAct
                   ? "bg-[#6f6fff] text-white"
                   : i < currentAct

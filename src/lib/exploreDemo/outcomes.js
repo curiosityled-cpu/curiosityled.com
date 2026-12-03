@@ -14,39 +14,7 @@
  *   flag       an inline honesty marker: { level: "pilot" | "not_built", text }
  */
 
-/* ── Act 1 · Why Curiosity Led ────────────────────────────────────────────── */
-
-const introWhat = {
-  screen: "intro",
-  variant: "what",
-  beat: "Why",
-  feature: "Curiosity Led",
-  narration:
-    "Curiosity Led is where great managers are grown, in the flow of work: the check-in before a shift, the one-to-one that has to happen anyway, the review, the next module. One thread of evidence, from a new hire's first week to the board pack.",
-  action: { id: "intro-who", label: "Who it is for" },
-};
-
-const introWho = {
-  screen: "intro",
-  variant: "who",
-  beat: "Who",
-  feature: "Curiosity Led",
-  narration:
-    "Every app user here is a manager, from a team lead with eight reports to the HR director. The frontline is different on purpose: they are not app users. They get one message and a private link, and nothing else.",
-  action: { id: "intro-helps", label: "How it helps" },
-};
-
-const introHelps = {
-  screen: "intro",
-  variant: "helps",
-  beat: "How",
-  feature: "Curiosity Led",
-  narration:
-    "For managers: a forty-second check-in, a brief that is already written, and practice before the hard conversation. For HR: leadership health by stage, aggregated. For a BPO: a floor of a hundred and eighty people, visible without anyone installing anything.",
-  action: { id: "intro-start", label: "Start the walkthrough" },
-};
-
-/* ── Act 2 · Onboarding ───────────────────────────────────────────────────── */
+/* ── Act 1 · Onboarding ───────────────────────────────────────────────────── */
 
 const firstWelcome = {
   screen: "teams",
@@ -111,7 +79,7 @@ const shiftIcForm = {
   beat: "Act",
   feature: "Frontline check-in",
   narration:
-    "The link opens a private page. Two questions come from his title — loads completed, safety followed — and two are written for the shift. No login, no app to install.",
+    "The link opens a private page. No login, no app to install — five taps and it is done.",
   action: { id: "ic-submit", label: "Submit check-in" },
 };
 
@@ -130,7 +98,7 @@ const shiftUserForm = {
   beat: "Perform",
   feature: "Check-ins",
   narration:
-    "Dana, the site manager, gets her own check-in inside Curiosity Led: the five leadership measures, never the floor's KPIs.",
+    "Dana does the same check-in from inside Curiosity Led, where the shift and the week are already on her screen.",
   action: { id: "submit-checkin", label: "Complete check-in" },
 };
 
@@ -140,7 +108,7 @@ const shiftUserDone = {
   beat: "Perform",
   feature: "Check-ins",
   narration:
-    "Different questions for different roles, one record. Nobody reconciles anything at 06:00.",
+    "One from a link, one from the app, and both sit in the same place. Nobody reconciles anything at 06:00.",
   action: { id: "see-perform", label: "See it in Perform" },
 };
 
@@ -248,25 +216,12 @@ const execSend = {
 
 export const OUTCOMES = [
   {
-    id: "intro",
-    shortTitle: "Why Curiosity Led",
-    title: "Why Curiosity Led",
-    persona: "For managers, HR and BPO operations",
-    blurb:
-      "What it is, who it is for, and the one idea underneath it: great managers are grown in the flow of work, not in a classroom.",
-    tracks: {
-      moments: [introWhat, introWho, introHelps],
-    },
-  },
-  {
     id: "first-week",
     shortTitle: "Useful in week one",
     title: "Make a new hire useful in week one",
     persona: "Learning lead · 40 starters a year",
     blurb:
       "A journey instead of a folder of links: five modules in order, one thing to do today, practice before the real conversation.",
-    transition:
-      "That is the case in one page. Here it is happening to one person: a new hire's first week, from the first Teams message to a record her manager can read without asking.",
     tracks: {
       moments: [
         firstWelcome,
@@ -300,7 +255,7 @@ export const OUTCOMES = [
     blurb:
       "The same check-in reaches the floor by Teams link and reaches the manager inside the app — then both land in one record.",
     transition:
-      "The last act followed a new hire into the product. Most of the workforce never opens it: they answer in Teams, or from a link on a phone. This act is that person.",
+      "Act one followed a new hire into the product. Most of the workforce never opens it: they answer in Teams, or from a link on a phone. Act two is that person.",
     tracks: {
       moments: [
         shiftTeamsMobile,
@@ -319,7 +274,7 @@ export const OUTCOMES = [
     blurb:
       "One person's load climbs for four days. You see it while there is still time to change the week.",
     transition:
-      "A check-in is only worth the answer if somebody acts on it. This act is the manager who sees it land, and has to do something with it before the week runs out.",
+      "A check-in is only worth the answer if somebody acts on it. Act three is the manager who sees it land, and has to do something with it before the week runs out.",
     tracks: {
       moments: [earlySignal, earlyBrief, earlyReview, earlyTeams, earlyRecognition],
     },
@@ -332,7 +287,7 @@ export const OUTCOMES = [
     blurb:
       "Aggregate leadership health, a board pack that arrives on time, and not one individual answer exposed along the way.",
     transition:
-      "Every one of those moments leaves a trace. This last act steps back to the person who owns all of it — and who has to answer for it on Monday.",
+      "Every one of those moments leaves a trace. Act four steps back to the person who owns all of it — and who has to answer for it on Monday.",
     tracks: {
       moments: [execHub, execReport, execSend],
     },
