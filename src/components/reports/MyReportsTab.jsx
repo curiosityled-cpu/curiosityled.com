@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
+import { getFileUrl } from "@/lib/fileUrl";
 import { useClient } from "@/components/contexts/ClientContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -117,7 +118,7 @@ export default function MyReportsTab({ user, onUseTemplate }) {
         created_by_email: report.created_by_email
       });
       if (result.data.success) {
-        const signedUrlResult = await base44.integrations.Core.CreateFileSignedUrl({ file_uri: result.data.file_uri, expires_in: 3600 });
+        const signedUrl = await getFileUrl(result.data.file_uri, 3600);
         await base44.entities.ScheduledReport.update(report.id, {
           last_generated_date: new Date().toISOString(),
           last_file_uri: result.data.file_uri,
@@ -127,7 +128,7 @@ export default function MyReportsTab({ user, onUseTemplate }) {
             recipients_count: report.recipients?.length || 0, triggered_by: user.email
           }]
         });
-        window.open(signedUrlResult.signed_url, '_blank');
+        window.open(signedUrl, '_blank');
         toast.success('Report generated successfully');
         loadReports();
       } else {
@@ -153,8 +154,8 @@ export default function MyReportsTab({ user, onUseTemplate }) {
   const handleDownloadLast = async (report) => {
     if (!report.last_file_uri) { toast.error('No previous report available'); return; }
     try {
-      const signedUrlResult = await base44.integrations.Core.CreateFileSignedUrl({ file_uri: report.last_file_uri, expires_in: 3600 });
-      window.open(signedUrlResult.signed_url, '_blank');
+      const signedUrl = await getFileUrl(report.last_file_uri, 3600);
+      window.open(signedUrl, '_blank');
     } catch (e) { toast.error('Failed to download report'); }
   };
 
@@ -444,8 +445,8 @@ function HistoryDialog({ report, onClose }) {
                   {entry.status === 'success' && entry.file_uri && (
                     <Button size="sm" variant="outline" onClick={async () => {
                       try {
-                        const signed = await base44.integrations.Core.CreateFileSignedUrl({ file_uri: entry.file_uri, expires_in: 3600 });
-                        window.open(signed.signed_url, '_blank');
+                        const signedUrl = await getFileUrl(entry.file_uri, 3600);
+                        window.open(signedUrl, '_blank');
                       } catch { toast.error('Failed to download'); }
                     }}><Download className="w-3 h-3 mr-1" />Download</Button>
                   )}

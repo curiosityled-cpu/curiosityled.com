@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
 import { resolveActiveClient } from '../../shared/tenantContext.ts';
+import { getTenantScope } from '../../shared/orgScope.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -132,7 +133,10 @@ Deno.serve(async (req) => {
     // Team data (only for managers)
     let teamData = null;
     if (user.app_role === 'User Level 2' && allUsers.length > 0) {
-      const directReports = allUsers.filter(u => u.manager_email === user.email);
+      // Security: keep the reporting walk inside the caller's own tenant, so a
+      // cross-tenant manager_email edge cannot surface another organisation's people.
+      const { users: tenantUsers } = await getTenantScope(base44, user, allUsers);
+      const directReports = tenantUsers.filter(u => u.manager_email === user.email);
       
       if (directReports.length > 0) {
         const reportEmails = directReports.map(r => r.email);

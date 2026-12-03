@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
+import { getTenantScope } from '../../shared/orgScope.ts';
 
 /**
  * Returns the manager's "Needs Attention" action center: alerts for overdue goals,
@@ -17,11 +18,18 @@ export default async function(req: Request): Promise<Response> {
 
     // Reporting lines are derived server-side from the manager relationship. The
     // profile's own subordinate_emails is self-editable, so it is never trusted to
-    // decide whose private check-ins and trends this caller may read.
-    const [directReports, managedICs] = await Promise.all([
-      base44.asServiceRole.entities.User.filter({ manager_email: managerEmail }).catch(() => []),
-      base44.asServiceRole.entities.ICRoster.filter({ manager_email: managerEmail }).catch(() => []),
-    ]);
+    // decide whose private check-ins and trends this caller may read. Both the
+    // reporting edge and the IC roster are resolved inside the caller's own
+    // tenant, so a cross-tenant manager_email edge cannot surface another
+    // organisation's people.
+    const { clientId: callerClientId, isPlatform, users: tenantUsers } = await getTenantScope(base44, user);
+    const rawICs = await base44.asServiceRole.entities.ICRoster
+      .filter({ manager_email: managerEmail })
+      .catch(() => []);
+    const directReports = tenantUsers.filter((u: any) => String(u.manager_email || '').toLowerCase().trim() === managerEmail);
+    const managedICs = (Array.isArray(rawICs) ? rawICs : rawICs?.items || []).filter(
+      (row: any) => isPlatform || (row.client_id ?? null) === callerClientId
+    );
     const subordinateEmails: string[] = Array.from(
       new Set(
         [...directReports, ...managedICs]

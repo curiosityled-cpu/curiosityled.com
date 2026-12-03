@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
+import { getTenantScope } from '../../shared/orgScope.ts';
 
 /**
  * Recursively fetches all subordinates for a manager up to 10 levels deep
@@ -36,10 +37,14 @@ Deno.serve(async (req) => {
     // User Level 2 is restricted to their own hierarchy above. Analysts and all
     // tenant-scoped admins (Admin Level 1/2, Super Administrator, Partner BA)
     // may only query managers within their own tenant. Platform Admin is exempt.
+    // The target-manager check and the reporting walk both run against the
+    // caller's own tenant, so a cross-tenant manager_email edge cannot pull
+    // another organisation's people into this hierarchy.
+    const { users: tenantUsers } = await getTenantScope(base44, currentUser);
+
     if (currentUser.app_role !== 'Platform Admin' && currentUser.app_role !== 'User Level 2') {
-      const allUsers = await base44.asServiceRole.entities.User.list();
-      const managerUser = allUsers.find(u => u.email === manager_email);
-      if (!managerUser || managerUser.client_id !== currentUser.client_id) {
+      const managerUser = tenantUsers.find(u => u.email === manager_email);
+      if (!managerUser) {
         return Response.json({ error: 'Manager not in your organization' }, { status: 403 });
       }
     }
@@ -50,9 +55,8 @@ Deno.serve(async (req) => {
         return [];
       }
 
-      // Get direct reports
-      const allUsers = await base44.asServiceRole.entities.User.list();
-      const directReports = allUsers.filter(u => u.manager_email === managerEmail);
+      // Get direct reports — from the tenant-scoped pool only
+      const directReports = tenantUsers.filter(u => u.manager_email === managerEmail);
 
       if (directReports.length === 0) {
         return [];

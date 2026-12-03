@@ -48,6 +48,23 @@ function suppliedKey(req: Request): string {
   return auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : '';
 }
 
+/**
+ * Constant-time string comparison. A plain `===`/`includes` leaks how much of
+ * the secret matched through response timing, which lets a remote caller recover
+ * the shared publishing key one character at a time.
+ */
+function timingSafeEqual(a: string, b: string): boolean {
+  const encoder = new TextEncoder();
+  const left = encoder.encode(String(a ?? ''));
+  const right = encoder.encode(String(b ?? ''));
+  if (left.length !== right.length) return false;
+  let diff = 0;
+  for (let i = 0; i < left.length; i += 1) {
+    diff |= left[i] ^ right[i];
+  }
+  return diff === 0;
+}
+
 async function uniqueSlug(base44: any, base: string, ignoreId?: string): Promise<string> {
   let candidate = base || `article-${Date.now().toString(36)}`;
   for (let i = 2; i < 40; i += 1) {
@@ -81,7 +98,8 @@ export default async function (req: Request): Promise<Response> {
     // ── Who is filing this article ──────────────────────────────────────────
     const accepted = [process.env.BLOG_PUBLISH_KEY, process.env.INTERNAL_FUNCTION_SECRET]
       .filter(Boolean);
-    let authorized = accepted.length > 0 && accepted.includes(suppliedKey(req));
+    const supplied = suppliedKey(req);
+    let authorized = accepted.length > 0 && accepted.some((secret) => timingSafeEqual(secret, supplied));
 
     if (!authorized) {
       const user = await base44.auth.me().catch(() => null);

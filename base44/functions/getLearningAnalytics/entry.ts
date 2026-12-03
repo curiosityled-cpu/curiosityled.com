@@ -92,10 +92,17 @@ Deno.serve(async (req) => {
     let scopeLabel = 'Platform';
 
     if (user.app_role === 'User Level 2') {
-      // Manager - get all subordinates recursively
-      const subordinates = getAllSubordinateEmails(user.email, allUsers, 50);
+      // Manager - walk the hierarchy inside the caller's own tenant only, so a
+      // cross-tenant manager_email edge cannot pull in another organisation's
+      // learning records.
+      const tenantUsers = allUsers.filter(u =>
+        callerClientId
+          ? (u.client_id ?? u?.data?.client_id ?? null) === callerClientId
+          : u.email === user.email
+      );
+      const subordinates = getAllSubordinateEmails(user.email, tenantUsers, 50);
       const teamEmails = new Set([user.email, ...subordinates.map(u => u.email)]);
-      scopedUsers = allUsers.filter(u => teamEmails.has(u.email));
+      scopedUsers = tenantUsers.filter(u => teamEmails.has(u.email));
 
       const clientIdsInScope = new Set(scopedUsers.map(u => u.client_id).filter(Boolean));
       scopedClients = allClients.filter(c => clientIdsInScope.has(c.id));

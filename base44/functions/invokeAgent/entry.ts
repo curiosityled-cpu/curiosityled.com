@@ -1356,9 +1356,9 @@ Design a cohesive badge structure with names, descriptions, criteria, and point 
 }
 
 async function executeCreateCompetition(base44, user, params) {
-  const { competitionName, description, competitionType, startDate, endDate, criteriaMetric, participantEmails = [], rewards = [] } = params;
+  const { competitionName, description, competitionType, startDate, endDate, criteriaMetric, participantEmails: rawParticipantEmails = [], rewards = [] } = params;
   if (!['Admin Level 1','Admin Level 2','Super Administrator','Platform Admin'].includes(user.app_role)) return { message: 'Only administrators may create competitions.' };
-  // Create the competition
+  const _org = await getOrgEmails(base44, user), _orgLower = new Set([..._org].map(e => String(e || '').toLowerCase())), participantEmails = rawParticipantEmails.filter(e => _orgLower.has(String(e || '').toLowerCase())); // Security: participants must belong to the caller's tenant (no cross-tenant notification injection)
   const competition = await base44.asServiceRole.entities.Competition.create({
     client_id: user.client_id,
     competition_name: competitionName,

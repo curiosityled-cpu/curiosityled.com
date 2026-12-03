@@ -7,6 +7,45 @@
  *  - Platform Admin: all users
  *  - everyone else: users whose client_id matches the caller's client_id
  */
+import { resolveActiveClient } from "./tenantContext.ts";
+
+/**
+ * The people a caller may act on, resolved on the server: the caller's own
+ * tenant, or every user for a Platform Admin.
+ *
+ * Any reporting walk, aggregate or recipient list must be built from this pool
+ * rather than the raw user table, so a cross-tenant `manager_email` edge cannot
+ * pull another organisation's people into a tenant's views.
+ */
+export async function getTenantScope(
+  base44: any,
+  user: { app_role?: string; email?: string; client_id?: string | null; data?: any },
+  allUsers?: any[],
+): Promise<{ clientId: string | null; isPlatform: boolean; users: any[] }> {
+  const rows = Array.isArray(allUsers)
+    ? allUsers
+    : await base44.asServiceRole.entities.User.list();
+  const appRole = user?.app_role || user?.data?.app_role || null;
+  if (appRole === "Platform Admin") {
+    return { clientId: null, isPlatform: true, users: rows };
+  }
+  const clientId = (await resolveActiveClient(base44, user)).client_id || null;
+  if (!clientId) {
+    return {
+      clientId: null,
+      isPlatform: false,
+      users: rows.filter((u: any) => u.email === user.email),
+    };
+  }
+  return {
+    clientId,
+    isPlatform: false,
+    users: rows.filter(
+      (u: any) => (u.client_id ?? u?.data?.client_id ?? null) === clientId,
+    ),
+  };
+}
+
 export async function getOrgEmails(
   base44: any,
   user: { app_role?: string; client_id?: string | null; email?: string },

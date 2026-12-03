@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { getFileUrl } from '@/lib/fileUrl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -66,11 +67,8 @@ export default function ExternalAssessmentReviewPanel() {
     }
 
     try {
-      const result = await base44.integrations.Core.CreateFileSignedUrl({
-        file_uri: assessment.document_uri,
-        expires_in: 300
-      });
-      window.open(result.signed_url, '_blank');
+      const signedUrl = await getFileUrl(assessment.document_uri, 300);
+      window.open(signedUrl, '_blank');
     } catch (error) {
       toast.error('Failed to load document');
     }

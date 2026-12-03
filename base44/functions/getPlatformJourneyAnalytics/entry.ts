@@ -218,11 +218,18 @@ Deno.serve(async (req) => {
     }
 
     if (user.app_role === 'User Level 2') {
-      // Manager - filter to vertical (all subordinates up to 10 levels deep)
-      const subordinates = getAllSubordinateEmails(user.email, users, 10);
+      // Manager - filter to vertical (all subordinates up to 10 levels deep),
+      // walking only inside the caller's own tenant so a cross-tenant
+      // manager_email edge cannot pull in another organisation's enrollments.
+      const tenantUsers = users.filter(u =>
+        callerClientId
+          ? (u.client_id ?? u?.data?.client_id ?? null) === callerClientId
+          : u.email === user.email
+      );
+      const subordinates = getAllSubordinateEmails(user.email, tenantUsers, 10);
       const subordinateEmails = new Set([user.email, ...subordinates.map(u => u.email)]);
       
-      filteredUsers = users.filter(u => subordinateEmails.has(u.email));
+      filteredUsers = tenantUsers.filter(u => subordinateEmails.has(u.email));
       filteredEnrollments = enrollments.filter(e => subordinateEmails.has(e.user_email));
       filteredAssessments = assessments.filter(a => subordinateEmails.has(a.email));
       filteredGoals = goals.filter(g => subordinateEmails.has(g.created_by));
