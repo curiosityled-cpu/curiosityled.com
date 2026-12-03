@@ -209,7 +209,7 @@ const execHub = {
   feature: "Leadership Intelligence",
   narration:
     "Step back: forty leaders, three numbers. Nine are showing risk signals this cycle, and the hub names the stage, never the person.",
-  action: { id: "open-org-insights", label: "Org Insights" },
+  action: { id: "deeper-insights", label: "Deeper Insights" },
 };
 
 const execReport = {
@@ -217,7 +217,7 @@ const execReport = {
   beat: "Perform",
   feature: "Reporting",
   narration:
-    "She does not rebuild it for the board. The pack is scheduled weekly and pulls the same two screens she just read.",
+    "Priya doesn't build dashboards and reports for the executive team. The pack is scheduled weekly and pulls the same screens she just read.",
   action: { id: "generate-report", label: "Generate the report" },
 };
 
