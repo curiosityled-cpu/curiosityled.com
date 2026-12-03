@@ -258,6 +258,21 @@ export default async function (req) {
     );
     if (!course) return Response.json({ error: 'Course not found' }, { status: 404 });
 
+    // Security: a course that belongs to an organization is that organization's.
+    // Enrolling, completing or publishing against another tenant's course would
+    // put an outsider on their roster and write into their compliance record.
+    // Platform-wide catalogue courses (no client_id) stay open to every learner.
+    if (course.client_id && user.app_role !== 'Platform Admin') {
+      const tenant = await resolveTenantContext(base44, user, null);
+      if (tenant.blocked) return tenantBlockedResponse(tenant);
+      if (tenant.client_id !== course.client_id) {
+        return Response.json(
+          { error: 'Forbidden — this course belongs to another organization' },
+          { status: 403 }
+        );
+      }
+    }
+
     // ── Publishing: snapshot the course so completions always point at real content ──
     if (action === 'publish_course') {
       const canPublish = ADMIN_ROLES.includes(user.app_role) || course.created_by === user.email;

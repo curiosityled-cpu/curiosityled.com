@@ -97,9 +97,7 @@ Deno.serve(async (req) => {
         const blob = new Blob([fileBuffer], { type: contentType });
         const file = new File([blob], fileName, { type: contentType });
         
-        const uploadResponse = await base44.asServiceRole.integrations.invoke('Core', 'UploadPrivateFile', {
-            file: file
-        });
+        const uploadResponse = await base44.asServiceRole.integrations.Core.UploadPrivateFile({ file });
 
         return Response.json({
             success: true,

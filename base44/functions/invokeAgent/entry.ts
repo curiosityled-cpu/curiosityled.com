@@ -813,37 +813,9 @@ async function executeCreateGoal(base44, user, params) {
   return { message: assignedToEmails.length > 0 ? `Created goal "${title}" and assigned to ${assignedToEmails.length} user(s)` : `Created goal "${title}" successfully`, goal_id: goal.id };
 }
 
-async function executeScheduleCalendarEvent(base44, user, params) {
-  const { title, description, startTime, durationMinutes, attendeeEmails = [] } = params;
-  // Security: only managers/admins may invite other people; anyone else may only
-  // put an event on their own calendar, so meeting notifications cannot be spoofed.
-  const isMgr = ['User Level 2','User Level 3','Admin Level 1','Admin Level 2','Super Administrator','Partner Business Administrator','Platform Admin'].includes(user.app_role);
-  const invitees = isMgr ? attendeeEmails : [user.email];
-
-  const notification = await base44.asServiceRole.entities.Notification.create({
-    user_email: user.email, type: '1on1_scheduled', title: `Calendar Event: ${title}`,
-    message: `Event scheduled for ${new Date(startTime).toLocaleString()}. Duration: ${durationMinutes} minutes.${invitees.length > 0 ? ` Attendees: ${invitees.join(', ')}` : ''}`,
-    scheduled_for: startTime, priority: 'medium', status: 'pending'
-  });
-
-  // Security: restrict attendees to caller's org (prevents cross-tenant spoofing)
-  const orgEmails = await getOrgEmails(base44, user);
-  const attendeeNotifications = [];
-  for (const email of invitees.filter(e => e === user.email || orgEmails.has(e))) {
-    if (email === user.email) continue;
-    attendeeNotifications.push(await base44.asServiceRole.entities.Notification.create({
-      user_email: email, type: '1on1_scheduled', title: `Meeting Invitation: ${title}`,
-      message: `${user.full_name} has scheduled "${title}" for ${new Date(startTime).toLocaleString()}. Duration: ${durationMinutes} minutes.`,
-      scheduled_for: startTime, priority: 'medium', status: 'pending'
-    }));
-  }
-
-  return {
-    message: `Event "${title}" scheduled for ${new Date(startTime).toLocaleString()}${invitees.length > 0 ? ` with ${invitees.length} attendee(s)` : ''}`,
-    notification_id: notification.id, attendee_notifications: attendeeNotifications.length,
-    note: 'Calendar event reminders created for all participants.'
-  };
-}
+// Notification tools live in a shared module so their authorization policy
+// (who may notify whom) is applied in one place. See agentNotifyTools.ts.
+import { executeScheduleCalendarEvent, executeBulkCreateGoals } from '../../shared/agentNotifyTools.ts';
 
 async function executeCascadeGoal(base44, user, params) {
   const { goalId, userEmails: rawUserEmails, customizePerUser = false } = params;
@@ -1037,21 +1009,6 @@ async function executeBulkAssignLearning(base44, user, params) {
   };
 }
 
-async function executeBulkCreateGoals(base44, user, params) {
-  const { goals, assignToEmails: raw = [] } = params;
-  // Security: restrict assignees to caller's org (prevents cross-tenant injection).
-  const orgEmails = await getOrgEmails(base44, user);
-  const assignToEmails = raw.filter(e => e === user.email || orgEmails.has(e));
-  const createdGoals = [];
-  for (const goalData of goals) {
-    const goal = await base44.entities.Goal.create({ title: goalData.title, description: goalData.description || '', timeframe_end: goalData.timeframeEnd || null, assigned_to_emails: assignToEmails, status: 'active', progress: 0, client_id: user.client_id });
-    createdGoals.push(goal);
-    for (const email of assignToEmails) {
-      await base44.asServiceRole.entities.Notification.create({ user_email: email, type: 'goal_assignment', title: 'New Goal Assigned', message: `${user.full_name} has assigned you a goal: "${goalData.title}"`, scheduled_for: new Date().toISOString(), priority: 'medium', status: 'pending', related_entity_type: 'Goal', related_entity_id: goal.id });
-    }
-  }
-  return { message: `Successfully created ${createdGoals.length} goal(s)${assignToEmails.length > 0 ? ` and assigned to ${assignToEmails.length} user(s)` : ''}`, goal_ids: createdGoals.map(g => g.id), count: createdGoals.length };
-}
 
 // Multi-step workflow handling
 async function handleWorkflowStep(base44, user, userResponse, workflowContext, conversationId) {
