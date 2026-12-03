@@ -210,24 +210,10 @@
       "data.user_email": "{{user.email}}"
     },
     "update": {
-      "$or": [
-        {
-          "data.user_email": "{{user.email}}"
-        },
-        {
-          "data.source": "system"
-        }
-      ]
+      "data.user_email": "{{user.email}}"
     },
     "delete": {
-      "$or": [
-        {
-          "data.user_email": "{{user.email}}"
-        },
-        {
-          "data.source": "system"
-        }
-      ]
+      "data.user_email": "{{user.email}}"
     }
   }
 }
