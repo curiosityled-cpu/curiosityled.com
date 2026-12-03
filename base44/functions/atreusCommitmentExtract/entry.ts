@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
     });
 
     // Lightweight commitment extraction using gemini_3_flash (cheap + fast)
-    const extraction = await base44.integrations.Core.InvokeLLM({
+    const extraction = await base44.asServiceRole.integrations.Core.InvokeLLM({
       model: 'gemini_3_flash',
       prompt: `Manager said: "${message_text.slice(0, 500)}"
 

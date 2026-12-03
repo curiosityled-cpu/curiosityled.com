@@ -187,7 +187,7 @@ Deno.serve(async (req) => {
         `;
 
         // Send email
-        await base44.integrations.Core.SendEmail({
+        await base44.asServiceRole.integrations.Core.SendEmail({
             from_name: 'Curiosity Led',
             to: recipientEmail,
             subject: `Onboarding Plan: ${plan.title || 'Untitled Plan'}`,

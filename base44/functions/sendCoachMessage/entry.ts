@@ -63,7 +63,7 @@ export default async function(req) {
     // 3. Send email via SendEmail integration (escape user content to prevent HTML injection).
     const safeBody = escapeHtml(body);
     const safeCoachName = escapeHtml(coachName);
-    await base44.integrations.Core.SendEmail({
+    await base44.asServiceRole.integrations.Core.SendEmail({
       to: coacheeEmail,
       subject,
       body: `Hi,\n\n${safeBody}\n\n— ${safeCoachName}\n\nReply to this email to respond to your coach.`,

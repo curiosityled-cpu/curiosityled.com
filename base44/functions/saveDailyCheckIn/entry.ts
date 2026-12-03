@@ -107,7 +107,7 @@ Deno.serve(async (req) => {
            Vary the phrasing naturally. Keep each statement under 12 words.
            Return JSON: { ${jsonKeys}: "..." }`;
 
-      const result = await base44.integrations.Core.InvokeLLM({
+      const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
         prompt,
         response_json_schema: {
           type: 'object',
@@ -132,7 +132,7 @@ Deno.serve(async (req) => {
       if (needsRewrite) {
         try {
           const rewritePrompt = `Rewrite each of these check-in prompts as a first-person, present-tense statement that can be rated 1-5 (1=Low, 5=Strong). Do NOT use question marks or question words (How, What, Why, etc.). Keep each under 12 words.\nReturn JSON with the same keys.\n${JSON.stringify(questions)}`;
-          const rewritten = await base44.integrations.Core.InvokeLLM({
+          const rewritten = await base44.asServiceRole.integrations.Core.InvokeLLM({
             prompt: rewritePrompt,
             response_json_schema: {
               type: 'object',

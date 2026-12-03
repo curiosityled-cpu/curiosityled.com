@@ -68,54 +68,21 @@ export default function RecommendationsPanel({
         return avgProgress < 30;
       });
 
-      const response = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are an AI advisor for a leadership development platform. Generate specific, actionable recommendations for a Program Administrator based on this data:
-
-Data Summary:
-- Total Programs: ${programs.length}
-- Total Participants: ${allParticipantEmails.length}
-- At-Risk Participants: ${atRiskParticipants.length}
-- Stalled Goals: ${stalledGoals.length}
-- Overdue Learning Assignments: ${overdueLearning.length}
-- Low Engagement Programs: ${lowEngagementPrograms.length}
-- Average Journey Progress: ${metrics.avgJourneyProgress}%
-- Goal Completion Rate: ${metrics.goalCompletionRate}%
-
-Generate a JSON array of 4-6 specific recommendations. Each recommendation should have:
-1. id: unique string
-2. title: short action title (5-8 words)
-3. description: specific, actionable description (1-2 sentences)
-4. impact: "high" | "medium" | "low"
-5. effort: "quick" | "moderate" | "significant"
-6. category: "engagement" | "intervention" | "recognition" | "planning"
-7. actionType: "send_nudge" | "schedule_checkin" | "assign_resource" | "review_goals" | "celebrate_wins" | "other"
-8. targetCount: number of people/items this affects (use actual numbers from data)
-
-Prioritize recommendations by impact. Be specific and reference actual numbers.`,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            recommendations: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  id: { type: "string" },
-                  title: { type: "string" },
-                  description: { type: "string" },
-                  impact: { type: "string" },
-                  effort: { type: "string" },
-                  category: { type: "string" },
-                  actionType: { type: "string" },
-                  targetCount: { type: "number" }
-                }
-              }
-            }
-          }
-        }
+      const { data: response } = await base44.functions.invoke('aiInsights', {
+        task: 'program_recommendations',
+        input: {
+          programs: programs.length,
+          participants: allParticipantEmails.length,
+          atRisk: atRiskParticipants.length,
+          stalledGoals: stalledGoals.length,
+          overdueLearning: overdueLearning.length,
+          lowEngagement: lowEngagementPrograms.length,
+          avgJourneyProgress: metrics.avgJourneyProgress,
+          goalCompletionRate: metrics.goalCompletionRate,
+        },
       });
 
-      setRecommendations(response.recommendations || []);
+      setRecommendations(response?.recommendations || []);
     } catch (error) {
       console.error("Error generating recommendations:", error);
       // Fallback recommendations
@@ -165,19 +132,9 @@ Prioritize recommendations by impact. Be specific and reference actual numbers.`
           }).slice(0, 5); // Limit to 5 emails
 
           for (const email of atRiskEmails) {
-            await base44.integrations.Core.SendEmail({
-              to: email,
-              subject: "We're Here to Support Your Leadership Journey",
-              body: `Hi there,
-
-We noticed you've been busy, and we wanted to check in on your leadership development progress.
-
-Taking small, consistent steps can make a big difference. Would you like to schedule a quick chat with your program facilitator to get back on track?
-
-We're here to help you succeed!
-
-Best regards,
-Your Leadership Development Team`
+            await base44.functions.invoke('sendAppEmail', {
+              task: 'participant_nudge',
+              input: { to: email },
             });
           }
           toast.success(`Sent ${atRiskEmails.length} nudge emails`);
@@ -191,17 +148,9 @@ Your Leadership Development Team`
           }).slice(0, 5);
 
           for (const enrollment of completedRecently) {
-            await base44.integrations.Core.SendEmail({
-              to: enrollment.user_email,
-              subject: "Congratulations on Your Achievement! 🎉",
-              body: `Hi there,
-
-Congratulations on completing your learning journey! This is a significant achievement in your leadership development.
-
-Your dedication to growth and learning sets a great example. Keep up the amazing work!
-
-Best regards,
-Your Leadership Development Team`
+            await base44.functions.invoke('sendAppEmail', {
+              task: 'celebrate_completion',
+              input: { to: enrollment.user_email },
             });
           }
           toast.success(`Sent ${completedRecently.length} celebration emails`);

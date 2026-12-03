@@ -106,7 +106,7 @@ Deno.serve(async (req) => {
 
           case 'send_email':
             if (action.action_config?.to && action.action_config?.subject && action.action_config?.body) {
-              actionResult = await base44.integrations.Core.SendEmail({
+              actionResult = await base44.asServiceRole.integrations.Core.SendEmail({
                 to: action.action_config.to,
                 subject: action.action_config.subject,
                 body: action.action_config.body,

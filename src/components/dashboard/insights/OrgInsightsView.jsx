@@ -516,57 +516,22 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
     setGeneratingBriefing(true);
     setGeneratingInsights(true);
     try {
+      // Prompts and schemas live in the aiInsights function: the browser only
+      // sends the numbers already on screen, so credits cannot be spent on
+      // arbitrary prompts.
       const [briefingResult, insightsResult] = await Promise.all([
-        base44.integrations.Core.InvokeLLM({
-          prompt: `You are a strategic HR advisor specializing in leadership development, with deep expertise in Decision Making (DM) and Situational Intelligence (SI) as primary drivers of Manager Effectiveness (ME). 
-
-Curiosity Led's mission is to improve DM and SI to drive Manager Effectiveness across all leadership levels. Write a 2-3 paragraph executive briefing for a CHRO/CPO audience, analyzing this organizational data specifically through the lens of DM, SI, and Manager Effectiveness.
-
-Core Competency Scores (0-100%):
-- Decision Making: ${metrics.competencyAverages.dm}% (Industry target: 77%)
-- Situational Intelligence: ${metrics.competencyAverages.si}% (Industry target: 75%)
-- Communication: ${metrics.competencyAverages.comm}% (Industry target: 78%)
-- Resource Management: ${metrics.competencyAverages.rm}% (Industry target: 78%)
-- Stakeholder Management: ${metrics.competencyAverages.sm}% (Industry target: 79%)
-- Performance Management: ${metrics.competencyAverages.pm}% (Industry target: 76%)
-
-Manager Effectiveness Index (DM 35% + SI 30% + Comm 20% + PM 15%): ${Math.round(metrics.competencyAverages.dm * 0.35 + metrics.competencyAverages.si * 0.30 + metrics.competencyAverages.comm * 0.20 + metrics.competencyAverages.pm * 0.15)}%
-Overall Leadership Score: ${metrics.avgLeadershipScore}% | Total Assessments: ${metrics.totalAssessments}
-At-Risk Leaders (below 60%): ${metrics.atRiskLeaders} | High-Potential (above 85%): ${metrics.highPotentialLeaders}
-
-Goal Completion: ${metrics.goalCompletionRate}% | Learning Completion: ${metrics.learningCompletionRate}% | Journey Completion: ${metrics.journeyCompletionRate}%
-
-Focus your briefing on: (1) How DM and SI scores indicate current Manager Effectiveness health, (2) The most critical gap between current scores and industry benchmarks, (3) Strategic imperatives to elevate ME across leadership levels. Write in a professional, executive tone.`
-        }),
-        base44.integrations.Core.InvokeLLM({
-          prompt: `You are a strategic HR advisor for Curiosity Led, a platform focused on improving Decision Making (DM) and Situational Intelligence (SI) to drive Manager Effectiveness (ME) across all leadership levels.
-
-Analyze this organizational leadership data and identify 5 cross-functional insights that reveal correlations between DM, SI, and Manager Effectiveness outcomes. Prioritize insights that help a CHRO/CPO take targeted action to improve ME.
-
-Core Competency Scores (0-100%, industry targets in brackets):
-- Decision Making: ${metrics.competencyAverages.dm}% [target: 77%]
-- Situational Intelligence: ${metrics.competencyAverages.si}% [target: 75%]
-- Communication: ${metrics.competencyAverages.comm}% [target: 78%]
-- Resource Management: ${metrics.competencyAverages.rm}% [target: 78%]
-- Stakeholder Management: ${metrics.competencyAverages.sm}% [target: 79%]
-- Performance Management: ${metrics.competencyAverages.pm}% [target: 76%]
-
-Manager Effectiveness Index: ${Math.round(metrics.competencyAverages.dm * 0.35 + metrics.competencyAverages.si * 0.30 + metrics.competencyAverages.comm * 0.20 + metrics.competencyAverages.pm * 0.15)}%
-Overall Score: ${metrics.avgLeadershipScore}% | At-Risk: ${metrics.atRiskLeaders} | High-Potential: ${metrics.highPotentialLeaders}
-Goal Completion: ${metrics.goalCompletionRate}% | Learning Completion: ${metrics.learningCompletionRate}%
-
-Focus insights on: DM/SI gaps vs. benchmarks, how these impact ME, which leadership levels need most attention, and what interventions will move the needle fastest.
-
-Format as JSON: insights (array of {title, description, priority, targetDashboard, action}), risks (array of {title, description, severity, action, targetDashboard}), opportunities (array of {title, description, potential, action, targetDashboard}).`,
-          response_json_schema: {
-            type: "object",
-            properties: {
-              insights: { type: "array", items: { type: "object", properties: { title: { type: "string" }, description: { type: "string" }, priority: { type: "string" }, targetDashboard: { type: "string" }, action: { type: "string" } } } },
-              risks: { type: "array", items: { type: "object", properties: { title: { type: "string" }, description: { type: "string" }, severity: { type: "string" }, action: { type: "string" }, targetDashboard: { type: "string" } } } },
-              opportunities: { type: "array", items: { type: "object", properties: { title: { type: "string" }, description: { type: "string" }, potential: { type: "string" }, action: { type: "string" }, targetDashboard: { type: "string" } } } }
-            }
-          }
-        })
+        base44.functions
+          .invoke('aiInsights', {
+            task: 'org_briefing',
+            input: { competencyAverages: metrics.competencyAverages, metrics },
+          })
+          .then((r) => r.data),
+        base44.functions
+          .invoke('aiInsights', {
+            task: 'org_insights',
+            input: { competencyAverages: metrics.competencyAverages, metrics },
+          })
+          .then((r) => r.data),
       ]);
 
       setExecutiveBriefing(briefingResult || '');

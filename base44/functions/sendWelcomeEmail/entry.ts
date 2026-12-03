@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
         </html>
       `;
       
-      await base44.integrations.Core.SendEmail({
+      await base44.asServiceRole.integrations.Core.SendEmail({
         from_name: 'Curiosity Led',
         to: userEmail,
         subject: 'Welcome to Curiosity Led!',
@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
       });
     } else {
       // Use template
-      await base44.integrations.Core.SendEmail({
+      await base44.asServiceRole.integrations.Core.SendEmail({
         from_name: 'Curiosity Led',
         to: userEmail,
         subject: templateResponse.data.template.subject,

@@ -30,11 +30,9 @@ export default function DeleteAccountDialog({ userEmail }) {
     setIsDeleting(true);
     try {
       // Request account deletion
-      await base44.integrations.Core.SendEmail({
-        to: 'support@curiosityled.com',
-        subject: `Account Deletion Request - ${userEmail}`,
-        body: `User ${userEmail} has requested account deletion. Please process this request according to data privacy policies.`,
-        from_name: 'Curiosity Led Platform'
+      await base44.functions.invoke('sendAppEmail', {
+        task: 'account_deletion_request',
+        input: { userEmail },
       });
 
       toast.success('Account deletion request submitted. You will receive confirmation via email within 24 hours.');

@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
         ? `IMPORTANT: This manager has a pattern of high-confidence decisions that frequently end in "Changed course". Ask a calibration question that gently surfaces this.`
         : '';
 
-      const result = await base44.integrations.Core.InvokeLLM({
+      const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
         prompt: `You are Atreus, a trusted leadership coach. A manager is about to commit to a high-stakes decision.
 
 DECISION THEY ARE DRAFTING: "${decision_text}"
@@ -124,7 +124,7 @@ Return JSON: { "question": string, "rationale": string (1 sentence, internal not
       const originalRisks = decision?.risks || '';
       const decisionText = decision?.decision_text || decision_text;
 
-      const result = await base44.integrations.Core.InvokeLLM({
+      const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
         prompt: `You are Atreus, a trusted leadership coach. A manager just logged an outcome on a decision.
 
 DECISION: "${decisionText}"

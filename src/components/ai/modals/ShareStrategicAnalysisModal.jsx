@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -153,12 +152,10 @@ export default function ShareStrategicAnalysisModal({ isOpen, onClose, analysisC
       const allRecipients = sendCopyToSelf ? [...recipients, user.email] : recipients;
 
       // Send emails
-      const emailPromises = allRecipients.map(email =>
-        base44.integrations.Core.SendEmail({
-          to: email,
-          subject: emailSubject,
-          body: emailContent,
-          from_name: `${user.full_name} via Curiosity Led`
+      const emailPromises = allRecipients.map((email) =>
+        base44.functions.invoke('sendAppEmail', {
+          task: 'share_analysis',
+          input: { to: email, subject: emailSubject, body: emailContent },
         })
       );
 

@@ -216,7 +216,7 @@ Return JSON only:
   "development_plan": [${compData.map(c => `{"competency":"${c.competency}","actionable_steps":"2-3 specific steps for ${c.score}% ${archetype}"}`).join(",")}]
 }`;
 
-    const aiResult = await base44.integrations.Core.InvokeLLM({
+    const aiResult = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt: aiPrompt,
       response_json_schema: {
         type: "object",

@@ -212,7 +212,7 @@ NEVER invent parameter names - use ONLY the exact names listed in the available 
 
 Return structured JSON with your analysis.`;
 
-    const intentResult = await base44.integrations.Core.InvokeLLM({
+    const intentResult = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt: intentPrompt,
       add_context_from_internet: false,
       response_json_schema: {
@@ -964,7 +964,7 @@ async function executeSendEmail(base44, user, params) {
   if (!allowed.length) return { message: 'No permission to email those recipients.' };
   // Security: escape user-supplied subject/body to prevent HTML injection in emails.
   const safeSubject = escapeHtml(subject); const safeBody = escapeHtml(body);
-  await Promise.all(allowed.map(e => base44.integrations.Core.SendEmail({ from_name: fromName || user.full_name, to: e, subject: safeSubject, body: safeBody })));
+  await Promise.all(allowed.map(e => base44.asServiceRole.integrations.Core.SendEmail({ from_name: fromName || user.full_name, to: e, subject: safeSubject, body: safeBody })));
   return { message: `Email sent to ${allowed.length} recipient(s)`, recipients: allowed, count: allowed.length };
 }
 
@@ -1075,7 +1075,7 @@ User's message: "${userResponse}"
 Extract any new parameters mentioned in the user's message that are relevant to creating ${workflow_type}.
 Return them as JSON.`;
 
-  const extractedData = await base44.integrations.Core.InvokeLLM({
+  const extractedData = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: extractionPrompt,
     response_json_schema: {
       type: "object",
@@ -1324,7 +1324,7 @@ async function executeSuggestPointAwards(base44, user, params) {
 
 Suggest appropriate point values for this activity with clear reasoning.`;
 
-  const suggestion = await base44.integrations.Core.InvokeLLM({
+  const suggestion = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -1372,7 +1372,7 @@ async function executeDesignBadgeStructure(base44, user, params) {
 
 Design a cohesive badge structure with names, descriptions, criteria, and point values.`;
 
-  const badgeStructure = await base44.integrations.Core.InvokeLLM({
+  const badgeStructure = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -1556,7 +1556,7 @@ Return 5 diverse subject lines that:
 4. Range from professional to creative
 5. Are mobile-friendly (< 50 chars)`;
 
-  const result = await base44.integrations.Core.InvokeLLM({
+  const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -1601,7 +1601,7 @@ Return:
 3. Recommended additions
 4. Suitability score (0-100)`;
 
-  const validation = await base44.integrations.Core.InvokeLLM({
+  const validation = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -1880,7 +1880,7 @@ Generate:
 
 Return as structured JSON with clear section organization.`;
 
-  const formStructure = await base44.integrations.Core.InvokeLLM({
+  const formStructure = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -1936,7 +1936,7 @@ For each recommended question:
 
 Provide 3-5 question recommendations.`;
 
-  const suggestions = await base44.integrations.Core.InvokeLLM({
+  const suggestions = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -1991,7 +1991,7 @@ Templates: ${JSON.stringify(templates.map(t => ({ name: t.template_name, descrip
 
 Return top 3 with relevance scores (0-100) and reasoning.`;
 
-  const ranking = await base44.integrations.Core.InvokeLLM({
+  const ranking = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -2025,7 +2025,7 @@ async function executeAnalyzeFormSubmissions(base44, user, params) {
   const cid = user.app_role !== 'Platform Admin' ? (user.client_id || user.data?.client_id) : null;
   const submissions = await base44.asServiceRole.entities.CustomFormSubmission.filter({ form_id: formId, ...(cid ? { client_id: cid } : {}) });
   const prompt = `Analyze these form submissions (${submissions.length} responses):\n\nAnalysis Type: ${analysisType}\nDate Range: ${dateRange}\n\nSubmissions Summary: ${JSON.stringify(submissions.slice(0, 50).map(s => s.responses))}\n\nProvide:\n1. Key findings (3-5 bullets)\n2. Patterns or trends\n3. Notable insights\n4. Recommendations`;
-  const analysis = await base44.integrations.Core.InvokeLLM({ prompt, response_json_schema: { type: "object", properties: { summary: { type: "string" }, findings: { type: "array", items: { type: "string" } }, patterns: { type: "array", items: { type: "string" } }, recommendations: { type: "array", items: { type: "string" } } } } });
+  const analysis = await base44.asServiceRole.integrations.Core.InvokeLLM({ prompt, response_json_schema: { type: "object", properties: { summary: { type: "string" }, findings: { type: "array", items: { type: "string" } }, patterns: { type: "array", items: { type: "string" } }, recommendations: { type: "array", items: { type: "string" } } } } });
   return { message: `**Form Analysis (${submissions.length} responses):**\n\n${analysis.summary}\n\n**Key Findings:**\n${analysis.findings.map(f => `• ${f}`).join('\n')}\n\n**Recommendations:**\n${analysis.recommendations.map(r => `• ${r}`).join('\n')}`, analysis_data: analysis };
 }
 
@@ -2069,7 +2069,7 @@ Suggest:
 3. Estimated effort (hours or days)
 4. Reasoning for the suggestion`;
 
-  const triage = await base44.integrations.Core.InvokeLLM({
+  const triage = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -2126,7 +2126,7 @@ ${JSON.stringify(requests.map(r => ({
 
 Return ranked list with priority scores and reasoning.`;
 
-  const prioritized = await base44.integrations.Core.InvokeLLM({
+  const prioritized = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -2170,7 +2170,7 @@ Generate:
 
 Make it actionable and specific.`;
 
-  const plan = await base44.integrations.Core.InvokeLLM({
+  const plan = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -2235,7 +2235,7 @@ Suggest:
 
 Return structured column and group definitions.`;
 
-  const layout = await base44.integrations.Core.InvokeLLM({
+  const layout = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -2341,7 +2341,7 @@ Create ${milestoneCount} milestones that:
 3. Spread evenly across the timeframe
 4. Include success criteria`;
 
-  const milestones = await base44.integrations.Core.InvokeLLM({
+  const milestones = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -2408,7 +2408,7 @@ Generate 3-5 specific, actionable goals that:
 3. Demonstrate readiness for promotion
 4. Include measurable outcomes`;
 
-  const goalSuggestions = await base44.integrations.Core.InvokeLLM({
+  const goalSuggestions = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -2515,7 +2515,7 @@ Structure should include:
 
 Return comprehensive journey structure.`;
 
-  const structure = await base44.integrations.Core.InvokeLLM({
+  const structure = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -2580,7 +2580,7 @@ Suggest:
 3. Assessment gates (minimum scores to proceed)
 4. Milestone-based unlocks`;
 
-  const gating = await base44.integrations.Core.InvokeLLM({
+  const gating = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -2776,7 +2776,7 @@ Provide:
 
 Be specific and actionable.`;
 
-  const analysis = await base44.integrations.Core.InvokeLLM({
+  const analysis = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -2935,7 +2935,7 @@ Provide root cause analysis considering:
 
 Return structured analysis with impact percentages.`;
 
-  const analysis = await base44.integrations.Core.InvokeLLM({
+  const analysis = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -2986,7 +2986,7 @@ Analyze where targeted interventions would have maximum positive impact on:
 
 Return prioritized opportunities with expected impact.`;
 
-  const opportunities = await base44.integrations.Core.InvokeLLM({
+  const opportunities = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -3035,7 +3035,7 @@ Generate:
 
 Return comprehensive competency structure.`;
 
-  const competency = await base44.integrations.Core.InvokeLLM({
+  const competency = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -3102,7 +3102,7 @@ Create 3-5 scenario-based questions that:
 3. Have 4 response options (A=Awareness, B=Developing, C=Proficient, D=Mastery)
 4. Are clear and unbiased`;
 
-    const questions = await base44.integrations.Core.InvokeLLM({
+    const questions = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt: prompt,
       response_json_schema: {
         type: "object",
@@ -3157,7 +3157,7 @@ Level 2: Developing (applies with guidance)
 Level 3: Proficient (applies independently)
 Level 4: Mastery (teaches and innovates)`;
 
-  const levels = await base44.integrations.Core.InvokeLLM({
+  const levels = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",
@@ -3243,7 +3243,7 @@ Suggest:
 4. Practice activities
 5. Milestones to track progress`;
 
-  const recommendations = await base44.integrations.Core.InvokeLLM({
+  const recommendations = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",

@@ -30,7 +30,7 @@ invalid-email-${timestamp},User Level 1
 e2e.test.user3.${timestamp}@bulkinvitetest.com,Admin Level 1`;
 
       const csvFile = new File([testCsvContent], `e2e_test_${timestamp}.csv`, { type: 'text/csv' });
-      const uploadResponse = await base44.integrations.Core.UploadFile({ file: csvFile });
+      const uploadResponse = await base44.asServiceRole.integrations.Core.UploadFile({ file: csvFile });
       const fileUrl = uploadResponse.file_url;
 
       testResults.tests.push({

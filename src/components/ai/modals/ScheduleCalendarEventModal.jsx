@@ -79,10 +79,17 @@ export default function ScheduleCalendarEventModal({
       // Send notifications to all attendees
       for (const attendee of eventData.attendee_emails) {
         try {
-          await base44.integrations.Core.SendEmail({
-            to: attendee,
-            subject: `Meeting Invitation: ${eventData.title}`,
-            body: `You've been invited to ${eventData.title}\n\nDate: ${eventDateTime.toLocaleDateString()}\nTime: ${eventDateTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}\nDuration: ${eventData.duration_minutes} minutes\n${eventData.location ? `Location: ${eventData.location}\n` : ''}${eventData.description ? `\nDescription:\n${eventData.description}` : ''}\n\nOrganized by: ${userEmail}`
+          await base44.functions.invoke('sendAppEmail', {
+            task: 'meeting_invitation',
+            input: {
+              to: attendee,
+              title: eventData.title,
+              date: eventDateTime.toLocaleDateString(),
+              time: eventDateTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              duration: eventData.duration_minutes,
+              location: eventData.location,
+              description: eventData.description,
+            },
           });
         } catch (emailError) {
           console.error(`Failed to send email to ${attendee}:`, emailError);

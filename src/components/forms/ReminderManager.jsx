@@ -58,10 +58,9 @@ export default function ReminderManager({ form, onUpdate }) {
 
       // Send reminders
       for (const email of pendingEmails) {
-        await base44.integrations.Core.SendEmail({
-          to: email,
-          subject: `Reminder: ${form.title}`,
-          body: reminders.reminder_message
+        await base44.functions.invoke('sendAppEmail', {
+          task: 'form_reminder',
+          input: { to: email, formTitle: form.title, message: reminders.reminder_message },
         });
       }
 

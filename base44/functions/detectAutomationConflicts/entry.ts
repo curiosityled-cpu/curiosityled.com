@@ -43,7 +43,7 @@ Provide:
 - recommendations: How to resolve conflicts
 - safe_to_proceed: boolean indicating if it's safe to activate this automation`;
 
-    const result = await base44.integrations.Core.InvokeLLM({
+    const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt,
       response_json_schema: {
         type: "object",

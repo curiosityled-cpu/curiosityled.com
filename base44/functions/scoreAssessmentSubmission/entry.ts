@@ -352,7 +352,7 @@ Using the Leadership Index framework, generate:
 
 8. recommended_actions (5-7 specific, actionable next steps for development)`;
 
-    const aiAnalysis = await base44.integrations.Core.InvokeLLM({
+    const aiAnalysis = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt: aiPrompt,
       response_json_schema: {
         type: "object",

@@ -46,45 +46,14 @@ export default function ProgramHealthNarrative({ programs, journeyEnrollments, g
           : 0
       };
 
-      const response = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are an AI assistant for a leadership development platform. Generate a concise, actionable health summary for a Program Administrator.
-
-Program Data:
-- Programs: ${JSON.stringify(programSummaries)}
-- Journey Enrollments: ${JSON.stringify(enrollmentStats)}
-- Goal Progress: ${JSON.stringify(goalStats)}
-- At-Risk Learners: ${metrics.atRiskCount}
-
-Generate a JSON response with:
-1. overall_health: "excellent" | "good" | "needs_attention" | "critical"
-2. health_score: number 0-100
-3. summary: 2-3 sentence executive summary
-4. key_insights: array of 3-4 specific insights (each 1 sentence)
-5. trends: array of objects with {metric: string, direction: "up" | "down" | "stable", description: string}
-6. priority_focus: single most important area to focus on
-
-Be specific and actionable. Reference actual numbers from the data.`,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            overall_health: { type: "string" },
-            health_score: { type: "number" },
-            summary: { type: "string" },
-            key_insights: { type: "array", items: { type: "string" } },
-            trends: { 
-              type: "array", 
-              items: { 
-                type: "object",
-                properties: {
-                  metric: { type: "string" },
-                  direction: { type: "string" },
-                  description: { type: "string" }
-                }
-              } 
-            },
-            priority_focus: { type: "string" }
-          }
-        }
+      const { data: response } = await base44.functions.invoke('aiInsights', {
+        task: 'program_health',
+        input: {
+          programSummaries,
+          enrollmentStats,
+          goalStats,
+          atRiskCount: metrics.atRiskCount,
+        },
       });
 
       setNarrative(response);

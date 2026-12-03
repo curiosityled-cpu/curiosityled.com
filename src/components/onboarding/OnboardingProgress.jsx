@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -311,22 +310,17 @@ export default function OnboardingProgress({
       });
 
       // Send email notification
-      await base44.integrations.Core.SendEmail({
-        from_name: 'Curiosity Led',
-        to: assignToEmail.trim(),
-        subject: `New Onboarding Plan: ${planData.title}`,
-        body: `
-          <h2>Welcome to Your Onboarding Journey!</h2>
-          <p>Hi there,</p>
-          <p>${user.full_name} has assigned you a new onboarding plan to help guide your success.</p>
-          <h3>${planData.title}</h3>
-          <p><strong>Duration:</strong> ${planData.duration_days || 'N/A'} days</p>
-          <p><strong>Role:</strong> ${planData.target_role || 'Not specified'}</p>
-          ${planData.description ? `<p>${planData.description}</p>` : ''}
-          <p>Log in to Curiosity Led to view your full plan and start your journey!</p>
-          <p><a href="${window.location.origin}${createPageUrl('MyOnboarding')}" style="background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; margin-top: 16px;">View Your Plan</a></p>
-          <p>Best regards,<br/>The Curiosity Led Team</p>
-        `
+      await base44.functions.invoke('sendAppEmail', {
+        task: 'onboarding_plan_assigned',
+        input: {
+          to: assignToEmail.trim(),
+          assignerName: user.full_name,
+          planTitle: planData.title,
+          durationDays: planData.duration_days,
+          targetRole: planData.target_role,
+          description: planData.description,
+          planUrl: `${window.location.origin}${createPageUrl('MyOnboarding')}`,
+        },
       });
 
       toast.success(`Plan assigned to ${assignToEmail}`);

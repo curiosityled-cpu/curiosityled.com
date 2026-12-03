@@ -50,9 +50,11 @@ export default function ThumbnailPicker({ value, onChange, label = "Thumbnail" }
     }
     setBusy(true);
     try {
-      const res = await base44.integrations.Core.GenerateImage({
-        prompt: `Course thumbnail image. ${aiPrompt}. Clean, professional, wide landscape composition suitable for a course card.`,
+      const { data: res } = await base44.functions.invoke('aiMedia', {
+        task: 'course_thumbnail',
+        input: { description: aiPrompt },
       });
+      if (!res?.url) throw new Error('No image returned');
       onChange(res.url);
       toast.success("Thumbnail generated");
     } catch (err) {

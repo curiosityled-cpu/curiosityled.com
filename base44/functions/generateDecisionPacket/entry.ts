@@ -78,7 +78,7 @@ ${request.initial_notes || 'None provided'}
     `.trim();
 
     // Generate AI analysis
-    const analysis = await base44.integrations.Core.InvokeLLM({
+    const analysis = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt: `You are a strategic advisor for L&D and Talent Management initiatives. Analyze this development request and provide a comprehensive decision packet for leadership approval.
 
 ${context}

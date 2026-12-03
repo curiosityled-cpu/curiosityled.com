@@ -128,21 +128,13 @@ export default function ParticipantRiskIntelligence({
     try {
       const riskSummary = participant.riskFactors.map(f => f.label).join(', ');
       
-      await base44.integrations.Core.SendEmail({
-        to: participant.email,
-        subject: "Friendly Check-in: Your Leadership Development Progress",
-        body: `Hi there,
-
-We noticed you might benefit from a little encouragement on your leadership development journey. 
-
-You're currently at ${participant.avgProgress}% progress, and we want to help you succeed!
-
-Areas to focus on: ${riskSummary}
-
-Remember, consistent small steps lead to big transformations. Would you like to schedule a quick check-in with your program facilitator?
-
-Keep growing,
-Your Leadership Development Team`
+      await base44.functions.invoke('sendAppEmail', {
+        task: 'participant_checkin',
+        input: {
+          to: participant.email,
+          progress: participant.avgProgress,
+          focusAreas: riskSummary,
+        },
       });
 
       toast.success("Nudge sent successfully!");

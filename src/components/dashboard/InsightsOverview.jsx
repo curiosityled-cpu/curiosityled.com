@@ -162,20 +162,15 @@ export default function InsightsOverview({ hasAssessment: hasAssessmentProp, ass
       { area: "Situational Intelligence", percentile: Math.round(latestAssessment?.si_pct || 0), description: `You vs. Peer Average (${Math.round(avgPeerScore)}%)`},
     ];
 
-    // AI Insights
-    const prompt = `Based on this leader's assessment data: ${JSON.stringify(latestAssessment)}, their goal progress (completed ${completedGoals.length} of ${goals.length} goals), and their learning completion rate of ${learning.length > 0 ? Math.round(completedLearning.length/learning.length * 100) : 0}%, provide 3 specific, actionable insights for their development. Format as a JSON array of objects, where each object has 'title', 'description', 'priority' ('high', 'medium', or 'strength'), and 'actionable' (boolean).`;
-    const aiResult = await base44.integrations.Core.InvokeLLM({ 
-      prompt, 
-      response_json_schema: { 
-        type: "object", 
-        properties: { 
-          insights: { 
-            type: "array", 
-            items: { type: "object" } 
-          }
-        },
-        required: ["insights"]
-      } 
+    // AI Insights — built server-side, so no prompt is ever sent from the browser.
+    const { data: aiResult } = await base44.functions.invoke('aiInsights', {
+      task: 'user_insights',
+      input: {
+        assessment: latestAssessment,
+        totalGoals: goals.length,
+        completedGoals: completedGoals.length,
+        learningRate: learning.length > 0 ? Math.round(completedLearning.length / learning.length * 100) : 0,
+      },
     });
     const aiInsights = aiResult?.insights || [];
 
@@ -194,19 +189,15 @@ export default function InsightsOverview({ hasAssessment: hasAssessmentProp, ass
     const topPerformer = reportAssessments.sort((a,b) => (b.si_pct || 0) - (a.si_pct || 0))[0];
     const topPerformerUser = topPerformer ? directReports.find(u => u.email === topPerformer.email) : null;
 
-    const prompt = `You are a leadership coach analyzing a team of ${directReports.length} leaders. ${atRiskCount} members are at risk (score < 60%). The top performer is ${topPerformerUser?.full_name || 'N/A'} with a Situational Intelligence score of ${topPerformer?.si_pct || 'N/A'}%. The team's biggest collective development need is in Communication. Based on this, provide 3 actionable team insights. Format as a JSON array of objects with 'title', 'description', 'priority' ('Urgent', 'Opportunity', 'High Priority'), and 'action' ('Assign Learning', 'Schedule 1:1s', 'Create Dev Plan').`;
-    const aiResult = await base44.integrations.Core.InvokeLLM({ 
-      prompt, 
-      response_json_schema: { 
-        type: "object", 
-        properties: { 
-          insights: { 
-            type: "array", 
-            items: { type: "object" } 
-          }
-        },
-        required: ["insights"]
-      } 
+    const { data: aiResult } = await base44.functions.invoke('aiInsights', {
+      task: 'manager_insights',
+      input: {
+        teamSize: directReports.length,
+        atRiskCount,
+        topPerformerName: topPerformerUser?.full_name || 'N/A',
+        topPerformerScore: topPerformer?.si_pct || 'N/A',
+        biggestNeed: 'Communication',
+      },
     });
     const aiInsights = aiResult?.insights || [];
     
@@ -215,72 +206,50 @@ export default function InsightsOverview({ hasAssessment: hasAssessmentProp, ass
   
   // Stubs for other roles to be filled
   const fetchOrgLeaderData = async () => {
-    const prompt = "Generate 3 mock strategic insights for an Org Leader. Use priority 'High Risk', 'Strategic Priority', 'Positive Impact'. Use actions 'Review Succession Plan', 'Initiate Development Program', 'View Full Analysis'.";
-    const result = await base44.integrations.Core.InvokeLLM({ 
-      prompt, 
-      response_json_schema: { 
-        type: "object", 
-        properties: {
-          insights: {
-            type: "array", 
-            items: { type: "object" }
-          }
-        },
-        required: ["insights"]
-      } 
-    });
-    return { keyInsights: result?.insights || [], trends: [], peerComparison: [] };
+    // Held locally: this role's panel is sample content, so it must not spend
+    // integration credits on every dashboard load.
+    return {
+      keyInsights: [
+        { title: "Succession coverage is thin at the top", description: "Two critical roles have no ready-now successor. Review the bench before the next talent review.", priority: "High Risk", action: "Review Succession Plan", actionable: true },
+        { title: "Decision making is the widest gap", description: "Decision Making sits furthest below benchmark across all leadership levels.", priority: "Strategic Priority", action: "Initiate Development Program", actionable: true },
+        { title: "Manager effectiveness is trending up", description: "Scores improved against the previous quarter, led by Situational Intelligence.", priority: "Positive Impact", action: "View Full Analysis", actionable: false },
+      ],
+      trends: [],
+      peerComparison: [],
+    };
   };
   const fetchProgramManagerData = async () => {
-    const prompt = "Generate 3 mock program management insights. Use priority 'Attention Needed', 'Urgent', 'Success'. Use actions 'Review Module Content', 'Send Reminder Campaign', 'Analyze Success Factors'.";
-    const result = await base44.integrations.Core.InvokeLLM({ 
-      prompt, 
-      response_json_schema: { 
-        type: "object", 
-        properties: {
-          insights: {
-            type: "array", 
-            items: { type: "object" }
-          }
-        },
-        required: ["insights"]
-      } 
-    });
-    return { keyInsights: result?.insights || [], trends: [], peerComparison: [] };
+    return {
+      keyInsights: [
+        { title: "One module is losing learners mid-way", description: "Completion drops sharply after the second lesson in the current cohort.", priority: "Attention Needed", action: "Review Module Content", actionable: true },
+        { title: "Reminders are due for stalled enrolments", description: "Several participants have not opened their journey in three weeks.", priority: "Urgent", action: "Send Reminder Campaign", actionable: true },
+        { title: "The coaching cohort is outperforming", description: "Participants in coached journeys complete at a higher rate than self-paced ones.", priority: "Success", action: "Analyze Success Factors", actionable: false },
+      ],
+      trends: [],
+      peerComparison: [],
+    };
   };
   const fetchAdminData = async () => {
-    const prompt = "Generate 3 mock platform admin insights. Use priority 'Review Needed', 'Positive', 'On Schedule'. Use actions 'Review Resources', 'View Analytics', 'View Assessment Dashboard'.";
-    const result = await base44.integrations.Core.InvokeLLM({ 
-      prompt, 
-      response_json_schema: { 
-        type: "object", 
-        properties: {
-          insights: {
-            type: "array", 
-            items: { type: "object" }
-          }
-        },
-        required: ["insights"]
-      } 
-    });
-    return { keyInsights: result?.insights || [], trends: [], peerComparison: [] };
+    return {
+      keyInsights: [
+        { title: "Some library resources have no owner", description: "A few resources are not attached to any journey or competency.", priority: "Review Needed", action: "Review Resources", actionable: true },
+        { title: "Assessment activity is healthy", description: "Completion volume is steady week over week.", priority: "Positive", action: "View Analytics", actionable: false },
+        { title: "Scheduled reports are on track", description: "All scheduled reports were delivered on time this cycle.", priority: "On Schedule", action: "View Assessment Dashboard", actionable: false },
+      ],
+      trends: [],
+      peerComparison: [],
+    };
   };
   const fetchSuperAdminData = async () => {
-    const prompt = "Generate 3 mock super admin insights. Use priority 'Healthy', 'Strong Growth', 'Review Needed'. Use actions 'View System Dashboard', 'View Growth Analytics', 'Run Integrity Check'.";
-    const result = await base44.integrations.Core.InvokeLLM({ 
-      prompt, 
-      response_json_schema: { 
-        type: "object", 
-        properties: {
-          insights: {
-            type: "array", 
-            items: { type: "object" }
-          }
-        },
-        required: ["insights"]
-      } 
-    });
-    return { keyInsights: result?.insights || [], trends: [], peerComparison: [] };
+    return {
+      keyInsights: [
+        { title: "Platform usage is steady", description: "Active organisations and sign-ins held steady over the last month.", priority: "Healthy", action: "View System Dashboard", actionable: false },
+        { title: "New tenants are onboarding faster", description: "Time to first journey has shortened for recent organisations.", priority: "Strong Growth", action: "View Growth Analytics", actionable: false },
+        { title: "A data integrity check is due", description: "Run the integrity check to confirm tenant columns are consistent.", priority: "Review Needed", action: "Run Integrity Check", actionable: true },
+      ],
+      trends: [],
+      peerComparison: [],
+    };
   };
 
 

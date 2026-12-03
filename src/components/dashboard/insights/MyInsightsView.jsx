@@ -302,8 +302,18 @@ Write a warm, professional, personalized 2–3 sentence narrative that:
 
 Do NOT use bullet points. Write in flowing prose. Be specific to their actual scores and competencies.`;
 
-      const result = await base44.integrations.Core.InvokeLLM({ prompt });
-      setGeneratedNarrative(result);
+      const { data } = await base44.functions.invoke('aiInsights', {
+        task: 'leader_narrative',
+        input: {
+          name: user?.full_name,
+          role: user?.current_role,
+          sector: user?.sector,
+          scores,
+          top2,
+          bottom2,
+        },
+      });
+      setGeneratedNarrative(data?.narrative || '');
     } catch (e) {
       console.warn("[MyInsightsView] Narrative generation failed:", e.message);
     } finally {

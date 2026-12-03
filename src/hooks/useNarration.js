@@ -220,10 +220,11 @@ export default function useNarration() {
 
       setSpeaking(true);
       try {
-        const result = await base44.integrations.Core.GenerateSpeech({
-          text,
-          voice: VOICE,
-          language_code: "en",
+        // Generated audio comes from the backend, which owns the voice and the
+        // budget. Anonymous visitors fall back to the device voice below.
+        const { data: result } = await base44.functions.invoke('aiMedia', {
+          task: 'narration',
+          input: { text },
         });
         if (token !== tokenRef.current) return;
         if (!result?.url) throw new Error("no audio returned");

@@ -58,7 +58,7 @@ export default async function (req: Request): Promise<Response> {
       }
 
       try {
-        await base44.integrations.Core.SendEmail({
+        await base44.asServiceRole.integrations.Core.SendEmail({
           to: row.learner_email,
           subject: overdue ? `Overdue: ${title}` : `Due soon: ${title}`,
           body: `${message}\n\nContinue here: ${APP_URL}/my-development`,

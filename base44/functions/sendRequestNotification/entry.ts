@@ -183,7 +183,7 @@ Deno.serve(async (req) => {
     }
 
     // Send email
-    await base44.integrations.Core.SendEmail({
+    await base44.asServiceRole.integrations.Core.SendEmail({
       from_name: 'Curiosity Led - Request Management',
       to: recipient_email,
       subject: subject,

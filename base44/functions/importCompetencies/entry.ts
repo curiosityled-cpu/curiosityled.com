@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
     }
 
     // Step 1: Extract competency data from the uploaded file
-    const extractResult = await base44.integrations.Core.ExtractDataFromUploadedFile({
+    const extractResult = await base44.asServiceRole.integrations.Core.ExtractDataFromUploadedFile({
       file_url,
       json_schema: {
         type: "object",
@@ -95,7 +95,7 @@ Return JSON with:
 - "mappings": array of { extracted_index, extracted_name, matched_competency_id (null if no match), matched_competency_name (null if no match), confidence, reasoning }
 - "suggestions": array of { name, field_key, category, definition, key_components: [{name, weight}], reasoning }`;
 
-    const llmResult = await base44.integrations.Core.InvokeLLM({
+    const llmResult = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt: llmPrompt,
       response_json_schema: {
         type: "object",

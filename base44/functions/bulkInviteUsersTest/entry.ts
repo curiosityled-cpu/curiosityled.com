@@ -21,7 +21,7 @@ test3@example.com,Admin Level 1`;
 
     // Upload the test CSV
     const csvFile = new File([testCsvContent], 'test_users.csv', { type: 'text/csv' });
-    const uploadResponse = await base44.integrations.Core.UploadFile({ file: csvFile });
+    const uploadResponse = await base44.asServiceRole.integrations.Core.UploadFile({ file: csvFile });
     const fileUrl = uploadResponse.file_url;
 
     console.log('Test CSV uploaded to:', fileUrl);

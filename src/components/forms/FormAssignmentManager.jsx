@@ -93,16 +93,14 @@ export default function FormAssignmentManager({ form, onUpdate }) {
       const formUrl = `${window.location.origin}/FormSubmission?formId=${form.id}`;
 
       for (const email of assignees) {
-        await base44.integrations.Core.SendEmail({
-          to: email,
-          subject: `Form Assignment: ${form.title}`,
-          body: `
-            <h2>You have been assigned a form</h2>
-            <p><strong>${form.title}</strong></p>
-            <p>${form.description || ''}</p>
-            <p><a href="${formUrl}" style="display: inline-block; padding: 10px 20px; background-color: #0202ff; color: white; text-decoration: none; border-radius: 5px;">Complete Form</a></p>
-            <p>Or copy this link: ${formUrl}</p>
-          `
+        await base44.functions.invoke('sendAppEmail', {
+          task: 'form_assignment',
+          input: {
+            to: email,
+            formTitle: form.title,
+            formDescription: form.description,
+            formUrl,
+          },
         });
       }
 

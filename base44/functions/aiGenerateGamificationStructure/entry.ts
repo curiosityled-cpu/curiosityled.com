@@ -69,7 +69,7 @@ Provide the response as a valid JSON object with the structure:
   "implementation_notes": "..."
 }`;
 
-    const aiResponse = await base44.integrations.Core.InvokeLLM({
+    const aiResponse = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt,
       response_json_schema: {
         type: "object",

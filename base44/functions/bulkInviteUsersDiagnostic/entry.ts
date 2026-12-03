@@ -25,7 +25,7 @@ testuser3@diagnostictest.com,InvalidRole,Test User Three`;
 
     try {
       const csvFile = new File([testCsvContent], 'diagnostic_test.csv', { type: 'text/csv' });
-      const uploadResponse = await base44.integrations.Core.UploadFile({ file: csvFile });
+      const uploadResponse = await base44.asServiceRole.integrations.Core.UploadFile({ file: csvFile });
       const fileUrl = uploadResponse.file_url;
       
       diagnosticResults.tests.push({

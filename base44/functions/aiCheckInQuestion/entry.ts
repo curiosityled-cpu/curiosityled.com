@@ -45,7 +45,7 @@ The question text MUST be a direct question under 12 words.
 If response_type is number, suggest a concise unit_label (e.g. "loads", "calls", "minutes"); otherwise use empty string.
 Return JSON: { "title": string, "response_type": one of number|text|scale_1_5|yes_no, "unit_label": string }.`;
 
-      const result = await base44.integrations.Core.InvokeLLM({
+      const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
         prompt,
         response_json_schema: {
           type: 'object',
@@ -96,7 +96,7 @@ Topics:
 ${listDesc}
 Return a JSON object keyed by question_key, where each value is the generated question text string.`;
 
-      const result = await base44.integrations.Core.InvokeLLM({
+      const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
         prompt,
         response_json_schema: {
           type: 'object',

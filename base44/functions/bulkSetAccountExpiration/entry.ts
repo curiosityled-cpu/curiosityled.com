@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
           });
 
           try {
-            await base44.integrations.Core.SendEmail({
+            await base44.asServiceRole.integrations.Core.SendEmail({
               from_name: 'Curiosity Led',
               to: targetUser.email,
               subject: 'Account Access Notice',

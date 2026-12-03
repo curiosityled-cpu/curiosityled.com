@@ -166,7 +166,7 @@ Provide insights in the following JSON format:
   ]
 }`;
 
-      const llmResponse = await base44.integrations.Core.InvokeLLM({
+      const llmResponse = await base44.asServiceRole.integrations.Core.InvokeLLM({
         prompt: insightsPrompt,
         response_json_schema: {
           type: "object",

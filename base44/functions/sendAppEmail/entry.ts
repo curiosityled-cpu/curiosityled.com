@@ -1,0 +1,226 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+
+/**
+ * The app's own notification emails.
+ *
+ * Each message is written here, on the server, and can only be sent to someone
+ * who is already a member of this app. The browser names a template and fills
+ * a few fields, so the app can never be used to mail arbitrary addresses, and
+ * every send is drawn from a fixed set of messages.
+ */
+
+const SUPPORT_ADDRESS = 'support@curiosityled.com';
+
+const escapeHtml = (v: unknown) =>
+  String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+const text = (v: unknown, max = 400) => String(v ?? '').trim().slice(0, max);
+
+const budget = new Map<string, number[]>();
+function withinBudget(email: string) {
+  const now = Date.now();
+  const sent = (budget.get(email) || []).filter((t) => now - t < 60 * 60 * 1000);
+  if (sent.length >= 80) return false;
+  sent.push(now);
+  budget.set(email, sent);
+  return true;
+}
+
+function bodyFor(task: string, input: Record<string, unknown>, senderName: string) {
+  switch (task) {
+    case 'assessment_reminder':
+      return {
+        subject: 'Reminder: Complete Your Leadership Assessment',
+        body: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+              <div style="background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); padding: 30px; border-radius: 10px 10px 0 0;">
+                <h2 style="color: white; margin: 0;">Assessment Reminder</h2>
+              </div>
+              <div style="background: white; padding: 30px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 10px 10px;">
+                <p style="color: #374151; line-height: 1.6;">Hi ${escapeHtml(input.name || 'there')},</p>
+                <p style="color: #374151; line-height: 1.6; margin: 20px 0;">
+                  This is a friendly reminder to complete your Leadership Index Assessment. Taking this assessment is an important step in your leadership development journey.
+                </p>
+                <p style="color: #374151; line-height: 1.6;">Best regards,<br/>The Curiosity Led Team</p>
+              </div>
+            </div>`,
+      };
+
+    case 'form_assignment':
+      return {
+        subject: `Form Assignment: ${text(input.formTitle, 160)}`,
+        body: `
+            <h2>You have been assigned a form</h2>
+            <p><strong>${escapeHtml(input.formTitle)}</strong></p>
+            <p>${escapeHtml(input.formDescription || '')}</p>
+            <p><a href="${escapeHtml(input.formUrl)}" style="display: inline-block; padding: 10px 20px; background-color: #0202ff; color: white; text-decoration: none; border-radius: 5px;">Complete Form</a></p>
+            <p>Or copy this link: ${escapeHtml(input.formUrl)}</p>
+          `,
+      };
+
+    case 'form_reminder':
+      return {
+        subject: `Reminder: ${text(input.formTitle, 160)}`,
+        body: text(input.message, 4000),
+      };
+
+    case 'participant_checkin':
+      return {
+        subject: 'Friendly Check-in: Your Leadership Development Progress',
+        body: `Hi there,
+
+We noticed you might benefit from a little encouragement on your leadership development journey.
+
+You're currently at ${Number(input.progress) || 0}% progress, and we want to help you succeed!
+
+Areas to focus on: ${text(input.focusAreas, 400)}
+
+Remember, consistent small steps lead to big transformations. Would you like to schedule a quick check-in with your program facilitator?
+
+Keep growing,
+Your Leadership Development Team`,
+      };
+
+    case 'participant_nudge':
+      return {
+        subject: "We're Here to Support Your Leadership Journey",
+        body: `Hi there,
+
+We noticed you've been busy, and we wanted to check in on your leadership development progress.
+
+Taking small, consistent steps can make a big difference. Would you like to schedule a quick chat with your program facilitator to get back on track?
+
+We're here to help you succeed!
+
+Best regards,
+Your Leadership Development Team`,
+      };
+
+    case 'celebrate_completion':
+      return {
+        subject: 'Congratulations on Your Achievement!',
+        body: `Hi there,
+
+Congratulations on completing your learning journey! This is a significant achievement in your leadership development.
+
+Your dedication to growth and learning sets a great example. Keep up the amazing work!
+
+Best regards,
+Your Leadership Development Team`,
+      };
+
+    case 'onboarding_plan_assigned':
+      return {
+        subject: `New Onboarding Plan: ${text(input.planTitle, 160)}`,
+        body: `
+          <h2>Welcome to Your Onboarding Journey!</h2>
+          <p>Hi there,</p>
+          <p>${escapeHtml(input.assignerName || 'Your administrator')} has assigned you a new onboarding plan to help guide your success.</p>
+          <h3>${escapeHtml(input.planTitle)}</h3>
+          <p><strong>Duration:</strong> ${escapeHtml(input.durationDays || 'N/A')} days</p>
+          <p><strong>Role:</strong> ${escapeHtml(input.targetRole || 'Not specified')}</p>
+          ${input.description ? `<p>${escapeHtml(input.description)}</p>` : ''}
+          <p>Log in to Curiosity Led to view your full plan and start your journey!</p>
+          <p><a href="${escapeHtml(input.planUrl)}" style="background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; margin-top: 16px;">View Your Plan</a></p>
+          <p>Best regards,<br/>The Curiosity Led Team</p>
+        `,
+      };
+
+    case 'share_analysis':
+      return {
+        subject: text(input.subject, 160) || 'Strategic Analysis Shared With You',
+        body: text(input.body, 8000),
+      };
+
+    case 'meeting_invitation':
+      return {
+        subject: `Meeting Invitation: ${text(input.title, 160)}`,
+        body: `You've been invited to ${text(input.title, 160)}
+
+Date: ${text(input.date, 60)}
+Time: ${text(input.time, 40)}
+Duration: ${Number(input.duration) || 0} minutes
+${input.location ? `Location: ${text(input.location, 160)}\n` : ''}${input.description ? `\nDescription:\n${text(input.description, 2000)}` : ''}
+
+Organized by: ${senderName}`,
+      };
+
+    case 'enrollment_invitation':
+      return {
+        subject: `You're invited to enroll in ${text(input.entityName, 160)}`,
+        body: `<h2>Enrollment Invitation</h2>
+            <p>${escapeHtml(input.message || `You have been invited to enroll in ${text(input.entityName, 160)}.`)}</p>
+            <p>Please log in to complete your enrollment.</p>
+            <p>Best regards,<br/>${escapeHtml(senderName)}</p>`,
+      };
+
+    case 'account_deletion_request':
+      return {
+        subject: `Account Deletion Request - ${text(input.userEmail, 160)}`,
+        body: `User ${text(input.userEmail, 160)} has requested account deletion. Please process this request according to data privacy policies.`,
+      };
+
+    default:
+      return null;
+  }
+}
+
+export default async function (req: Request): Promise<Response> {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me().catch(() => null);
+    if (!user?.email) {
+      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (!withinBudget(user.email)) {
+      return Response.json({ error: 'Too many emails — try again shortly.' }, { status: 429 });
+    }
+
+    const body = await req.json().catch(() => ({}));
+    const task = String(body.task || '');
+    const input = body.input && typeof body.input === 'object' ? body.input : {};
+
+    const senderName = String(user.full_name || 'Curiosity Led').slice(0, 120);
+    const template = bodyFor(task, input, senderName);
+    if (!template) {
+      return Response.json({ error: 'Unknown template' }, { status: 400 });
+    }
+
+    const svc = base44.asServiceRole;
+
+    // The deletion request always goes to the app's own support address; every
+    // other template may only reach someone who is already a member.
+    let to = SUPPORT_ADDRESS;
+    if (task !== 'account_deletion_request') {
+      to = String(input.to || '').trim().toLowerCase();
+      if (!to.includes('@')) {
+        return Response.json({ error: 'A recipient is required' }, { status: 400 });
+      }
+      const found = await svc.entities.User.filter({ email: to }, { limit: 1 }).catch(() => []);
+      const rows = Array.isArray(found) ? found : found?.items || [];
+      if (!rows.length) {
+        return Response.json({ error: 'Recipient is not a member of this app' }, { status: 403 });
+      }
+    }
+
+    await svc.integrations.Core.SendEmail({
+      to,
+      subject: template.subject,
+      body: template.body,
+      from_name: task === 'account_deletion_request' ? 'Curiosity Led Platform' : senderName,
+      category: 'transactional',
+    });
+
+    return Response.json({ success: true, sent: 1 });
+  } catch (error) {
+    console.error('sendAppEmail failed:', error);
+    return Response.json(
+      { error: (error as Error)?.message || 'Email could not be sent' },
+      { status: 500 }
+    );
+  }
+}

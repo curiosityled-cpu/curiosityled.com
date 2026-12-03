@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -286,49 +285,12 @@ function HRAssessmentDashboard() {
     const selectedData = enrichedAssessments.filter(a => selectedAssessments.includes(a.id));
 
     try {
-      const emailPromises = selectedData.map(assessment =>
-        base44.integrations.Core.SendEmail({
-          to: assessment.email,
-          subject: 'Reminder: Complete Your Leadership Assessment',
-          body: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-              <div style="background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); padding: 30px; border-radius: 10px 10px 0 0;">
-                <h2 style="color: white; margin: 0;">⏰ Assessment Reminder</h2>
-              </div>
-
-              <div style="background: white; padding: 30px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 10px 10px;">
-                <p style="color: #374151; line-height: 1.6;">Hi ${assessment.user_name},</p>
-
-                <p style="color: #374151; line-height: 1.6; margin: 20px 0;">
-                  This is a friendly reminder to complete your Leadership Index Assessment. Taking this assessment is an important step in your leadership development journey.
-                </p>
-
-                <div style="background: #f9fafb; padding: 20px; border-radius: 8px; margin: 20px 0;">
-                  <p style="color: #374151; font-weight: 600; margin: 0 0 10px 0;">Why complete this assessment?</p>
-                  <ul style="color: #6b7280; margin: 0; padding-left: 20px;">
-                    <li>Gain insights into your leadership strengths</li>
-                    <li>Identify development opportunities</li>
-                    <li>Receive personalized learning recommendations</li>
-                    <li>Track your leadership growth over time</li>
-                  </ul>
-                </div>
-
-                <div style="text-align: center; margin: 30px 0;">
-                  <a href="[ASSESSMENT_LINK]" style="background: #3b82f6; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; font-weight: 600; display: inline-block;">
-                    Start Assessment
-                  </a>
-                </div>
-
-                <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
-                  Questions? Reply to this email and we'll be happy to help.
-                </p>
-              </div>
-            </div>
-          `,
-          from_name: 'Curiosity Led Platform'
+      const emailPromises = selectedData.map((assessment) =>
+        base44.functions.invoke('sendAppEmail', {
+          task: 'assessment_reminder',
+          input: { to: assessment.email, name: assessment.user_name },
         })
       );
-
       await Promise.all(emailPromises);
       toast.success(`Reminders sent to ${selectedData.length} user(s)`);
       setSelectedAssessments([]);

@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
 
         // Send notification to user
         try {
-          await base44.integrations.Core.SendEmail({
+          await base44.asServiceRole.integrations.Core.SendEmail({
             from_name: 'Curiosity Led',
             to: user.email,
             subject: 'Account Access Expired',

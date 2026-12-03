@@ -57,7 +57,7 @@ For each request, recommend the best Program Admin considering:
 
 Return recommendations as a JSON array.`;
 
-    const response = await base44.integrations.Core.InvokeLLM({
+    const response = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt,
       response_json_schema: {
         type: "object",

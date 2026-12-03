@@ -356,13 +356,13 @@ export default function ParticipantManagement() {
       const entity = getSelectedEntity();
 
       for (const email of emails) {
-        await base44.integrations.Core.SendEmail({
-          to: email,
-          subject: `You're invited to enroll in ${entity?.name || entity?.title}`,
-          body: `<h2>Enrollment Invitation</h2>
-            <p>${inviteMessage || `You have been invited to enroll in ${entity?.name || entity?.title}.`}</p>
-            <p>Please log in to complete your enrollment.</p>
-            <p>Best regards,<br/>${user.full_name || 'Program Manager'}</p>`
+        await base44.functions.invoke('sendAppEmail', {
+          task: 'enrollment_invitation',
+          input: {
+            to: email,
+            entityName: entity?.name || entity?.title,
+            message: inviteMessage,
+          },
         });
       }
 

@@ -51,7 +51,7 @@ Respond ONLY with valid JSON matching this schema:
   "due_date": "YYYY-MM-DD" or null
 }`;
 
-    const parsed = await base44.integrations.Core.InvokeLLM({
+    const parsed = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt: parsingPrompt,
       add_context_from_internet: false,
       response_json_schema: {
