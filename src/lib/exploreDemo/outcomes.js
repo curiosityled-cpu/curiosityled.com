@@ -321,7 +321,7 @@ export const OUTCOMES = [
     blurb:
       "Aggregate leadership health, a board pack that arrives on time, and not one individual answer exposed along the way.",
     transition:
-      "Every one of those moments leaves a trace. Act four steps back to the person who owns all of it — and who has to answer for it on Monday.",
+      "Every one of those moments leaves a trace. Let's step back to the people who own all of it — HR and the Executive Team.",
     tracks: {
       moments: [execHub, execReport, execSend],
     },
