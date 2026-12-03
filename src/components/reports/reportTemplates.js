@@ -174,6 +174,18 @@ export const BUILTIN_TEMPLATES = [
     output_format: 'pdf', schedule_interval: 'weekly'
   },
   {
+    id: 'quarterly_board_pack',
+    name: 'Quarterly Board Pack',
+    description: 'The same board pack every quarter: leadership health, bench coverage, goals, learning velocity and assessments, pulled from the hub and the report library in one fixed section order',
+    category: 'Board Reporting',
+    audience: 'User Level 3',
+    icon: Building2, color: 'bg-[#0202ff]',
+    estimatedTime: '5-7 min', frequency: 'Quarterly',
+    metrics: ['avg_leadership_score', 'total_leaders', 'at_risk_leaders', 'high_potential_leaders', 'goal_completion_rate', 'learning_completion_rate', 'journey_completion_rate', 'total_assessments'],
+    filters: { timeframe: '12months', division: 'all', level: 'all', tenure: 'all' },
+    output_format: 'pdf', schedule_interval: 'every_n_days', schedule_every_n_days: 91
+  },
+  {
     id: 'executive_dashboard_summary',
     name: 'Executive Dashboard Summary',
     description: 'Complete organizational overview with all key metrics, trends, risks, and opportunities in a single comprehensive report',

@@ -15,6 +15,7 @@ import JourneyAssigneePicker from "@/components/dev-manager/JourneyAssigneePicke
 import LearningResourcePicker from "@/components/dev-manager/LearningResourcePicker";
 import ExperienceLibraryPicker from "@/components/dev-manager/ExperienceLibraryPicker";
 import SignalPicker from "@/components/dev-manager/SignalPicker";
+import JourneyStartField from "@/components/dev-manager/JourneyStartField";
 
 const STATUSES = ["active", "paused", "completed", "draft", "published", "archived", "cancelled"];
 const TEMPLATE_CATEGORIES = ["technical", "leadership", "sales", "operations", "compliance", "onboarding", "general", "custom"];
@@ -88,6 +89,7 @@ function LearningItemRow({ item, onChange, onRemove }) {
 export default function JourneyEditor({ open, onClose, onSaved, journey, user, users }) {
   const { activeClientId } = useClient();
   const [form, setForm] = useState(null);
+  const [startRule, setStartRule] = useState({ mode: "on_assignment", offset_days: 0 });
   const [saving, setSaving] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
   const [showExperiencePicker, setShowExperiencePicker] = useState(false);
@@ -128,6 +130,19 @@ export default function JourneyEditor({ open, onClose, onSaved, journey, user, u
       });
     }
   }, [open, journey, user]);
+
+  // The journey's start rule lives beside it, so editing a journey loads its rule too.
+  useEffect(() => {
+    if (!open) return;
+    if (!journey?.id) {
+      setStartRule({ mode: "on_assignment", offset_days: 0 });
+      return;
+    }
+    base44.entities.JourneyStartRule
+      .filter({ journey_id: journey.id })
+      .then((rows) => setStartRule(rows?.[0] || { mode: "on_assignment", offset_days: 0 }))
+      .catch(() => setStartRule({ mode: "on_assignment", offset_days: 0 }));
+  }, [open, journey?.id]);
 
   if (!open || !form) return null;
 
@@ -241,13 +256,32 @@ Keep it practical and specific to the title.`,
         payload.points_value = form.points_value || undefined;
       }
 
-      if (isEdit) {
-        await base44.entities.Journey.update(journey.id, payload);
-        toast.success("Journey updated");
-      } else {
-        await base44.entities.Journey.create(payload);
-        toast.success("Journey created");
+      const saved = isEdit
+        ? await base44.entities.Journey.update(journey.id, payload)
+        : await base44.entities.Journey.create(payload);
+
+      // One start rule per journey: created with the journey, updated when it changes.
+      const savedId = saved?.id || journey?.id;
+      if (savedId) {
+        const rulePayload = {
+          journey_id: savedId,
+          client_id: payload.client_id,
+          mode: startRule?.mode || "on_assignment",
+          offset_days: Number(startRule?.offset_days) || 0,
+          updated_by_email: user.email,
+        };
+        const existingRules = await base44.entities.JourneyStartRule.filter({ journey_id: savedId });
+        if (existingRules?.length) {
+          await base44.entities.JourneyStartRule.update(existingRules[0].id, rulePayload);
+        } else {
+          await base44.entities.JourneyStartRule.create({
+            ...rulePayload,
+            created_by_email: user.email,
+          });
+        }
       }
+
+      toast.success(isEdit ? "Journey updated" : "Journey created");
       onSaved();
     } catch (err) {
       console.error(err);
@@ -324,6 +358,9 @@ Keep it practical and specific to the title.`,
                 : "Learners complete resources in any order."}
             </p>
           </div>
+
+          {/* Start rule — when the journey opens for its learners */}
+          <JourneyStartField value={startRule} onChange={setStartRule} />
 
           {/* Content library checkbox (role-gated) */}
           {canManageLibrary && (

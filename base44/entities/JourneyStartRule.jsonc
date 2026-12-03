@@ -1,0 +1,183 @@
+{
+  "name": "JourneyStartRule",
+  "type": "object",
+  "description": "When a journey opens for the people assigned to it. 'on_assignment' opens it the moment it is assigned; 'on_hire_date' opens it from the person's start date plus an offset, so a new-hire first week starts by itself instead of waiting for an administrator.",
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "description": "ID of the client (tenant) this rule belongs to, taken from the journey so the rule is scoped with it."
+    },
+    "journey_id": {
+      "type": "string",
+      "description": "ID of the Journey this start rule applies to. One rule per journey."
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "on_assignment",
+        "on_hire_date"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "default": "on_assignment",
+      "description": "on_assignment \u2014 the journey opens as soon as it is assigned. on_hire_date \u2014 the journey opens on the person's start date plus offset_days."
+    },
+    "offset_days": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 365,
+      "default": 0,
+      "description": "Days after the hire date before the journey opens (only used when mode is on_hire_date)."
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Email of the administrator who set the rule."
+    },
+    "updated_by_email": {
+      "type": "string",
+      "description": "Email of the administrator who last changed the rule."
+    }
+  },
+  "required": [
+    "journey_id"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "Admin Level 1"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.client_id": "{{user.data.client_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "Admin Level 1"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "role": "Platform Admin"
+          }
+        }
+      ]
+    }
+  }
+}

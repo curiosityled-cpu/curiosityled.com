@@ -75,6 +75,9 @@ export default function CreateReportDialog({
       setFilters(initialTemplate.filters || { timeframe: '6months', division: 'all', level: 'all', tenure: 'all' });
       setOutputFormat(initialTemplate.output_format || 'pdf');
       setScheduleInterval(initialTemplate.default_schedule_interval || initialTemplate.schedule_interval || 'once');
+      if (initialTemplate.schedule_every_n_days) {
+        setScheduleEveryNDays(initialTemplate.schedule_every_n_days);
+      }
       setSelectedFields([]);
     }
   }, [initialTemplate, open]);

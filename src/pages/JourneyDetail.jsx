@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, CheckCircle2, Clock, Layers, Loader2 } from "lucide-react";
+import { ArrowLeft, CalendarClock, CheckCircle2, Clock, Layers, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { dueMeta, DUE_TONE_CLASSES } from "@/lib/learning";
@@ -30,6 +30,7 @@ export default function JourneyDetail() {
 
   const [journey, setJourney] = useState(null);
   const [enrollment, setEnrollment] = useState(null);
+  const [startRule, setStartRule] = useState(null);
   const [resources, setResources] = useState({});
   const [loading, setLoading] = useState(true);
   const [busyKey, setBusyKey] = useState(null);
@@ -47,16 +48,18 @@ export default function JourneyDetail() {
         ...new Set(journeySteps(found).filter((step) => step.kind === "resource").map((step) => step.id)),
       ].filter((id) => typeof id === "string" && RECORD_ID.test(id));
 
-      const [enrollmentRows, resourceRows] = await Promise.all([
+      const [enrollmentRows, resourceRows, ruleRows] = await Promise.all([
         base44.entities.JourneyEnrollment
           .filter({ journey_id: journeyId, user_email: email })
           .catch(() => []),
         resourceIds.length
           ? base44.entities.LearningResource.filter({ id: { $in: resourceIds } }).catch(() => [])
           : Promise.resolve([]),
+        base44.entities.JourneyStartRule.filter({ journey_id: journeyId }).catch(() => []),
       ]);
 
       setEnrollment(enrollmentRows?.[0] || null);
+      setStartRule(ruleRows?.[0] || null);
       setResources(
         Object.fromEntries((Array.isArray(resourceRows) ? resourceRows : []).map((row) => [row.id, row]))
       );
@@ -78,6 +81,18 @@ export default function JourneyDetail() {
     [enrollment]
   );
   const due = dueMeta(enrollment?.due_date || journey?.target_date);
+
+  // A hire-date journey opens from the person's start date, so the first week
+  // begins by itself — nothing waits for an administrator to press send.
+  const hireDate = user?.start_date || user?.data?.start_date || null;
+  const opensOn = useMemo(() => {
+    if (startRule?.mode !== "on_hire_date" || !hireDate) return null;
+    const date = new Date(`${hireDate}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return null;
+    date.setDate(date.getDate() + (Number(startRule.offset_days) || 0));
+    return date;
+  }, [startRule, hireDate]);
+  const notOpenYet = !!opensOn && opensOn.getTime() > Date.now();
   const next = useMemo(
     () => (journey ? nextContentItem(journey, enrollment?.content_progress) : null),
     [journey, enrollment]
@@ -158,6 +173,40 @@ export default function JourneyDetail() {
         >
           <ArrowLeft className="h-4 w-4" /> Back to my development
         </Link>
+      </div>
+    );
+  }
+
+  if (notOpenYet) {
+    return (
+      <div className="pf-canvas min-h-screen pb-16">
+        <div className="mx-auto w-full max-w-4xl px-4 pt-5 sm:px-6 lg:px-8">
+          <Link
+            to="/my-development"
+            className="inline-flex items-center gap-2 text-sm text-[var(--pf-muted)] transition-colors hover:text-[var(--pf-text)]"
+          >
+            <ArrowLeft className="h-4 w-4" /> My development
+          </Link>
+
+          <div className="mt-6 rounded-3xl border border-[var(--pf-soft-border)] bg-[var(--pf-surface)] p-8 text-center shadow-sm">
+            <CalendarClock className="mx-auto mb-3 h-9 w-9 text-[var(--pf-muted)]/50" />
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--pf-muted)]">
+              Starts on your hire date
+            </p>
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[var(--pf-text)]">
+              {journey.title}
+            </h1>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--pf-muted)]">
+              This journey opens on{" "}
+              {opensOn.toLocaleDateString(undefined, {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
+              . Your first week starts by itself — nobody has to send it to you.
+            </p>
+          </div>
+        </div>
       </div>
     );
   }
