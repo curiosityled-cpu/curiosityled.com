@@ -42,7 +42,9 @@ Deno.serve(async (req) => {
         // belonging to their own tenant.
         if (user.app_role !== 'Platform Admin') {
           const callerClientId = tenant?.client_id || null;
-          if (commission.client_id && commission.client_id !== callerClientId) {
+          // Fail closed: a commission with no tenant stamp is platform-owned, so a
+          // tenant administrator may not approve it.
+          if (!commission.client_id || !callerClientId || commission.client_id !== callerClientId) {
             results.failed.push({ id: commissionId, error: 'Outside your tenant' });
             continue;
           }

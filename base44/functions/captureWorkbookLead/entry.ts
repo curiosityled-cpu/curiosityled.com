@@ -1,13 +1,79 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { escapeHtml } from '../../shared/safeResponses.ts';
+import {
+  buildLeadConfirmEmail,
+  buildLeadConfirmLink,
+  leadPage,
+  readLeadConfirm,
+} from '../../shared/leadCapture.ts';
 
 const WORKBOOK_URL =
   'https://base44.app/api/apps/69d4650b54be3dc79a1fd0b9/files/mp/public/69d4650b54be3dc79a1fd0b9/e9982f6b0_Curiosity-Led-Succession-Planning-Workbook.pdf';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const DUPLICATE_WINDOW_MS = 2 * 60 * 1000;
+const CONFIRM_URL = 'https://curiosity-led.base44.app/functions/captureWorkbookLead';
+
+/** The workbook itself — sent only once the recipient has opened the confirmation link. */
+function buildWorkbookHtml(firstName: string) {
+  const safeFirstName = escapeHtml(firstName);
+  return `<!doctype html><html><body style="margin:0;padding:0;background:#121317;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#121317;padding:24px 12px;">
+<tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;background:#ffffff;border-radius:12px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
+<tr><td style="background:#0202ff;padding:34px 36px;">
+<p style="margin:0 0 12px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#ffffff;font-weight:700;">Succession planning workbook</p>
+<h1 style="margin:0 0 16px;font-size:30px;line-height:1.15;color:#ffffff;font-weight:700;">Here is your workbook, ${safeFirstName}.</h1>
+<p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#e6e6ff;">Seven sections per critical role, each shipped with a completed worked example, so you can copy a filled-in template and defend your bench strength.</p>
+<a href="${WORKBOOK_URL}" style="display:inline-block;background:#ffffff;color:#0202ff;font-size:15px;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px;">Download the PDF</a>
+</td></tr>
+<tr><td style="padding:32px 36px 8px;">
+<p style="margin:0;font-size:16px;line-height:1.65;color:#6b7280;">Inside: the seven sections a board will ask about, a worked ICU example, the readiness scale that makes each rating auditable, and the review cadence that keeps the slate honest.</p>
+</td></tr>
+<tr><td style="padding:24px 36px 32px;">
+<p style="margin:0;font-size:13px;line-height:1.6;color:#6b7280;">You are receiving this because you requested the succession planning workbook from Curiosity Led.</p>
+</td></tr>
+<tr><td style="background:#0202ff;padding:22px 36px;">
+<p style="margin:0;font-size:13px;color:#ffffff;font-weight:700;">Curiosity Led</p>
+</td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+}
 
 export default async function (req) {
   try {
+    const base44 = createClientFromRequest(req);
+
+    // Confirmation link: this is what makes the public form a double opt-in.
+    // The workbook is only delivered to an address that opened the link we mailed.
+    if (req.method === 'GET') {
+      const confirm = await readLeadConfirm(new URL(req.url), 'workbook');
+      if (confirm.response) return confirm.response;
+      const service = base44.asServiceRole;
+      const rows = await service.entities.WorkbookLead
+        .filter({ id: confirm.leadId }, { limit: 1 })
+        .catch(() => []);
+      const lead = (Array.isArray(rows) ? rows : rows?.items || [])[0];
+      if (!lead || String(lead.email || '').toLowerCase() !== confirm.email) {
+        return leadPage('This link does not match a request.', 403);
+      }
+      const firstName = String(lead.full_name || '').trim().split(' ')[0] || 'there';
+      try {
+        await service.integrations.Core.SendEmail({
+          to: lead.email,
+          subject: 'Your succession planning workbook',
+          html: buildWorkbookHtml(firstName),
+          text: `Here is your workbook, ${firstName}.\n\nDownload the PDF: ${WORKBOOK_URL}\n\nInside: the seven sections a board will ask about, a worked ICU example, the readiness rule that makes every rating auditable, and the review cadence that keeps the slate honest.`,
+          from_name: 'Curiosity Led',
+          category: 'transactional',
+        });
+        await service.entities.WorkbookLead.update(lead.id, { email_status: 'sent' }).catch(() => null);
+      } catch (emailFailure) {
+        return leadPage('We could not send the workbook just now. Please open the link again in a moment.', 502);
+      }
+      return leadPage('Your workbook is on its way. Check your inbox.');
+    }
+
     const body = await req.json().catch(() => ({}));
     const fullName = String(body.full_name || '').trim().slice(0, 120);
     const email = String(body.email || '').trim().toLowerCase().slice(0, 254);
@@ -24,7 +90,6 @@ export default async function (req) {
       return Response.json({ error: 'Consent is required before we can send the workbook.' }, { status: 400 });
     }
 
-    const base44 = createClientFromRequest(req);
     const service = base44.asServiceRole;
 
     // This endpoint is public and emails an address the caller chooses, so it must
@@ -68,8 +133,9 @@ export default async function (req) {
     const isDuplicate =
       latest && Date.now() - new Date(latest.created_date).getTime() < DUPLICATE_WINDOW_MS;
 
+    let leadId = latest?.id || null;
     if (!isDuplicate) {
-      await service.entities.WorkbookLead.create({
+      const created = await service.entities.WorkbookLead.create({
         full_name: fullName,
         email,
         phone,
@@ -79,41 +145,31 @@ export default async function (req) {
         source_article: 'Template for Succession Planning: Fill-in-the-Blank Guide',
         email_status: 'skipped',
       });
+      leadId = created?.id || leadId;
     }
 
     const firstName = fullName.split(' ')[0];
-    const safeFirstName = escapeHtml(firstName);
-    const html = `<!doctype html><html><body style="margin:0;padding:0;background:#121317;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#121317;padding:24px 12px;">
-<tr><td align="center">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;background:#ffffff;border-radius:12px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
-<tr><td style="background:#0202ff;padding:34px 36px;">
-<p style="margin:0 0 12px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#ffffff;font-weight:700;">Succession planning workbook</p>
-<h1 style="margin:0 0 16px;font-size:30px;line-height:1.15;color:#ffffff;font-weight:700;">Here is your workbook, ${safeFirstName}.</h1>
-<p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#e6e6ff;">Seven sections per critical role, each shipped with a completed worked example, so you can copy a filled-in template and defend your bench strength.</p>
-<a href="${WORKBOOK_URL}" style="display:inline-block;background:#ffffff;color:#0202ff;font-size:15px;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px;">Download the PDF</a>
-</td></tr>
-<tr><td style="padding:32px 36px 8px;">
-<p style="margin:0;font-size:16px;line-height:1.65;color:#6b7280;">Inside: the seven sections a board will ask about, a worked ICU example, the readiness scale that makes each rating auditable, and the review cadence that keeps the slate honest.</p>
-</td></tr>
-<tr><td style="padding:24px 36px 32px;">
-<p style="margin:0;font-size:13px;line-height:1.6;color:#6b7280;">You are receiving this because you requested the succession planning workbook from Curiosity Led.</p>
-</td></tr>
-<tr><td style="background:#0202ff;padding:22px 36px;">
-<p style="margin:0;font-size:13px;color:#ffffff;font-weight:700;">Curiosity Led</p>
-</td></tr>
-</table>
-</td></tr></table>
-</body></html>`;
+    const confirmUrl = await buildLeadConfirmLink(CONFIRM_URL, leadId, email, 'workbook');
+    if (!confirmUrl) {
+      return Response.json(
+        { error: 'We saved your details but could not prepare the confirmation email. Please try again in a moment.' },
+        { status: 502 }
+      );
+    }
+    const confirmEmail = buildLeadConfirmEmail(
+      firstName,
+      'succession planning workbook',
+      confirmUrl
+    );
 
     let emailSent = false;
     let emailError = '';
     try {
       await service.integrations.Core.SendEmail({
         to: email,
-        subject: 'Your succession planning workbook',
-        html,
-        text: `Here is your workbook, ${firstName}.\n\nDownload the PDF: ${WORKBOOK_URL}\n\nInside: the seven sections a board will ask about, a worked ICU example, the readiness rule that makes every rating auditable, and the review cadence that keeps the slate honest.\n\nYou are receiving this because you requested the succession planning workbook from Curiosity Led.`,
+        subject: 'Confirm your email to get the workbook',
+        html: confirmEmail.html,
+        text: confirmEmail.text,
         from_name: 'Curiosity Led',
         category: 'transactional',
       });
@@ -136,7 +192,12 @@ export default async function (req) {
       }
     }
 
-    return Response.json({ success: true, download_url: WORKBOOK_URL, email_sent: emailSent });
+    return Response.json({
+      success: true,
+      download_url: WORKBOOK_URL,
+      email_sent: emailSent,
+      confirmation_sent: emailSent,
+    });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

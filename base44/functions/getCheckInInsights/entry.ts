@@ -48,6 +48,22 @@ export default async function(req: Request): Promise<Response> {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
+    // Organisational scope returns every colleague's check-ins, so it is limited
+    // to the roles that already see org-wide data (the Insights page's own org
+    // audience) — never to any employee who calls the function directly.
+    const callerRole = String(user.app_role || user.data?.app_role || user.role || "");
+    const ORG_VIEWER_ROLES = [
+      "admin",
+      "Platform Admin",
+      "Super Administrator",
+      "Partner Business Administrator",
+      "Admin Level 1",
+      "Admin Level 2",
+      "HRBP",
+      "Analyst",
+      "Executive",
+    ];
+
     const body = await req.json().catch(() => ({}));
     const scope: string = body.scope === "org" ? "org" : "team";
     // How much of the caller's own line the view covers:
@@ -135,6 +151,12 @@ export default async function(req: Request): Promise<Response> {
     };
 
     if (scope === "org") {
+      if (!ORG_VIEWER_ROLES.includes(callerRole)) {
+        return Response.json(
+          { error: "Forbidden — organisational check-in insights are limited to administrators, HR and executives" },
+          { status: 403 }
+        );
+      }
       if (!clientId) {
         return Response.json({ error: "No client linked to your account" }, { status: 403 });
       }

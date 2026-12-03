@@ -1,4 +1,10 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
+import {
+  asList,
+  isReviewAdmin,
+  normEmail,
+  resolveReviewTenant,
+} from '../../shared/reviewCycleCore.ts';
 
 /**
  * Creates a DevelopmentPlan from a completed manager review.
@@ -24,12 +30,21 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({ error: "review_cycle_id and employee_email required" }, { status: 400 });
     }
 
+    const svc = base44.asServiceRole;
+
+    // The tenant is resolved on the server: a cycle belonging to another
+    // organisation is not found here, whatever id the caller names.
+    const tenant = await resolveReviewTenant(base44, user, body.client_id);
+    if (tenant.response) return tenant.response;
+
     // Get the cycle
-    const cycle = await base44.asServiceRole.entities.CustomForm.get(review_cycle_id);
-    if (!cycle) return Response.json({ error: "Review cycle not found" }, { status: 404 });
+    const cycle = await svc.entities.CustomForm.get(review_cycle_id);
+    if (!cycle || (cycle.client_id || "") !== tenant.clientId) {
+      return Response.json({ error: "Review cycle not found" }, { status: 404 });
+    }
 
     // Get the manager review submission
-    const submissions = await base44.asServiceRole.entities.CustomFormSubmission.filter({
+    const submissions = await svc.entities.CustomFormSubmission.filter({
       review_cycle_id,
       linked_employee_email: employee_email,
       submitter_role: "manager",
@@ -41,6 +56,26 @@ export default async function(req: Request): Promise<Response> {
     }
 
     const mgrSub = submissions[0];
+
+    // ── Authorize ────────────────────────────────────────────────────────────
+    // The manager's review is confidential: only an HR admin, the employee's
+    // assigned manager, or the employee themselves once the review has been
+    // acknowledged (released to them) may read it or build a plan from it.
+    const callerEmail = normEmail(user.email);
+    const employeeKey = normEmail(employee_email);
+    const participants = asList(
+      await svc.entities.ReviewParticipant.filter({ review_cycle_id, employee_email })
+    );
+    const participant =
+      participants.find((p: any) => normEmail(p.employee_email) === employeeKey) || null;
+    const isManager = !!participant && normEmail(participant.manager_email) === callerEmail;
+    const isSelf = employeeKey === callerEmail;
+    if (!isReviewAdmin(user) && !isManager && !(isSelf && mgrSub.status === "acknowledged")) {
+      return Response.json(
+        { error: "Forbidden — this review is not yours to act on" },
+        { status: 403 }
+      );
+    }
     const responses = mgrSub.responses || {};
 
     // Check if a development plan already exists for this cycle + employee

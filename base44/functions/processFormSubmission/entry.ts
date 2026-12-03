@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
+import { resolveActiveClient } from '../../shared/tenantContext.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -46,6 +47,20 @@ Deno.serve(async (req) => {
     }
 
     const form = forms[0];
+
+    // The form's tenant must be the caller's own. Without this an admin of one
+    // organisation could trigger entity creation inside another organisation
+    // from its form responses, simply by naming a submission id.
+    if (!isOwner) {
+      const isPlatformAdmin = user.app_role === 'Platform Admin';
+      if (!isPlatformAdmin) {
+        const tenant = await resolveActiveClient(base44, user);
+        const callerClientId = tenant?.client_id || null;
+        if (!form.client_id || form.client_id !== callerClientId) {
+          return Response.json({ error: 'Form not found' }, { status: 404 });
+        }
+      }
+    }
 
     // Check if integration is enabled
     if (!form.integration_config?.enabled) {

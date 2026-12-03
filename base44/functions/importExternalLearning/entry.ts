@@ -54,6 +54,11 @@ const toDate = (value) => {
   return parsed.toISOString().slice(0, 10);
 };
 
+const sha256Hex = async (value: string) => {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+};
+
 export default async function (req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
@@ -66,11 +71,45 @@ export default async function (req: Request): Promise<Response> {
     const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
     const expectedKey = secrets.get('PERFORMANCE_SYNC_API_KEY');
     const keyCandidate = req.headers.get('x-api-key') || body.api_key || bearerToken || '';
-    const keyValid = !!expectedKey && !!keyCandidate && keyCandidate === expectedKey;
+
+    // The app-wide sync key cannot say which tenant a caller belongs to, so it is
+    // no longer accepted from outside: the tenant now comes FROM the key. An
+    // external caller presents a tenant-scoped key (ProvisioningApiKey, stored
+    // hashed); internal automations may still name a client directly.
+    const keyHash = keyCandidate ? await sha256Hex(keyCandidate) : '';
+    const keyRows = keyHash
+      ? await base44.asServiceRole.entities.ProvisioningApiKey
+          .filter({ key_hash: keyHash }, { limit: 5 })
+          .catch(() => [])
+      : [];
+    const tenantKey = (Array.isArray(keyRows) ? keyRows : keyRows?.items || []).find(
+      (row: any) =>
+        row?.client_id &&
+        (row.status || 'ACTIVE') === 'ACTIVE' &&
+        (!row.expires_at || new Date(row.expires_at).getTime() > Date.now())
+    );
+    const tenantKeyClientId = tenantKey?.client_id || null;
+    const legacySharedKey = !!expectedKey && !!keyCandidate && keyCandidate === expectedKey;
 
     let clientId = body.client_id;
     let importedBy = 'system';
-    let authorized = isInternalCall(req) || keyValid;
+    let authorized = isInternalCall(req) || !!tenantKeyClientId;
+
+    if (tenantKeyClientId) {
+      // The key's tenant wins; a different client named in the body is refused.
+      if (body.client_id && body.client_id !== tenantKeyClientId) {
+        return Response.json({ error: 'Forbidden — client is outside this key' }, { status: 403 });
+      }
+      clientId = tenantKeyClientId;
+    } else if (legacySharedKey && !isInternalCall(req)) {
+      return Response.json(
+        {
+          error:
+            'A tenant-scoped API key is required. The shared sync key cannot select an organization.'
+        },
+        { status: 403 }
+      );
+    }
 
     if (!authorized) {
       const caller = await base44.auth.me().catch(() => null);

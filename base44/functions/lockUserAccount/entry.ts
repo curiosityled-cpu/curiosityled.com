@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
-import { resolveUserScope, attachPartnerClientIds, isUserInScope } from '../../shared/userScope.ts';
+import { resolveUserScope, attachPartnerClientIds, isUserInScope, roleTier } from '../../shared/userScope.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -38,6 +38,16 @@ Deno.serve(async (req) => {
     // Security: Tenant scoping — target must be in caller's scope
     if (!isUserInScope(targetUser, scope)) {
       return Response.json({ error: 'Access denied — user not in your organization' }, { status: 403 });
+    }
+
+    // A caller may only lock accounts strictly below their own privilege tier:
+    // an Admin Level 2 must never be able to lock the Super Administrator who
+    // could undo the action.
+    if (roleTier(targetUser.app_role || '') >= roleTier(currentUser.app_role || '')) {
+      return Response.json(
+        { error: 'Access denied — cannot lock a user at or above your privilege level' },
+        { status: 403 }
+      );
     }
 
     // Prevent locking yourself

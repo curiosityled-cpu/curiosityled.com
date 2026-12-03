@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
-import { resolveUserScope, attachPartnerClientIds, isUserInScope } from '../../shared/userScope.ts';
+import { resolveUserScope, attachPartnerClientIds, isUserInScope, roleTier } from '../../shared/userScope.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -58,9 +58,11 @@ Deno.serve(async (req) => {
           continue;
         }
 
-        // Skip Platform Admins unless you are one
-        if (targetUser.app_role === 'Platform Admin' && currentUser.app_role !== 'Platform Admin') {
-          results.failed.push({ userId, error: 'Cannot suspend Platform Admin accounts' });
+        // A caller may only change accounts strictly below their own privilege
+        // tier — an Admin Level 2 must not be able to suspend a Super
+        // Administrator. This also covers Platform Admin targets.
+        if (roleTier(targetUser.app_role || '') >= roleTier(currentUser.app_role || '')) {
+          results.failed.push({ userId, error: 'Cannot change an account at or above your privilege level' });
           continue;
         }
 
