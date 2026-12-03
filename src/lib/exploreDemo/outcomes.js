@@ -129,7 +129,7 @@ const shiftUserDone = {
   beat: "Perform",
   feature: "Check-ins",
   narration:
-    "One from a link, one from the app, and both sit in the same place. Nobody reconciles anything at 06:00.",
+    "One from a link, one from the app, and both sit in the same place. Nobody reconciles anything at 6:00.",
   action: { id: "see-perform", label: "See it in Perform" },
 };
 
