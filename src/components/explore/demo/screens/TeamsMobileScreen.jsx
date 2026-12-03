@@ -48,7 +48,7 @@ export default function TeamsMobileScreen({ activeAction, onAction, onInert }) {
               A
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[9.5px] text-[#707070]">Atreus · 05:45</p>
+              <p className="text-[9.5px] text-[#707070]">Atreus · 5:45</p>
               <p className="mt-1 text-[11.5px] leading-[1.45] text-[#242424]">
                 Morning Marcus. Before you clock in — five quick measures, forty seconds. Your
                 manager sees the summary, never your notes.

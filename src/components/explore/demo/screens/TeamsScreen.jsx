@@ -190,13 +190,13 @@ export default function TeamsScreen({ variant = "checkin-card", activeAction, on
             <div className="flex flex-1 flex-col gap-4 bg-[#fafafa] p-4">
               {variant === "checkin-card" && (
                 <>
-                  <Message name="Aisha Rahman" initials="AR" time="05:41" color="#8764b8">
+                  <Message name="Aisha Rahman" initials="AR" time="5:41" color="#8764b8">
                     <p className="text-[12.5px] leading-[1.5] text-[#242424]">
                       Morning all — inbound is late again. Two pickers down on this shift.
                     </p>
                   </Message>
 
-                  <Message name="Atreus" bot time="05:45">
+                  <Message name="Atreus" bot time="5:45">
                     <AdaptiveCard>
                       <div className="flex items-center gap-2 border-b border-[#e1dfdd] px-3 py-2">
                         <span className="flex h-6 w-6 items-center justify-center rounded bg-[#0202ff] text-[10px] font-bold text-white">

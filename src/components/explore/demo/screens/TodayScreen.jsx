@@ -116,7 +116,7 @@ export default function TodayScreen({ activeAction, onAction, onInert }) {
                 Also in Teams
               </p>
               <p className="mt-1 text-[11.5px] leading-[1.5] text-[var(--ld-muted)]">
-                Atreus posts the same check-in to the shift channel at 05:45. Same record either way.
+                Atreus posts the same check-in to the shift channel at 5:45. Same record either way.
               </p>
             </div>
           </ZoneCard>

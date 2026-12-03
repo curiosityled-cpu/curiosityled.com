@@ -14,7 +14,7 @@ export default function PhoneFrame({ url, children, caption }) {
         <div className="absolute left-1/2 top-1.5 z-20 h-1.5 w-16 -translate-x-1/2 rounded-full bg-black/60" />
         <div className="overflow-hidden rounded-[1.85rem] bg-white">
           <div className="flex items-center justify-between bg-[#0b0b12] px-4 pb-1 pt-2 text-[9.5px] font-semibold text-white/90">
-            <span>05:45</span>
+            <span>5:45</span>
             <span className="flex items-center gap-1">
               <span className="h-1.5 w-1.5 rounded-full bg-white/70" />
               <span className="h-2 w-3 rounded-sm border border-white/60" />
