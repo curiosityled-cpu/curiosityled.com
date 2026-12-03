@@ -46,10 +46,6 @@ const firstWelcome = {
   narration:
     "Day one starts in Teams: one message, one week, five short modules in the order they matter.",
   action: { id: "teams-open", label: "Open week one" },
-  flag: {
-    level: "pilot",
-    text: "The welcome card is built. It is triggered by an administrator, not by the hire date.",
-  },
 };
 
 const firstJourney = {
@@ -89,10 +85,6 @@ const shiftTeamsMobile = {
   narration:
     "5:45. Most of the crew never open a platform before a shift, so Atreus sends the check-in to the phone they already have in their hand.",
   action: { id: "teams-link", label: "Open the check-in" },
-  flag: {
-    level: "pilot",
-    text: "The card and the private link are built. The 5:45 send is still scheduled by hand.",
-  },
 };
 
 const shiftIcForm = {
@@ -167,10 +159,6 @@ const earlyReview = {
   narration:
     "The 1:1 becomes a review input: what changed, what was agreed, and what the goal is now.",
   action: { id: "share-review", label: "Share with Marcus" },
-  flag: {
-    level: "pilot",
-    text: "The review record is built. Pulling a 1:1 note into it is still manual.",
-  },
 };
 
 const earlyTeams = {
@@ -182,10 +170,6 @@ const earlyTeams = {
   narration:
     "In Teams, Atreus rehearses the follow-up with her before the week gets away. Same thread, same day.",
   action: { id: "teams-reply", label: "Send your reply" },
-  flag: {
-    level: "pilot",
-    text: "Atreus answers in Teams today. A scored rehearsal inside the chat is not built.",
-  },
 };
 
 const earlyRecognition = {
@@ -195,10 +179,6 @@ const earlyRecognition = {
   narration:
     "Four conversations logged becomes a coaching milestone, visible to her manager without a status report.",
   action: { id: "open-achievements", label: "Open achievements" },
-  flag: {
-    level: "not_built",
-    text: "No badge rule watches coaching conversations yet. The milestone here is illustrative.",
-  },
 };
 
 /* ── Act 4 · What HR and the board see ────────────────────────────────────── */
@@ -229,10 +209,6 @@ const execSend = {
   narration:
     "It reaches six directors before the Monday meeting, with the numbers everyone has been working from all week.",
   action: { id: "send-board-pack", label: "Send it to the board" },
-  flag: {
-    level: "pilot",
-    text: "Scheduled delivery is built. The board-pack template is still assembled by hand each quarter.",
-  },
 };
 
 export const OUTCOMES = [
