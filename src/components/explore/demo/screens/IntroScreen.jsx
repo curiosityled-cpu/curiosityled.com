@@ -21,7 +21,7 @@ const HELP = [
     icon: Users2,
     who: "Managers",
     lines: [
-      "A brief before the 1:1, drawn from what the team already said.",
+      "A brief and coaching before the 1:1, drawn from what the team already said.",
       "A rehearsal for the hard conversation, before it happens.",
       "Nothing to write up afterwards.",
     ],
@@ -37,11 +37,11 @@ const HELP = [
   },
   {
     icon: Building2,
-    who: "BPO organisations",
+    who: "BPO organizations",
     lines: [
-      "Hundreds of frontline staff who never log in.",
-      "One link in Teams, four taps, done before the shift.",
-      "Supervisors act on it the same morning.",
+      "Enterprise-wide leadership intelligence",
+      "Performance management and succession support",
+      "All in one place and delivered right in Teams",
     ],
   },
 ];

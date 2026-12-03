@@ -31,7 +31,7 @@ const introHelps = {
   beat: "Why",
   feature: "Who it is for",
   narration:
-    "Managers get a brief before the conversation. HR gets leadership health by stage, never an individual's answers. BPO operations get every shift checked in without asking the floor to log in.",
+    "Managers get a brief and coaching before the conversation. HR gets leadership health by stage, never an individual's answers. BPO organizations see how their managers are really improving across the enterprise.",
   action: { id: "intro-start", label: "Start with a new hire" },
 };
 

@@ -15,7 +15,7 @@ import { base44 } from "@/api/base44Client";
  * refuse to play it anyway.
  */
 
-const VOICE = "honey"; // warm and soft
+const VOICE = "honey"; // warm and soft, read in American English
 const CACHE_KEY = "cl-demo-narration-v1";
 const NATURAL = /(natural|samantha|ava|aria|jenny|allison|serena|karen|google us english|enhanced)/i;
 
@@ -77,9 +77,13 @@ export default function useNarration() {
     const pick = () => {
       const voices = window.speechSynthesis.getVoices() || [];
       const english = voices.filter((v) => /^en/i.test(v.lang || ""));
+      // American first: a British or Australian system voice is not the accent
+      // this walkthrough is read in.
+      const american = english.filter((v) => /^en[-_]us$/i.test(v.lang || ""));
       voiceRef.current =
+        american.find((v) => NATURAL.test(v.name)) ||
+        american[0] ||
         english.find((v) => NATURAL.test(v.name)) ||
-        english.find((v) => (v.lang || "").toLowerCase() === "en-us") ||
         english[0] ||
         voices[0] ||
         null;
@@ -159,7 +163,11 @@ export default function useNarration() {
 
       setSpeaking(true);
       try {
-        const result = await base44.integrations.Core.GenerateSpeech({ text, voice: VOICE });
+        const result = await base44.integrations.Core.GenerateSpeech({
+          text,
+          voice: VOICE,
+          language_code: "en",
+        });
         if (token !== tokenRef.current) return;
         if (!result?.url) throw new Error("no audio returned");
         writeCache(text, result.url);

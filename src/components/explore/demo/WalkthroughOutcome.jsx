@@ -124,7 +124,7 @@ export default function WalkthroughOutcome({ prototype, steps = [], onRestart, o
 
         <p className="mt-5 text-[11px] leading-[1.5] text-[var(--ld-muted)]">
           The data in this walkthrough is illustrative. Nothing here reads or changes a real
-          organisation.
+          organization.
         </p>
       </div>
     </div>
