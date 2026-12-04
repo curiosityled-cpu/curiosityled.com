@@ -154,12 +154,24 @@ export default async function (req: Request): Promise<Response> {
 
     const ttl = Math.min(Math.max(Number(expires_in) || 300, 60), 3600);
 
-    const { signed_url } = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({
-      file_uri,
-      expires_in: ttl,
-    });
+    let signed: any;
+    try {
+      signed = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({
+        file_uri,
+        expires_in: ttl,
+      });
+    } catch (error: any) {
+      // Storage refuses a path that is not in this app's storage — a deleted
+      // upload, or an address typed by hand. Say plainly that the file is not
+      // there instead of passing a generic failure back to the page.
+      const message = String(error?.message || '');
+      if (/invalid private file path|not found|404/i.test(message)) {
+        return Response.json({ error: 'File not found' }, { status: 404 });
+      }
+      throw error;
+    }
 
-    return Response.json({ signed_url });
+    return Response.json({ signed_url: signed?.signed_url });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
