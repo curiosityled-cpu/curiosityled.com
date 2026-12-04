@@ -52,7 +52,9 @@ export default async function(req: Request): Promise<Response> {
     } else if (body.file_url) {
       const urlCheck = validateExternalUrl(String(body.file_url));
       if (!urlCheck.valid) return Response.json({ error: urlCheck.error }, { status: 400 });
-      const fileRes = await fetch(body.file_url);
+      // No redirect following: a 302 to an internal address would otherwise
+      // bypass the host validation above.
+      const fileRes = await fetch(body.file_url, { redirect: "error" });
       csvText = await fileRes.text();
     } else {
       return Response.json({ error: "Either csv_text or file_url is required" }, { status: 400 });

@@ -214,9 +214,14 @@ export default async function(req: Request): Promise<Response> {
             .slice(0, MAX_LEADERS);
 
       const MIN_GROUP = 5;
-      // The group-size floor protects other people's anonymity; it does not
-      // apply to a viewer looking at nobody but themselves.
-      if ((anchorEmail || includeReports === "vertical") && emailsInScope.length < MIN_GROUP) {
+      // The floor protects other people's anonymity. It applies to every
+      // organisational group that includes someone besides the viewer — a
+      // leader drill-down and a direct-report view are no exception — and it
+      // does not apply to a viewer looking at nobody but themselves.
+      const includesOthers = emailsInScope.some(
+        (e) => normalizeEmail(e) !== normalizeEmail(userEmail)
+      );
+      if (includesOthers && emailsInScope.length < MIN_GROUP) {
         return Response.json({
           suppressed: true,
           reason: `Organisational insights require at least ${MIN_GROUP} managers to prevent identification.`,
@@ -454,6 +459,15 @@ export default async function(req: Request): Promise<Response> {
           (r) => r.custom_answers && r.custom_answers[entry.key] != null && r.custom_answers[entry.key] !== ""
         );
         insightsByKey[entry.key] = computeCustomInsights(records, entry.key, entry.response_type, entry.anchored_choices_options);
+      }
+    }
+
+    // Verbatim answers are personal. They are returned only to a viewer who may
+    // export individual rows (their own reporting line, or a platform operator),
+    // never in the aggregate organisational view.
+    if (!canExportIndividualRows) {
+      for (const value of Object.values(insightsByKey)) {
+        if (value && typeof value === "object") delete (value as any).recent_answers;
       }
     }
 

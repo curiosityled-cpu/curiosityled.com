@@ -59,12 +59,19 @@ Deno.serve(async (req) => {
       progress: 100
     });
 
-    // Award gamification points
+    // Award gamification points. The goal record — and so its points_value — is
+    // written by its creator, so the amount is clamped here: an earner can never
+    // mint points by setting a large value on their own goal.
+    const MAX_GOAL_POINTS = 500;
+    const requestedPoints = Number(goal.points_value);
+    const pointsToAward = Number.isFinite(requestedPoints) && requestedPoints > 0
+      ? Math.min(Math.round(requestedPoints), MAX_GOAL_POINTS)
+      : 200;
     try {
       await base44.asServiceRole.functions.invoke('awardPoints', {
         internal_secret: Deno.env.get('INTERNAL_FUNCTION_SECRET'),
         user_email: goal.created_by,
-        points_amount: goal.points_value || 200,
+        points_amount: pointsToAward,
         transaction_type: 'earned_activity',
         reason: `Completed goal: ${goal.title}`,
         related_entity_type: 'Goal',
@@ -78,7 +85,7 @@ Deno.serve(async (req) => {
     return Response.json({
       success: true,
       goal,
-      points_awarded: goal.points_value || 200
+      points_awarded: pointsToAward
     });
 
   } catch (error) {

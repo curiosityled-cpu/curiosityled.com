@@ -66,7 +66,7 @@ export default async function(req: Request): Promise<Response> {
     if (body.csv_text) {
       csvText = body.csv_text;
     } else if (body.file_url) {
-      const fileRes = await fetch(body.file_url);
+      const fileRes = await fetch(body.file_url, { redirect: 'error' });
       csvText = await fileRes.text();
     } else {
       return Response.json({ error: "Either csv_text or file_url is required" }, { status: 400 });

@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.7.1';
 import { resolveOrgSettings, channelEnabled } from '../../shared/orgNotificationSettings.ts';
+import { isValidActionUrl } from '../../shared/safeResponses.ts';
 
 /**
  * Production-ready secure backend function to create notifications for any user
@@ -16,20 +17,8 @@ function escapeHtml(str) {
         .replace(/'/g, '&#39;');
 }
 
-// Validate action_url is a relative app path or an https URL (no javascript: or data: schemes).
-function isValidActionUrl(url) {
-    if (!url) return true; // optional field
-    const trimmed = String(url).trim();
-    if (!trimmed) return true;
-    // Relative paths are safe (app-internal navigation)
-    if (trimmed.startsWith('/')) return true;
-    try {
-        const parsed = new URL(trimmed);
-        return parsed.protocol === 'https:';
-    } catch {
-        return false;
-    }
-}
+// action_url is validated by the shared helper: a relative app path or an https
+// URL only, so a protocol-relative "//host" link can never reach the email CTA.
 
 Deno.serve(async (req) => {
     try {

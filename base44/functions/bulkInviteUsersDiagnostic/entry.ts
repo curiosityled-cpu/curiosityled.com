@@ -37,7 +37,7 @@ testuser3@diagnostictest.com,InvalidRole,Test User Three`;
 
       // Test 2: CSV Fetch and Parse
       console.log('\n=== Test 2: CSV Fetch & Parse ===');
-      const csvResponse = await fetch(fileUrl);
+      const csvResponse = await fetch(fileUrl, { redirect: 'error' });
       if (!csvResponse.ok) {
         throw new Error(`Failed to fetch CSV: ${csvResponse.statusText}`);
       }

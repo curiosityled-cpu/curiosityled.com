@@ -32,6 +32,7 @@ export default function RequestDetailPanel({ requestId, onClose, onUpdate }) {
   const [saving, setSaving] = useState(false);
   const [programAdmins, setProgramAdmins] = useState([]);
   const [triaging, setTriaging] = useState(false);
+  const [decisionPacket, setDecisionPacket] = useState('');
 
   useEffect(() => {
     loadRequest();
@@ -474,7 +475,7 @@ export default function RequestDetailPanel({ requestId, onClose, onUpdate }) {
                         const { data } = await base44.functions.invoke('generateDecisionPacket', {
                           request_id: requestId
                         });
-                        await loadRequest();
+                        setDecisionPacket(data?.decision_packet || '');
                         toast.success('Decision packet generated');
                       } catch (error) {
                         toast.error('Failed to generate decision packet');
@@ -487,6 +488,23 @@ export default function RequestDetailPanel({ requestId, onClose, onUpdate }) {
                     📋 Generate Decision Packet
                   </Button>
                 )}
+              </div>
+            </div>
+          )}
+
+          {decisionPacket && (
+            <div className="pt-6 border-t">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-lg font-semibold">Decision Packet</h3>
+                <Badge variant="outline" className="text-amber-700 border-amber-300 bg-amber-50">
+                  AI-generated · unverified
+                </Badge>
+              </div>
+              <p className="text-xs text-gray-500 mb-3">
+                Generated from the request as submitted. Confirm the facts before deciding — this is not stored on the request.
+              </p>
+              <div className="rounded-lg border bg-gray-50 p-4 text-sm whitespace-pre-wrap text-gray-800">
+                {decisionPacket}
               </div>
             </div>
           )}

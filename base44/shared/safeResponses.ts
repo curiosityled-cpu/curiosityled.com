@@ -26,6 +26,12 @@ export function isValidActionUrl(url: unknown): boolean {
   if (!url) return true; // optional field
   const trimmed = String(url).trim();
   if (!trimmed) return true;
+  // Whitespace and control characters are stripped by browsers, so "/\t/evil"
+  // would resolve to the protocol-relative "//evil".
+  if (/[\u0000-\u0020\u007f]/.test(trimmed)) return false;
+  // Protocol-relative URLs ("//host") leave the app even though they start "/".
+  if (trimmed.startsWith('//')) return false;
+  if (trimmed.includes('\\')) return false;
   // Relative paths are safe (app-internal navigation)
   if (trimmed.startsWith('/')) return true;
   try {

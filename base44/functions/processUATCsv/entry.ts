@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
     const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
     
     try {
-      const response = await fetch(fileUrl, { signal: controller.signal });
+      const response = await fetch(fileUrl, { redirect: 'error', signal: controller.signal });
       clearTimeout(timeoutId);
       
       if (!response.ok) {
