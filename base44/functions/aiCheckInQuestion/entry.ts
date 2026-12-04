@@ -20,6 +20,11 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
 const VALID_RESPONSE_TYPES = ['number', 'text', 'scale_1_5', 'yes_no'];
 
+// 'suggest' is the administrator's Check-In Setup assist, so it is held to the
+// same role boundary as the other admin AI functions. 'generate' stays available
+// to every signed-in learner because it only phrases questions they already have.
+const ADMIN_ROLES = ['Admin Level 1', 'Admin Level 2', 'Super Administrator', 'Partner Business Administrator', 'Platform Admin'];
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -31,6 +36,12 @@ Deno.serve(async (req) => {
 
     // ── SUGGEST (admin AI Assist) ─────────────────────────────────────────────
     if (action === 'suggest') {
+      // Security: documented admin-only but previously unenforced, so any
+      // signed-in user could reach an administrator AI surface.
+      if (!ADMIN_ROLES.includes(user.app_role || user.data?.app_role)) {
+        return Response.json({ error: 'Forbidden — check-in question suggestions are for administrators only' }, { status: 403 });
+      }
+
       const topic = (body.topic || '').trim();
       if (!topic) return Response.json({ error: 'topic is required' }, { status: 400 });
 

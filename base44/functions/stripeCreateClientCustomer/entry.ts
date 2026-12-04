@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.7.1';
 import Stripe from 'npm:stripe@17.4.0';
+import { canActOnClient, resolveActiveClient } from '../../shared/tenantContext.ts';
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'), {
   apiVersion: '2024-12-18.acacia',
@@ -27,6 +28,15 @@ Deno.serve(async (req) => {
 
     if (!client_id) {
       return Response.json({ error: 'client_id is required' }, { status: 400 });
+    }
+
+    // Security: holding an admin role is not enough — the named client must belong
+    // to the caller's own tenant or partner portfolio. Without this a tenant admin
+    // could mint a Stripe customer for another organization and overwrite its
+    // stored billing ID, detaching that tenant's subscription management.
+    const ctx = await resolveActiveClient(base44, user);
+    if (!canActOnClient(ctx, client_id)) {
+      return Response.json({ error: 'Forbidden — that client is outside your organization' }, { status: 403 });
     }
 
     // Get client
