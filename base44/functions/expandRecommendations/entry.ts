@@ -11,6 +11,24 @@ Deno.serve(async (req) => {
     return Response.json({ goals: [] });
   }
 
+  // Security: this call spends the app's integration credits, so it carries the
+  // same per-user daily allowance as the other AI surfaces instead of being
+  // uncapped for any signed-in account.
+  const DAILY_LIMIT = 100;
+  const day = new Date().toISOString().slice(0, 10);
+  const usagePage = await base44.asServiceRole.entities.AiUsageDaily.filter(
+    { user_email: user.email, day },
+    { limit: 1 }
+  );
+  const usageRecord = usagePage?.items?.[0] || null;
+  const used = usageRecord?.count || 0;
+  if (used >= DAILY_LIMIT) {
+    return Response.json(
+      { error: `You've reached today's limit of ${DAILY_LIMIT} AI expansions. It resets tomorrow.` },
+      { status: 429 }
+    );
+  }
+
   const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: `You are a leadership development coach. Given the following list of development recommendations for a leader, expand each into a structured development goal.
 
@@ -45,6 +63,14 @@ For each recommendation, produce a structured development goal. Use realistic du
       required: ["goals"]
     }
   });
+
+  // Count the request only once the model call has succeeded, so a failed
+  // expansion does not use up the person's allowance.
+  if (usageRecord) {
+    await base44.asServiceRole.entities.AiUsageDaily.update(usageRecord.id, { count: used + 1 });
+  } else {
+    await base44.asServiceRole.entities.AiUsageDaily.create({ user_email: user.email, day, count: 1 });
+  }
 
   return Response.json({ goals: result.goals || [] });
 });
