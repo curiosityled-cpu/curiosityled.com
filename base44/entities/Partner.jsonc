@@ -133,7 +133,7 @@
   "rls": {
     "create": {
       "user_condition": {
-        "role": "Platform Admin"
+        "data.app_role": "Platform Admin"
       }
     },
     "read": {
@@ -143,12 +143,12 @@
         },
         {
           "user_condition": {
-            "role": "Partner Business Administrator"
+            "data.app_role": "Platform Admin"
           }
         },
         {
           "user_condition": {
-            "role": "Platform Admin"
+            "data.app_role": "Super Administrator"
           }
         }
       ]
@@ -156,13 +156,25 @@
     "update": {
       "$or": [
         {
+          "$and": [
+            {
+              "id": "{{user.data.partner_id}}"
+            },
+            {
+              "user_condition": {
+                "data.app_role": "Partner Business Administrator"
+              }
+            }
+          ]
+        },
+        {
           "user_condition": {
-            "role": "Partner Business Administrator"
+            "data.app_role": "Platform Admin"
           }
         },
         {
           "user_condition": {
-            "role": "Platform Admin"
+            "data.app_role": "Super Administrator"
           }
         }
       ]
@@ -171,12 +183,12 @@
       "$or": [
         {
           "user_condition": {
-            "role": "Partner Business Administrator"
+            "data.app_role": "Platform Admin"
           }
         },
         {
           "user_condition": {
-            "role": "Platform Admin"
+            "data.app_role": "Super Administrator"
           }
         }
       ]
