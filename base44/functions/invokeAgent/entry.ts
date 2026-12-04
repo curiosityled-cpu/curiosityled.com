@@ -1396,39 +1396,9 @@ async function executeCreateCompetition(base44, user, params) {
   };
 }
 
-async function executeAwardPointsToUser(base44, user, params) {
-  const { userEmail, pointsAmount, reason } = params;
-
-  // Check user's role to determine transaction type
-  const isManager = ['User Level 2', 'Admin Level 1', 'Admin Level 2', 'Super Administrator'].includes(user.app_role);
-  const transactionType = isManager ? 'manager_award' : 'admin_award';
-
-  // Award points via backend function
-  const result = await base44.asServiceRole.functions.invoke('awardPoints', {
-    user_email: userEmail,
-    points_amount: pointsAmount,
-    transaction_type: transactionType,
-    reason: reason,
-    given_by_email: user.email,
-    client_id: user.client_id
-  });
-
-  // Create notification
-  await base44.asServiceRole.entities.Notification.create({
-    user_email: userEmail,
-    type: 'milestone',
-    title: `🎉 You earned ${pointsAmount} points!`,
-    message: `${user.full_name} awarded you ${pointsAmount} points: ${reason}`,
-    scheduled_for: new Date().toISOString(),
-    priority: 'medium'
-  });
-
-  return {
-    message: `Awarded ${pointsAmount} points to ${userEmail} for: ${reason}`,
-    points_awarded: pointsAmount,
-    recipient: userEmail
-  };
-}
+// Point awarding lives in a shared module so its authorization policy (who may
+// award, to whom, how much) is applied in one place. See agentPointsTools.ts.
+import { executeAwardPointsToUser } from '../../shared/agentPointsTools.ts';
 
 // File processing helper
 async function processFileAttachments(base44, attachments) {
