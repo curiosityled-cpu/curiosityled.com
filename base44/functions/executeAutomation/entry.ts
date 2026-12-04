@@ -17,6 +17,25 @@ async function resolveOrgMember(base44, email, clientId) {
   return member;
 }
 
+// Security: a stored action's payload must never decide the tenant. The
+// organization is decided by the automation the action belongs to, so a payload
+// naming a different one is refused outright and the field is always removed
+// before the service-role write. System fields are removed too, so a stored
+// payload cannot claim an id or rewrite creation metadata.
+const PROTECTED_PAYLOAD_FIELDS = ['id', 'created_by_id', 'created_by', 'created_date', 'updated_date'];
+
+function sanitizeActionPayload(payload, automationClientId, errorMessage) {
+  const source = payload && typeof payload === 'object' ? payload : {};
+  const requested = source.client_id;
+  if (automationClientId && requested && requested !== automationClientId) {
+    throw new Error(errorMessage);
+  }
+  const clean = { ...source };
+  delete clean.client_id;
+  for (const field of PROTECTED_PAYLOAD_FIELDS) delete clean[field];
+  return clean;
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -107,7 +126,13 @@ Deno.serve(async (req) => {
                 if (automationClientId && target.client_id && target.client_id !== automationClientId) {
                   throw new Error('Target record belongs to another organization');
                 }
-                actionResult = await Entity.update(action.action_config.entity_id, action.action_config.data);
+                // Security: the patch cannot re-stamp the record into another tenant.
+                const patch = sanitizeActionPayload(
+                  action.action_config.data,
+                  automationClientId,
+                  'Cannot move a record into another organization'
+                );
+                actionResult = await Entity.update(action.action_config.entity_id, patch);
               }
             }
             break;
@@ -120,11 +145,15 @@ Deno.serve(async (req) => {
               const Entity = base44.asServiceRole.entities[action.action_config.entity_name];
               if (Entity) {
                 // Security: a created record cannot be stamped into another tenant.
-                const requestedClient = action.action_config.data?.client_id;
-                if (automationClientId && requestedClient && requestedClient !== automationClientId) {
-                  throw new Error('Cannot create a record in another organization');
-                }
-                actionResult = await Entity.create(action.action_config.data);
+                // The payload is cleaned first and the automation's organization is
+                // then applied by this function, so it always wins.
+                const data = sanitizeActionPayload(
+                  action.action_config.data,
+                  automationClientId,
+                  'Cannot create a record in another organization'
+                );
+                if (automationClientId) data.client_id = automationClientId;
+                actionResult = await Entity.create(data);
               }
             }
             break;
@@ -183,12 +212,20 @@ Deno.serve(async (req) => {
 
           case 'create_goal':
             if (action.action_config?.title) {
+              // Security: the stored config is cleaned of any tenant stamp and of
+              // system fields, then the organization is applied last — a payload
+              // naming another organization is refused, never written.
+              const config = sanitizeActionPayload(
+                action.action_config,
+                automationClientId,
+                'Cannot create a goal in another organization'
+              );
               actionResult = await base44.asServiceRole.entities.Goal.create({
+                ...config,
                 title: action.action_config.title,
-                description: action.action_config.description || '',
-                status: action.action_config.status || 'active',
-                client_id: callerClientId,
-                ...action.action_config
+                description: config.description || '',
+                status: config.status || 'active',
+                client_id: automationClientId || callerClientId
               });
             }
             break;
