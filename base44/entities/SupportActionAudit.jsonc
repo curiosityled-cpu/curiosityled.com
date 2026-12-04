@@ -1,0 +1,127 @@
+{
+  "name": "SupportActionAudit",
+  "type": "object",
+  "description": "The append-only record of every fix Help mode offered, who approved it, and what happened. A proposal is written before the person approves it and the same row is completed when it runs, so the chain from suggestion to outcome is unbroken. App users can never create, change or delete these rows: only the help backend writes them, and only with the service role.",
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "description": "Identifier for this single proposal, returned to the screen that showed it. Approving a fix presents this id, so an approval can only ever apply to the proposal the person actually saw."
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "executed",
+        "failed",
+        "denied",
+        "rejected"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "red",
+        "amber",
+        "gray"
+      ],
+      "description": "proposed \u2014 shown to the person, not yet approved; executed \u2014 approved and applied; failed \u2014 approved but the change did not apply; denied \u2014 the server refused it; rejected \u2014 the person declined."
+    },
+    "action_key": {
+      "type": "string",
+      "description": "Which allowlisted action was proposed. Never free text."
+    },
+    "action_label": {
+      "type": "string",
+      "description": "The wording the person approved, kept verbatim so the audit shows what they actually agreed to."
+    },
+    "actor_email": {
+      "type": "string",
+      "description": "The person who approved the change."
+    },
+    "actor_role": {
+      "type": "string",
+      "description": "That person's role at the time, which is part of the authorization decision."
+    },
+    "target_user_email": {
+      "type": "string",
+      "description": "Whose records the action touched. For a self-service fix this equals the actor; for a support repair it is the person the case is about."
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "user_self_service",
+        "support_repair"
+      ],
+      "enumColors": [
+        "teal",
+        "purple"
+      ],
+      "description": "Whether the person ran it themselves or a support reviewer ran it for them."
+    },
+    "authorized": {
+      "type": "boolean",
+      "description": "The server's own verdict on whether this actor was entitled to run this action against this target at the moment it ran."
+    },
+    "authorization_basis": {
+      "type": "string",
+      "description": "Which rule allowed it (self-service on own records, or support reviewer), so the decision can be reconstructed later."
+    },
+    "target_scope": {
+      "type": "string",
+      "description": "Human-readable statement of the records the action was confined to."
+    },
+    "case_id": {
+      "type": "string",
+      "description": "SupportCase this action was taken for, when it came from support."
+    },
+    "conversation_id": {
+      "type": "string",
+      "description": "HelpConversation the proposal came from."
+    },
+    "client_id": {
+      "type": "string",
+      "description": "Tenant the action ran in."
+    },
+    "result_summary": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "What the action reported back, with secrets redacted."
+    },
+    "error": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Why it failed, when it did."
+    },
+    "proposed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "executed_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "request_id",
+    "decision",
+    "action_key",
+    "actor_email",
+    "source"
+  ],
+  "rls": {
+    "create": false,
+    "read": {
+      "$or": [
+        {
+          "data.actor_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "update": false,
+    "delete": false
+  }
+}

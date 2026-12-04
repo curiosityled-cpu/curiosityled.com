@@ -9,7 +9,7 @@ import {
   Brain, Target, Home, BarChart2, Users, LogOut, Menu, X,
   ChevronRight, ChevronLeft, Bell, User, ArrowLeft,
   Settings, Shield, UserCog, Dumbbell, Sun, Moon, ChevronDown, FolderOpen,
-  ClipboardList, Layers, Network, GraduationCap, PenLine, Lock, Bot } from "lucide-react";
+  ClipboardList, Layers, Network, GraduationCap, PenLine, Lock, Bot, LifeBuoy } from "lucide-react";
 import { useModuleAccess, PATH_MODULE_KEY } from "@/lib/moduleAccess";
 import { useTheme } from "@/lib/ThemeContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -248,9 +248,14 @@ function MVPLayoutInner({ children }) {
   // below strips them defensively for anyone not entitled to them.
   const blogNavItem = { label: 'Blog', path: '/BlogManager', icon: PenLine };
   const teamsNavItem = { label: 'Atreus in Teams', path: '/teams-integration', icon: Bot };
+  // Help is for everyone: it is the way back to an answer when a screen surprises you.
+  const helpNavItem = { label: 'Help', path: '/help', icon: LifeBuoy };
+  // The support inbox is a Platform Admin surface until a delegated support role exists.
+  const supportNavItem = { label: 'Support Inbox', path: '/support-inbox', icon: LifeBuoy };
   const canOpenTeams = isPlatformAdminRole || !!teamsAccess?.canManage;
   const extraNavItems = [
-    ...(isPlatformAdminRole ? [blogNavItem] : []),
+    ...(isPlatformAdminRole ? [blogNavItem, supportNavItem] : []),
+    helpNavItem,
     ...(canOpenTeams ? [teamsNavItem] : []),
   ];
   const hiddenNavPaths = [

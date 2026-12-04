@@ -1,0 +1,139 @@
+{
+  "name": "HelpArticle",
+  "type": "object",
+  "description": "One curated help article the Help-mode assistant answers from. Articles are written and reviewed by the operator, never generated at read time, so an answer can always be traced back to something a person approved. The help backend reads these with the service role when answering; app users do not read the library directly.",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "The question this article answers, written the way a person would ask it."
+    },
+    "slug": {
+      "type": "string",
+      "description": "Stable identifier for this article, used in source citations."
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "getting_started",
+        "navigation",
+        "check_ins",
+        "goals",
+        "learning",
+        "reviews",
+        "talent",
+        "administration",
+        "account_access",
+        "integrations",
+        "troubleshooting"
+      ],
+      "enumColors": [
+        "blue",
+        "gray",
+        "teal",
+        "green",
+        "purple",
+        "pink",
+        "amber",
+        "indigo",
+        "yellow",
+        "cyan",
+        "red"
+      ],
+      "description": "Area of the app this article covers."
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "One or two sentences stating the answer, used when the full body is too long for the prompt."
+    },
+    "body": {
+      "type": "string",
+      "description": "The full article in markdown. Steps, causes and what to check, in the order a person would need them."
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Terms a person is likely to use when this article is the answer (e.g. 'not showing', 'stuck', 'certificate')."
+    },
+    "audience_roles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "App roles this article is written for. Empty means every role."
+    },
+    "related_paths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Routes this article is most relevant on, so it is surfaced first when someone is on that page."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "published",
+        "draft",
+        "archived"
+      ],
+      "enumColors": [
+        "green",
+        "gray",
+        "gray"
+      ],
+      "default": "published",
+      "description": "Only published articles are used to answer."
+    },
+    "display_order": {
+      "type": "number",
+      "default": 0,
+      "description": "Ordering when several articles are equally relevant."
+    },
+    "owner_email": {
+      "type": "string",
+      "description": "Person accountable for keeping this article correct."
+    },
+    "last_reviewed_at": {
+      "type": "string",
+      "format": "date",
+      "description": "When a person last confirmed this article still matches the app."
+    },
+    "review_note": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "What changed at the last review, or what still needs checking."
+    }
+  },
+  "required": [
+    "title",
+    "slug",
+    "body"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "data.app_role": "Platform Admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "data.app_role": "Platform Admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "data.app_role": "Platform Admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "data.app_role": "Platform Admin"
+      }
+    }
+  }
+}

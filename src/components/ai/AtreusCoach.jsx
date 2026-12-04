@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Minimize2, Send, Brain, Loader2, Sparkles, History, Download, FileText, ChevronDown, ChevronUp, Trash2, Plus, AlertCircle, Paperclip, XCircle, Map, MessageSquare, BarChart2, TrendingUp, Target } from "lucide-react";
+import { X, Minimize2, Send, Brain, Loader2, Sparkles, History, Download, FileText, ChevronDown, ChevronUp, Trash2, Plus, AlertCircle, Paperclip, XCircle, Map, MessageSquare, BarChart2, TrendingUp, Target, LifeBuoy } from "lucide-react";
 import { useActiveClientId } from "@/components/contexts/ClientContext";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,6 +19,7 @@ import ScheduleCalendarEventModal from "./modals/ScheduleCalendarEventModal";
 import ActionConfirmationModal from "./ActionConfirmationModal";
 import SmartFormModal from "./modals/SmartFormModal";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import HelpModePanel from "@/components/help/HelpModePanel";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { getCrossSessionContext } from "./CrossSessionCache";
@@ -93,6 +94,11 @@ export default function AtreusCoach({
   // Debrief modal state
   const [showDebrief, setShowDebrief] = useState(false);
   const [debriefType, setDebriefType] = useState('difficult');
+
+  // Help mode answers questions about the app and runs approved fixes; it is a
+  // separate surface from coaching so a support question never becomes a
+  // coaching conversation, and vice versa.
+  const [helpMode, setHelpMode] = useState(false);
 
   const [isInitialized, setIsInitialized] = useState(false);
   const isMountedRef = useRef(true);
@@ -1062,6 +1068,10 @@ export default function AtreusCoach({
 
 
 
+  if (helpMode) {
+    return <HelpModePanel onExit={() => setHelpMode(false)} onClose={onMinimize} />;
+  }
+
   if (strategicMode && riskData) return <StrategicAssistant riskData={riskData} onClose={onClose} onMinimize={onMinimize} user={user} appRole={appRole} />;
   if (learningModuleMode && moduleData) return <LearningModuleCoach moduleData={moduleData} onClose={onClose} user={user} />;
 
@@ -1202,6 +1212,9 @@ export default function AtreusCoach({
             <div className="flex items-center gap-0.5 md:gap-1 flex-shrink-0">
               <Button variant="ghost" size="icon" onClick={startNewConversation} className="text-white hover:bg-white/20 h-8 w-8 md:h-9 md:w-9" title="New chat">
                 <Plus className="w-3 h-3 md:w-4 md:h-4" />
+              </Button>
+              <Button variant="ghost" size="icon" onClick={() => setHelpMode(true)} className="text-white hover:bg-white/20 h-8 w-8 md:h-9 md:w-9" title="Help mode — ask about the app">
+                <LifeBuoy className="w-3 h-3 md:w-4 md:h-4" />
               </Button>
               <Button variant="ghost" size="icon" onClick={() => setShowConversationIndex(!showConversationIndex)} className="text-white hover:bg-white/20 h-8 w-8 md:h-9 md:w-9 hidden md:flex" title="Conversation history">
                 <History className="w-3 h-3 md:w-4 md:h-4" />

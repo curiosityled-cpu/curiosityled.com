@@ -64,6 +64,9 @@ import SeedLinkedInCourses from './pages/SeedLinkedInCourses';
 import OrgBusinessGoals from './pages/OrgBusinessGoals';
 import PerformanceManager from './pages/PerformanceManager';
 import TeamsIntegration from './pages/TeamsIntegration';
+import HelpCenter from './pages/HelpCenter';
+import HelpRequestDetail from './pages/HelpRequestDetail';
+import SupportInbox from './pages/SupportInbox';
 import Reviews from './pages/Reviews';
 import MyPerformance from './pages/MyPerformance';
 
@@ -277,6 +280,9 @@ const AuthenticatedApp = () => {
       {/* Tenant rollout console — Platform Admin only */}
       <Route path="/TenantCleanup" element={<PlatformAdminOnly><MVPPage><TenantCleanup /></MVPPage></PlatformAdminOnly>} />
       <Route path="/teams-integration" element={<MVPPage><TeamsIntegration /></MVPPage>} />
+      <Route path="/help" element={<MVPPage><HelpCenter /></MVPPage>} />
+      <Route path="/help/request/:id" element={<MVPPage><HelpRequestDetail /></MVPPage>} />
+      <Route path="/support-inbox" element={<PlatformAdminOnly><MVPPage><SupportInbox /></MVPPage></PlatformAdminOnly>} />
       <Route path="/my-performance" element={<MVPPage><MyPerformance /></MVPPage>} />
       <Route path="/my-goals" element={<Navigate to="/my-performance" replace />} />
       {/* Check-ins now live in Perform's Check-In History — the old routes land there. */}

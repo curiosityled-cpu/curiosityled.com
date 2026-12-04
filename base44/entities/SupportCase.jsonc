@@ -1,0 +1,167 @@
+{
+  "name": "SupportCase",
+  "type": "object",
+  "description": "A request a person escalated from Help mode, or that support raised on their behalf. The person who raised it can see their own case and its status; only support reviewers can see anyone else's. Records are kept rather than deleted so the history of what was reported and how it was resolved survives.",
+  "properties": {
+    "case_reference": {
+      "type": "string",
+      "description": "Short reference the person is given (e.g. SUP-4K2M9), so they can quote it and support can find the case without exposing an internal id."
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Person the case is about \u2014 the one who asked for help."
+    },
+    "user_name": {
+      "type": "string",
+      "description": "Name as it was at the time, so the case still reads correctly after a rename."
+    },
+    "client_id": {
+      "type": "string",
+      "description": "Tenant the case belongs to, so support can tell which organisation is affected."
+    },
+    "subject": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "One line stating what the person was trying to do."
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 4000,
+      "description": "What the person reported, after secrets were redacted. This is what support reads first."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "in_progress",
+        "waiting_on_user",
+        "resolved",
+        "closed"
+      ],
+      "enumColors": [
+        "amber",
+        "blue",
+        "purple",
+        "green",
+        "gray"
+      ],
+      "default": "open",
+      "description": "open \u2014 nobody has picked it up; in_progress \u2014 being worked; waiting_on_user \u2014 support needs an answer; resolved \u2014 fixed; closed \u2014 no further action."
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "normal",
+        "high"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "red"
+      ],
+      "default": "normal",
+      "description": "How urgent the case is, set at triage."
+    },
+    "assigned_to_email": {
+      "type": "string",
+      "description": "Support reviewer who owns the case."
+    },
+    "conversation_id": {
+      "type": "string",
+      "description": "HelpConversation this case was raised from, so the transcript is one click away."
+    },
+    "page_path": {
+      "type": "string",
+      "description": "Where the person was when they hit the problem."
+    },
+    "page_label": {
+      "type": "string",
+      "description": "Readable name of that page, for the support list."
+    },
+    "user_role": {
+      "type": "string",
+      "description": "The person's role at the time, which often explains what they could and could not see."
+    },
+    "resolution_type": {
+      "type": "string",
+      "enum": [
+        "guidance",
+        "self_service",
+        "support_fix",
+        "no_action"
+      ],
+      "enumColors": [
+        "blue",
+        "teal",
+        "purple",
+        "gray"
+      ],
+      "description": "How it was resolved: the person was shown the way, ran a fix themselves, support applied a fix, or nothing needed changing."
+    },
+    "resolution_note": {
+      "type": "string",
+      "maxLength": 4000,
+      "description": "What was actually done, written for the next person who reads the case."
+    },
+    "last_response_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last time support changed or answered the case."
+    },
+    "resolved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Who raised the case \u2014 the person themselves, or a support reviewer."
+    },
+    "user_notified_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the person was last told their case changed, so they are not left wondering."
+    }
+  },
+  "required": [
+    "case_reference",
+    "user_email",
+    "subject",
+    "summary",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "data.user_email": "{{user.email}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "data.app_role": "Platform Admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "name": "HelpConversation",
+  "type": "object",
+  "description": "One Help-mode conversation between a person and Atreus. Kept separate from the general Atreus coaching Conversation records so a support transcript never appears in, or changes, the coaching history. Retained for review and audit rather than deleted on a whim.",
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "description": "Tenant the person was working in, stamped server-side so support volume can be reported per organisation."
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Person who asked for help. Support review and the person's own history both key on this."
+    },
+    "title": {
+      "type": "string",
+      "description": "First thing the person asked, trimmed, so the conversation is recognisable in a list."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "resolved",
+        "escalated",
+        "abandoned"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "amber",
+        "gray"
+      ],
+      "default": "active",
+      "description": "active \u2014 still going; resolved \u2014 the person got what they needed; escalated \u2014 a support case was raised from it."
+    },
+    "messages": {
+      "type": "array",
+      "description": "The transcript. Assistant turns keep the sources they were grounded in and the state of any proposed fix, so a reviewer can see exactly what was offered and what was approved.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Help articles or documentation the answer was grounded in."
+          },
+          "uncertain": {
+            "type": "boolean",
+            "description": "Set when Atreus flagged that it was not confident."
+          },
+          "action_key": {
+            "type": "string",
+            "description": "Allowlisted fix proposed in this turn, if any."
+          },
+          "action_status": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "running",
+              "done",
+              "failed",
+              "cancelled"
+            ],
+            "description": "What happened to the proposed fix."
+          }
+        }
+      }
+    },
+    "page_context": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "page_label": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true,
+      "description": "Where the person was and who they are, captured so a reviewer can reproduce the situation."
+    },
+    "case_id": {
+      "type": "string",
+      "description": "SupportCase raised from this conversation, when one was."
+    },
+    "case_reference": {
+      "type": "string",
+      "description": "The reference the person was given, kept on the transcript for easy matching."
+    },
+    "message_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Number of turns, so a long conversation is obvious without reading it."
+    },
+    "helpful": {
+      "type": "boolean",
+      "description": "The person's own answer to 'did this help?'. Null means they didn't say."
+    },
+    "feedback_note": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional note explaining why the help did or did not work."
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_activity": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last turn, used to order the review list."
+    },
+    "review_notice_shown_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the person was shown that support conversations may be reviewed by administrators. Evidence that the notice was actually presented."
+    }
+  },
+  "required": [
+    "user_email",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "data.app_role": "Platform Admin"
+      }
+    }
+  }
+}
