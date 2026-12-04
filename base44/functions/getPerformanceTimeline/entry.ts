@@ -41,7 +41,7 @@ export default async function(req: Request): Promise<Response> {
       base44.asServiceRole.entities.KPI.filter({ owner_email: email }, "-created_date", 100).catch(() => []),
       base44.asServiceRole.entities.CoachingSession.filter({ coachee_email: email }, "-scheduled_date", 100).catch(() => []),
       base44.asServiceRole.entities.DailyCheckIn.filter({ user_email: email }, "-created_date", 100).catch(() => []),
-      base44.asServiceRole.entities.WeeklyCheckIn.filter({ user_email: email }, "-created_date", 50).catch(() => []),
+      base44.asServiceRole.entities.WeeklyCheckIn.filter({ employee_email: email }, "-created_date", 50).catch(() => []),
       base44.asServiceRole.entities.CustomFormSubmission.filter({ linked_employee_email: email }, "-submitted_at", 50).catch(() => []),
     ]);
 
