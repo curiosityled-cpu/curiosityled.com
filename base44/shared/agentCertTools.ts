@@ -175,7 +175,7 @@ ${includeGapAnalysis ? 'Include gap analysis showing what additional qualificati
 
 Return top 3 career paths with readiness scores.`;
 
-  const paths = await base44.integrations.Core.InvokeLLM({
+  const paths = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: prompt,
     response_json_schema: {
       type: "object",

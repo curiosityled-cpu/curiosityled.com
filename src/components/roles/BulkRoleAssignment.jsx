@@ -64,29 +64,13 @@ bob.johnson@company.com,Program Coordinator`;
         return;
       }
 
-      const extractResult = await base44.integrations.invoke('Core', 'ExtractDataFromUploadedFile', {
-        file_url: uploadResult.file_url,
-        json_schema: {
-          type: "object",
-          properties: {
-            assignments: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  user_email: { type: "string" },
-                  role_name: { type: "string" }
-                }
-              }
-            }
-          }
-        }
+      const extractResponse = await base44.functions.invoke('extractRoleAssignments', {
+        file_url: uploadResult.file_url
       });
 
-      if (extractResult.status === 'success' && extractResult.output) {
-        const assignments = Array.isArray(extractResult.output) 
-          ? extractResult.output 
-          : extractResult.output.assignments || [];
+      const extractResult = extractResponse?.data;
+      if (extractResult?.success) {
+        const assignments = extractResult.assignments || [];
         
         if (assignments.length === 0) {
           toast.error('No valid assignments found in CSV');

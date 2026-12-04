@@ -113,7 +113,7 @@ PATTERN BRIEF:
 
 Return ONLY a JSON object matching the schema. The "competencies" array must contain exactly one entry: "${brief.competency}".`;
 
-  const response: any = await base44.integrations.Core.InvokeLLM({
+  const response: any = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt,
     response_json_schema: RESPONSE_SCHEMA,
   });
@@ -175,7 +175,7 @@ export async function attachAssets(base44: any, competency: string, allowWebSear
   if (!allowWebSearch) return [];
 
   try {
-    const search: any = await base44.integrations.Core.InvokeLLM({
+    const search: any = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt: `Find one high-quality, publicly accessible article or resource about the leadership competency "${competency}" for managers. Return the URL and title.`,
       add_context_from_internet: true,
       model: 'gemini_3_8_flash',

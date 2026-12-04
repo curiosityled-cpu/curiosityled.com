@@ -26,37 +26,14 @@ export default function EscalateModal({ open, onClose, onSuccess, user, escalate
     setSubmitting(true);
     try {
       // Send email to the user's manager
-      await base44.integrations.invoke('Core', 'SendEmail', {
-        to: user.manager_email,
-        subject: `Performance Alert: ${user.full_name || user.email}`,
-        body: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <div style="background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%); padding: 30px; border-radius: 10px 10px 0 0;">
-              <h2 style="color: white; margin: 0; font-size: 24px;">⚠️ Performance Alert</h2>
-            </div>
-            
-            <div style="background: white; padding: 30px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 10px 10px;">
-              <p style="color: #374151; line-height: 1.6; margin-bottom: 20px;">Hi,</p>
-              
-              <div style="background: #fef2f2; padding: 20px; border-left: 4px solid #dc2626; margin-bottom: 20px;">
-                <p style="color: #991b1b; font-weight: 600; margin: 0 0 10px 0;">Team Member Requires Attention</p>
-                <p style="color: #374151; margin: 0;"><strong>Team Member:</strong> ${user.full_name || user.email}</p>
-                <p style="color: #374151; margin: 5px 0 0 0;"><strong>Email:</strong> ${user.email}</p>
-              </div>
-              
-              <p style="color: #374151; font-weight: 600; margin-bottom: 10px;">Escalation Reason:</p>
-              <div style="background: #f9fafb; padding: 15px; border-radius: 6px; color: #374151; white-space: pre-wrap; line-height: 1.6;">${reason}</div>
-              
-              <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e5e7eb;">
-                <p style="color: #6b7280; font-size: 14px; margin: 0;">
-                  This alert was escalated by: ${escalatedBy}<br/>
-                  Please review this team member's status and consider appropriate interventions.
-                </p>
-              </div>
-            </div>
-          </div>
-        `,
-        from_name: 'Curiosity Led Platform'
+      await base44.functions.invoke('sendAppEmail', {
+        task: 'escalation_notice',
+        input: {
+          to: user.manager_email,
+          memberName: user.full_name || '',
+          memberEmail: user.email,
+          reason
+        }
       });
 
       // Create notification for the manager

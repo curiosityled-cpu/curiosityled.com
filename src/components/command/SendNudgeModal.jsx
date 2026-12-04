@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Send, Sparkles } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { toast } from "sonner";
 
 export default function SendNudgeModal({ open, onClose, onSuccess, users, senderName }) {
@@ -27,30 +28,19 @@ export default function SendNudgeModal({ open, onClose, onSuccess, users, sender
     try {
       const userNames = userArray.map(u => u.full_name || u.email).join(", ");
       
-      const response = await base44.integrations.invoke('Core', 'InvokeLLM', {
-        prompt: `You are a supportive leadership development coach writing an encouraging message to team members.
-
-Recipients: ${userNames}
-Tone: ${formData.tone}
-Context: This is a nudge/reminder message from their manager (${senderName}) to encourage them to stay engaged with their leadership development activities.
-
-Generate a warm, professional, and ${formData.tone} email that:
-1. Acknowledges their leadership journey
-2. Encourages them to continue their development activities
-3. Reminds them of available resources and support
-4. Is personal and authentic, not generic
-
-Provide both a subject line and message body.`,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            subject: { type: "string" },
-            message: { type: "string" }
-          }
+      const response = await runAiTask('nudge_message', {
+        recipients: userNames,
+        tone: formData.tone,
+        sender: senderName,
+      }, {
+        type: "object",
+        properties: {
+          subject: { type: "string" },
+          message: { type: "string" }
         }
       });
 
-      if (response.subject && response.message) {
+      if (response?.subject && response?.message) {
         setFormData(prev => ({
           ...prev,
           subject: response.subject,
@@ -74,31 +64,15 @@ Provide both a subject line and message body.`,
 
     setSending(true);
     try {
-      const emailPromises = userArray.map(user => 
-        base44.integrations.invoke('Core', 'SendEmail', {
-          to: user.email,
-          subject: formData.subject,
-          body: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-              <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 10px 10px 0 0;">
-                <h2 style="color: white; margin: 0; font-size: 24px;">A Message from ${senderName}</h2>
-              </div>
-              
-              <div style="background: white; padding: 30px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 10px 10px;">
-                <p style="color: #374151; line-height: 1.6; margin-bottom: 20px;">Hi ${user.full_name || 'there'},</p>
-                
-                <div style="color: #374151; line-height: 1.8; white-space: pre-wrap;">${formData.message}</div>
-                
-                <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e5e7eb;">
-                  <p style="color: #6b7280; font-size: 14px; margin: 0;">
-                    Best regards,<br/>
-                    ${senderName}
-                  </p>
-                </div>
-              </div>
-            </div>
-          `,
-          from_name: senderName
+      const emailPromises = userArray.map(user =>
+        base44.functions.invoke('sendAppEmail', {
+          task: 'manager_nudge',
+          input: {
+            to: user.email,
+            subject: formData.subject,
+            message: formData.message,
+            recipientName: user.full_name
+          }
         })
       );
 

@@ -24,6 +24,7 @@ import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { useAuth } from "@/components/useAuth";
 import { withAuthProtection } from "@/components/hoc/withAuthProtection";
 import { toast } from "sonner";
@@ -146,52 +147,41 @@ function CareerPathDetails() {
 
       setRecommendedLearning(relevantLearning);
 
-      // Generate suggested goals using AI
-      const prompt = `You are a leadership development expert. Create a development plan for a leader transitioning to: ${targetRole.title}.
-
-**User's Current Assessment:**
-- Overall Score: ${assessment.overall_pct}%
-- Leadership Archetype: ${assessment.archetype_label}
-
-**Identified Competency Gaps:**
-${gaps.filter(g => g.gap > 0).map(g => `- ${g.competency}: Current ${g.currentScore}%, Target ${g.targetScore}% (Gap: ${g.gap}%)`).join('\n')}
-
-**Target Role Requirements:**
-${targetRole.key_responsibilities?.slice(0, 5).join('\n') || 'N/A'}
-
-**Task:**
-Create 3-5 SMART development goals that will help this leader close their competency gaps and prepare for the target role.
-
-For each goal, provide:
-1. title (clear, action-oriented goal statement)
-2. description (specific activities and success criteria)
-3. target_competency (which competency gap this addresses)
-4. estimated_duration_weeks (realistic timeframe)
-
-Make goals concrete, measurable, and achievable.`;
-
-      const response = await base44.integrations.invoke('Core', 'InvokeLLM', {
-        prompt,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            goals: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  title: { type: "string" },
-                  description: { type: "string" },
-                  target_competency: { type: "string" },
-                  estimated_duration_weeks: { type: "number" }
-                }
+      // Suggested goals come from the app's own AI task (prompt lives on the server)
+      const response = await runAiTask('career_development_goals', {
+        assessment: {
+          overall_score: assessment.overall_pct,
+          archetype: assessment.archetype_label,
+        },
+        gaps: gaps.filter(g => g.gap > 0).map(g => ({
+          competency: g.competency,
+          current: g.currentScore,
+          target: g.targetScore,
+          gap: g.gap,
+        })),
+        target_role: {
+          title: targetRole.title,
+          key_responsibilities: (targetRole.key_responsibilities || []).slice(0, 5),
+        },
+      }, {
+        type: "object",
+        properties: {
+          goals: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                title: { type: "string" },
+                description: { type: "string" },
+                target_competency: { type: "string" },
+                estimated_duration_weeks: { type: "number" }
               }
             }
           }
         }
       });
 
-      if (response.goals && response.goals.length > 0) {
+      if (response?.goals && response.goals.length > 0) {
         setDevelopmentPlan(response.goals);
       }
     } catch (error) {

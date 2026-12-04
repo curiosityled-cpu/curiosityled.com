@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -9,7 +8,7 @@ import { Loader2, Search, Check, ChevronsUpDown } from "lucide-react"; // Added 
 import { User } from "@/entities/User";
 import { LearningResource } from "@/entities/LearningResource";
 import { AssignedLearning } from "@/entities/AssignedLearning";
-import { SendEmail } from "@/integrations/Core";
+import { base44 } from "@/api/base44Client";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"; // Added Popover components for combobox
@@ -97,23 +96,18 @@ export default function AssignLearningModal({ open, onClose, currentUserEmail })
 
       // Send email notification
       try {
-        await SendEmail({
-          to: assignmentData.user_email,
-          subject: `New Learning Resource Assigned: ${selectedResource.title}`,
-          body: `Hello ${selectedUser.full_name},
-
-A new learning resource has been assigned to you:
-
-Title: ${selectedResource.title}
-Priority: ${assignmentData.priority}
-${assignmentData.due_date ? `Due Date: ${new Date(assignmentData.due_date).toLocaleDateString()}` : ''}
-
-${assignmentData.notes ? `Notes from your manager:\n${assignmentData.notes}` : ''}
-
-You can access this resource in your dashboard.
-
-Best regards,
-Your Leadership Development Team`
+        await base44.functions.invoke('sendAppEmail', {
+          task: 'learning_assigned',
+          input: {
+            to: assignmentData.user_email,
+            recipientName: selectedUser?.full_name || '',
+            resourceTitle: selectedResource.title,
+            priority: assignmentData.priority,
+            dueDate: assignmentData.due_date
+              ? new Date(assignmentData.due_date).toLocaleDateString()
+              : '',
+            notes: assignmentData.notes || ''
+          }
         });
       } catch (emailError) {
         console.error('Failed to send email:', emailError);

@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sparkles, ThumbsUp, ThumbsDown, X, ExternalLink } from "lucide-react";
+import { runAiTask } from "@/lib/aiTask";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/components/useAuth";
 import { toast } from "sonner";
@@ -63,56 +64,38 @@ export default function LearningRecommendations() {
       ]);
 
       // Use AI to generate personalized recommendations
-      const prompt = `As an AI learning advisor, analyze this user profile and recommend the most relevant learning resources:
-
-**User Profile:**
-- Current Role: ${user.app_role}
-- Assessment Scores: ${latestAssessment ? JSON.stringify({
-  overall: latestAssessment.overall_pct,
-  communication: latestAssessment.comm_pct,
-  decision_making: latestAssessment.dm_pct,
-  stakeholder_mgmt: latestAssessment.sm_pct
-}) : "No assessment yet"}
-- Active Goals: ${goals.length} goals
-- Completed Learning: ${progress.filter(p => p.status === "completed").length} items
-
-**Competency Gaps:** ${competencyGaps.map(c => `${c.name} (${c.score}%)`).join(", ")}
-
-**Available Resources:**
-${resources.slice(0, 10).map(r => `- ${r.title} (${r.type}) - Competencies: ${r.competencies.join(", ")}`).join("\n")}
-
-**Available Modules:**
-${modules.map(m => `- ${m.title} - Competencies: ${m.competencies.join(", ")}`).join("\n")}
-
-Provide 3-5 personalized recommendations in JSON format:
-{
-  "recommendations": [
-    {
-      "resource_type": "learning_resource" or "conversational_learning_module",
-      "resource_title": "exact title from list",
-      "reason": "why this is recommended (2-3 sentences)",
-      "relevance_score": 0-100,
-      "target_competencies": ["competency1", "competency2"]
-    }
-  ]
-}`;
-
-      const response = await base44.integrations.invoke("Core", "InvokeLLM", {
-        prompt,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            recommendations: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  resource_type: { type: "string" },
-                  resource_title: { type: "string" },
-                  reason: { type: "string" },
-                  relevance_score: { type: "number" },
-                  target_competencies: { type: "array", items: { type: "string" } }
-                }
+      const response = await runAiTask('learning_recommendation', {
+        profile: {
+          role: user.app_role,
+          assessment: latestAssessment ? {
+            overall: latestAssessment.overall_pct,
+            communication: latestAssessment.comm_pct,
+            decision_making: latestAssessment.dm_pct,
+            stakeholder_mgmt: latestAssessment.sm_pct
+          } : null,
+          active_goals: goals.length,
+          completed_learning: progress.filter(p => p.status === "completed").length,
+          competency_gaps: competencyGaps,
+        },
+        resources: resources.slice(0, 10).map(r => ({
+          title: r.title, type: r.type, competencies: r.competencies || []
+        })),
+        modules: modules.map(m => ({
+          title: m.title, competencies: m.competencies || []
+        })),
+      }, {
+        type: "object",
+        properties: {
+          recommendations: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                resource_type: { type: "string" },
+                resource_title: { type: "string" },
+                reason: { type: "string" },
+                relevance_score: { type: "number" },
+                target_competencies: { type: "array", items: { type: "string" } }
               }
             }
           }

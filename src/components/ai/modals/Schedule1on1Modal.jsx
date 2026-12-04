@@ -75,67 +75,26 @@ export default function Schedule1on1Modal({ open, onClose, targetUserEmail, onSu
         parseInt(minutes)
       );
 
-      // Send email to both parties
-      const meetingDetails = `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 10px 10px 0 0;">
-            <h2 style="color: white; margin: 0;">🗓️ 1-on-1 Meeting Scheduled</h2>
-          </div>
-          
-          <div style="background: white; padding: 30px; border: 1px solid #e5e7eb; border-top: none;">
-            <div style="margin-bottom: 25px;">
-              <p style="color: #6b7280; font-size: 14px; margin: 0 0 5px 0;">Meeting Type</p>
-              <p style="color: #111827; font-weight: 600; font-size: 16px; margin: 0; text-transform: capitalize;">${formData.meeting_type.replace('_', ' ')}</p>
-            </div>
+      // Both parties are emailed through the app's own mail function
+      const invitation = {
+        task: 'meeting_invitation',
+        input: {
+          title: `1-on-1: ${targetUser?.full_name || targetUserEmail}`,
+          date: format(meetingDateTime, 'PPPP'),
+          time: format(meetingDateTime, 'p'),
+          duration: Number(formData.duration) || 0,
+          description: formData.agenda || ''
+        }
+      };
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px;">
-              <div>
-                <p style="color: #6b7280; font-size: 14px; margin: 0 0 5px 0;">📅 Date</p>
-                <p style="color: #111827; font-weight: 600; margin: 0;">${format(meetingDateTime, 'PPPP')}</p>
-              </div>
-              <div>
-                <p style="color: #6b7280; font-size: 14px; margin: 0 0 5px 0;">⏰ Time</p>
-                <p style="color: #111827; font-weight: 600; margin: 0;">${format(meetingDateTime, 'p')} (${formData.duration} min)</p>
-              </div>
-            </div>
-
-            <div style="margin-bottom: 25px;">
-              <p style="color: #6b7280; font-size: 14px; margin: 0 0 5px 0;">📍 Location</p>
-              <p style="color: #111827; font-weight: 600; margin: 0; text-transform: capitalize;">${formData.location}</p>
-            </div>
-
-            ${formData.agenda ? `
-              <div style="margin-bottom: 25px;">
-                <p style="color: #6b7280; font-size: 14px; margin: 0 0 10px 0;">Agenda</p>
-                <div style="background: #f9fafb; padding: 15px; border-radius: 6px;">
-                  <p style="color: #374151; white-space: pre-wrap; line-height: 1.6; margin: 0;">${formData.agenda}</p>
-                </div>
-              </div>
-            ` : ''}
-
-            <div style="background: #eff6ff; padding: 20px; border-radius: 8px; border-left: 4px solid #3b82f6;">
-              <p style="color: #1e40af; font-size: 14px; margin: 0;">
-                Please confirm your attendance and add this to your calendar.
-              </p>
-            </div>
-          </div>
-        </div>
-      `;
-
-      // Send to target user
-      await base44.integrations.invoke('Core', 'SendEmail', {
-        to: targetUserEmail,
-        subject: `1-on-1 Meeting Invitation from ${currentUser.full_name}`,
-        body: meetingDetails,
-        from_name: currentUser.full_name
+      await base44.functions.invoke('sendAppEmail', {
+        ...invitation,
+        input: { ...invitation.input, to: targetUserEmail }
       });
 
-      // Send confirmation to manager
-      await base44.integrations.invoke('Core', 'SendEmail', {
-        to: currentUser.email,
-        subject: `1-on-1 Scheduled: ${targetUser?.full_name || targetUserEmail}`,
-        body: meetingDetails,
-        from_name: 'Curiosity Led'
+      await base44.functions.invoke('sendAppEmail', {
+        ...invitation,
+        input: { ...invitation.input, to: currentUser.email }
       });
 
       // Create notification

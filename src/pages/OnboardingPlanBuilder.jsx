@@ -58,25 +58,6 @@ import FormAssistant from "@/components/ai/FormAssistant";
 
 import { createPageUrl } from "@/utils";
 
-const createOnboardingEmailBody = (assigneeName, plan, assignerName) => {
-  return `
-    <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
-      <h2 style="color: #0056b3;">Your Onboarding Journey Begins!</h2>
-      <p>Hi ${assigneeName},</p>
-      <p>Welcome! <strong>${assignerName}</strong> has assigned you a personalized onboarding plan to help you get started in your new role.</p>
-      <div style="border: 1px solid #ddd; padding: 15px; border-radius: 5px; margin: 20px 0;">
-        <h3 style="margin-top: 0;">${plan.title}</h3>
-        <p>This is a ${plan.duration_days}-day plan designed to guide you through your first few months.</p>
-        <a href="${window.location.origin}${createPageUrl('MyOnboarding')}" target="_blank" style="display: inline-block; background-color: #0056b3; color: #fff; padding: 10px 15px; text-decoration: none; border-radius: 5px; margin-top: 10px;">
-          View Your Plan
-        </a>
-      </div>
-      <p>We're excited to have you on the team!</p>
-      <p><em>- The Curiosity Led Platform</em></p>
-    </div>
-  `;
-};
-
 function OnboardingPlanBuilder() {
   const { user, loading: authLoading, hasPermission, hasAnyPermission, appRole, isAnyAdmin } = useAuth();
   const { updatePageContext } = usePageContext();
@@ -337,11 +318,17 @@ ${jobDescription}`;
           started_date: new Date().toISOString(),
       });
 
-      await base44.integrations.invoke('Core', 'SendEmail', {
-          to: selectedUser.email,
-          subject: "Your New Onboarding Plan is Ready!",
-          body: createOnboardingEmailBody(selectedUser.full_name, finalPlan, user.full_name),
-          from_name: 'Curiosity Led'
+      await base44.functions.invoke('sendAppEmail', {
+          task: 'onboarding_plan_assigned',
+          input: {
+              to: selectedUser.email,
+              assignerName: user.full_name,
+              planTitle: finalPlan.title,
+              durationDays: finalPlan.duration_days,
+              targetRole: finalPlan.target_role,
+              description: finalPlan.description || '',
+              planUrl: `${window.location.origin}${createPageUrl('MyOnboarding')}`
+          }
       });
 
       const notificationResponse = await base44.functions.invoke('createNotification', {

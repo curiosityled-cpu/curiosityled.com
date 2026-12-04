@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Sparkles, Loader2, AlertCircle, CheckCircle, Lightbulb, RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -21,13 +21,10 @@ export default function PlanSuggestionsPanel({ plan, type = "onboarding", onAppl
 
     setLoading(true);
     try {
-      const prompt = type === "onboarding" 
-        ? buildOnboardingAnalysisPrompt(plan)
-        : buildJourneyAnalysisPrompt(plan);
-
-      const response = await base44.integrations.invoke('Core', 'InvokeLLM', {
-        prompt,
-        response_json_schema: {
+      const response = await runAiTask('plan_analysis', {
+        type: type === "onboarding" ? "onboarding plan" : "learning journey",
+        plan,
+      }, {
           type: "object",
           properties: {
             overall_assessment: { type: "string" },
@@ -79,11 +76,10 @@ export default function PlanSuggestionsPanel({ plan, type = "onboarding", onAppl
               }
             }
           }
-        }
       });
 
-      if (response.data) {
-        setSuggestions(response.data);
+      if (response) {
+        setSuggestions(response);
         toast.success("AI analysis complete!");
       }
     } catch (error) {
@@ -92,106 +88,6 @@ export default function PlanSuggestionsPanel({ plan, type = "onboarding", onAppl
     } finally {
       setLoading(false);
     }
-  };
-
-  const buildOnboardingAnalysisPrompt = (plan) => {
-    return `You are an expert in employee onboarding and organizational development. Analyze the following onboarding plan and provide comprehensive feedback.
-
-**Onboarding Plan Details:**
-- Title: ${plan.title}
-- Target Role: ${plan.target_role || 'Not specified'}
-- Duration: ${plan.duration_days} days
-- Description: ${plan.description || 'No description'}
-- Context: ${plan.context || 'No additional context'}
-- Number of Milestones: ${plan.milestones?.length || 0}
-
-**Current Milestones:**
-${plan.milestones?.map((m, i) => `
-${i + 1}. ${m.title} (Day ${m.due_day})
-   Description: ${m.description || 'No description'}
-   Type: ${m.type || 'Not specified'}
-`).join('\n') || 'No milestones defined'}
-
-**Analysis Required:**
-
-1. **Overall Assessment**: Provide a brief evaluation of the plan's effectiveness and comprehensiveness.
-
-2. **Strengths**: Identify 2-4 strong points in the current plan structure.
-
-3. **Gaps**: Identify critical missing elements. For each gap, provide:
-   - Issue: What's missing or problematic
-   - Severity: "critical", "moderate", or "minor"
-   - Recommendation: Specific action to address it
-
-4. **Improvement Suggestions**: Provide 3-5 actionable improvements with:
-   - Title: Brief name of the suggestion
-   - Description: Detailed explanation
-   - Impact: Expected benefit ("high", "medium", "low")
-
-5. **Alternative Structures**: Suggest 1-2 alternative milestone structures that follow different onboarding philosophies (e.g., 30-60-90 day framework, role-specific progression, etc.). For each:
-   - Name: Framework name
-   - Description: Philosophy and approach
-   - Milestones: 5-8 key milestones with titles, descriptions, and suggested day numbers
-
-Focus on:
-- Proper sequencing and pacing
-- Balance between learning, doing, and connecting
-- Clear success criteria
-- Stakeholder engagement
-- Feedback loops
-- Role-specific skills vs. general onboarding
-- Cultural integration
-- Early wins and confidence building`;
-  };
-
-  const buildJourneyAnalysisPrompt = (plan) => {
-    return `You are an expert in learning design and curriculum development. Analyze the following learning journey and provide comprehensive feedback.
-
-**Learning Journey Details:**
-- Title: ${plan.title}
-- Type: ${plan.type === 'curriculum' ? 'Curriculum (any order)' : 'Learning Path (sequential)'}
-- Duration: ${plan.estimated_duration_days} days
-- Description: ${plan.description || 'No description'}
-- Number of Resources: ${plan.content_structure?.length || 0}
-
-**Current Content Structure:**
-${plan.content_structure?.map((item, i) => `
-${i + 1}. ${item.title}
-   Type: ${item.type || 'Not specified'}
-   Required: ${item.is_optional ? 'No' : 'Yes'}
-   Order: ${item.order || i + 1}
-`).join('\n') || 'No resources added'}
-
-**Analysis Required:**
-
-1. **Overall Assessment**: Evaluate the journey's pedagogical effectiveness and coherence.
-
-2. **Strengths**: Identify 2-4 strong aspects of the current design.
-
-3. **Gaps**: Identify missing elements. For each:
-   - Issue: What's missing or needs improvement
-   - Severity: "critical", "moderate", or "minor"
-   - Recommendation: Specific action
-
-4. **Improvement Suggestions**: Provide 3-5 actionable improvements with:
-   - Title: Brief name
-   - Description: Detailed explanation
-   - Impact: Expected benefit ("high", "medium", "low")
-
-5. **Alternative Structures**: Suggest 1-2 alternative sequencing approaches. For each:
-   - Name: Framework name
-   - Description: Learning design philosophy
-   - Milestones: Suggest 5-8 learning checkpoints/milestones that could be created from the content
-
-Focus on:
-- Logical progression and scaffolding
-- Balance of content types (theory, practice, application)
-- Cognitive load management
-- Knowledge retention strategies
-- Practical application opportunities
-- Assessment and reflection points
-- Prerequisite relationships
-- Optional vs. required content balance`;
   };
 
   if (!plan || (!plan.milestones && !plan.content_structure)) {

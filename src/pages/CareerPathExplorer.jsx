@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,6 +23,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { base44 } from "@/api/base44Client";
+import { runAiTask } from "@/lib/aiTask";
 import { useAuth } from "@/components/useAuth";
 import { withAuthProtection } from "@/components/hoc/withAuthProtection";
 import { toast } from "sonner";
@@ -155,58 +155,38 @@ function CareerPathExplorer() {
         };
       });
 
-      const prompt = `You are a career development AI advisor. Analyze this leader's profile and recommend the BEST career paths for them.
-
-**User Profile:**
-- Current Role: ${user.current_role || 'N/A'}
-- Department: ${user.department || 'N/A'}
-- Assessment Archetype: ${currentAssessment.archetype_label || 'N/A'}
-- Overall Score: ${currentAssessment.overall_pct || 0}%
-- Situational Intelligence: ${currentAssessment.si_pct || 0}%
-- Decision Making: ${currentAssessment.dm_pct || 0}%
-- Communication: ${currentAssessment.comm_pct || 0}%
-- Resource Management: ${currentAssessment.rm_pct || 0}%
-- Stakeholder Management: ${currentAssessment.sm_pct || 0}%
-- Performance Management: ${currentAssessment.pm_pct || 0}%
-
-**Available Career Paths:**
-${JSON.stringify(pathsForAI, null, 2)}
-
-**Task:**
-Recommend the TOP 3 most suitable career paths for this user. For each recommendation, provide:
-1. The path ID
-2. A compelling reason why this path is a good fit (2-3 sentences)
-3. A match score (0-100) indicating how well aligned this path is with their profile
-
-Consider:
-- Their current strengths (high assessment scores)
-- Alignment with their current role and department
-- Realistic difficulty levels
-- Competency requirements that match their profile
-
-Return your response as a JSON array of objects with these fields: path_id, reason, match_score`;
-
-      const response = await base44.integrations.invoke('Core', 'InvokeLLM', {
-        prompt,
-        response_json_schema: {
-          type: "object",
-          properties: {
-            recommendations: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  path_id: { type: "string" },
-                  reason: { type: "string" },
-                  match_score: { type: "number" }
-                }
+      const response = await runAiTask('career_path_recommendations', {
+        profile: {
+          current_role: user.current_role || '',
+          department: user.department || '',
+          archetype: currentAssessment.archetype_label || '',
+          overall_score: currentAssessment.overall_pct || 0,
+          situational_intelligence: currentAssessment.si_pct || 0,
+          decision_making: currentAssessment.dm_pct || 0,
+          communication: currentAssessment.comm_pct || 0,
+          resource_management: currentAssessment.rm_pct || 0,
+          stakeholder_management: currentAssessment.sm_pct || 0,
+          performance_management: currentAssessment.pm_pct || 0,
+        },
+        career_paths: pathsForAI,
+      }, {
+        type: "object",
+        properties: {
+          recommendations: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                path_id: { type: "string" },
+                reason: { type: "string" },
+                match_score: { type: "number" }
               }
             }
           }
         }
       });
 
-      if (response.recommendations && response.recommendations.length > 0) {
+      if (response?.recommendations && response.recommendations.length > 0) {
         setAiRecommendations(response.recommendations);
 
         // Cache recommendations

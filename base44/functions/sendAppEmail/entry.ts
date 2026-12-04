@@ -191,10 +191,51 @@ Organized by: ${escapeHtml(senderName)}`,
       return {
         subject: `Account Deletion Request - ${text(input.userEmail, 160)}`,
         body: `User ${escapeHtml(text(input.userEmail, 160))} has requested account deletion. Please process this request according to data privacy policies.`,
-      };
+        };
 
-    default:
-      return null;
+        case 'manager_nudge':
+        return {
+        subject: text(input.subject, 160) || 'A Message from Your Manager',
+        body: `Hi ${escapeHtml(text(input.recipientName, 120) || 'there')},
+
+        ${plainText(input.message, 6000)}
+
+        Best regards,
+        ${escapeHtml(senderName)}`,
+        };
+
+        case 'escalation_notice':
+        return {
+        subject: `Performance Alert: ${text(input.memberName, 160) || text(input.memberEmail, 160)}`,
+        body: `A team member has been escalated for attention.
+
+        Team member: ${escapeHtml(text(input.memberName, 160) || text(input.memberEmail, 160))}
+        Email: ${escapeHtml(text(input.memberEmail, 160))}
+
+        Escalation reason:
+        ${plainText(input.reason, 4000)}
+
+        Escalated by: ${escapeHtml(senderName)}`,
+        };
+
+        case 'learning_assigned':
+        return {
+        subject: `New Learning Resource Assigned: ${text(input.resourceTitle, 160)}`,
+        body: `Hi ${escapeHtml(text(input.recipientName, 120) || 'there')},
+
+        A new learning resource has been assigned to you.
+
+        Title: ${escapeHtml(text(input.resourceTitle, 160))}
+        Priority: ${escapeHtml(text(input.priority, 40) || 'Normal')}
+        ${input.dueDate ? `Due date: ${escapeHtml(text(input.dueDate, 60))}\n` : ''}${input.notes ? `\nNotes from your manager:\n${plainText(input.notes, 2000)}\n` : ''}
+        You can access this resource in your dashboard.
+
+        Best regards,
+        Your Leadership Development Team`,
+        };
+
+        default:
+        return null;
   }
 }
 
@@ -229,8 +270,9 @@ export default async function (req: Request): Promise<Response> {
       if (!to.includes('@')) {
         return Response.json({ error: 'A recipient is required' }, { status: 400 });
       }
-      const found = await svc.entities.User.filter({ email: to }, { limit: 1 }).catch(() => []);
-      const rows = Array.isArray(found) ? found : found?.items || [];
+      // The User entity reads only through the positional form.
+      const found = await svc.entities.User.filter({ email: to }, '-created_date', 1, 0).catch(() => []);
+      const rows = Array.isArray(found) ? found : [];
       if (!rows.length) {
         return Response.json({ error: 'Recipient is not a member of this app' }, { status: 403 });
       }
