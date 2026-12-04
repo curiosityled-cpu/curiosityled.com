@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,12 @@ export default function FieldGuideModal({ open, onOpenChange, sourcePage }) {
   });
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState("");
+  // Sent with the submission so the server can tell a real visitor from a script.
+  const [openedAt, setOpenedAt] = useState(null);
+
+  useEffect(() => {
+    if (open) setOpenedAt(Date.now());
+  }, [open]);
 
   const updateField = (field) => (event) => {
     const { value } = event.target;
@@ -72,6 +78,7 @@ export default function FieldGuideModal({ open, onOpenChange, sourcePage }) {
         employee_count: count,
         consent: true,
         source_page: sourcePage || window.location.pathname,
+        opened_at: openedAt || Date.now(),
       });
       if (!response?.data?.success) {
         throw new Error(response?.data?.error || "We could not save your details.");

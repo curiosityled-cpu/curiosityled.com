@@ -14,6 +14,8 @@ export default function WorkbookForm() {
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState("");
   const [emailSent, setEmailSent] = useState(false);
+  // Sent with the submission so the server can tell a real visitor from a script.
+  const [openedAt] = useState(() => Date.now());
 
   const updateField = (field) => (event) => {
     const { value } = event.target;
@@ -45,6 +47,7 @@ export default function WorkbookForm() {
         phone: form.phone.trim(),
         consent: true,
         source_page: window.location.pathname,
+        opened_at: openedAt,
       });
       if (!response?.data?.success) throw new Error(response?.data?.error || "We could not save your details.");
       setEmailSent(Boolean(response.data.email_sent));

@@ -80,6 +80,15 @@ export default async function (req) {
     const employeeCount = String(body.employee_count || '').trim().slice(0, 60);
     const sourcePage = String(body.source_page || '/blog').slice(0, 200);
 
+    // Bot defence: the form records when it was opened. A script that POSTs
+    // straight to this public endpoint has no plausible open time, so it is
+    // refused before any branded email is sent to a third-party address.
+    const openedAt = Number(body.opened_at || 0);
+    const formAge = Date.now() - openedAt;
+    if (!openedAt || formAge < 800 || formAge > 6 * 60 * 60 * 1000) {
+      return Response.json({ error: 'Please reload the page and submit the form again.' }, { status: 400 });
+    }
+
     if (fullName.length < 2) return Response.json({ error: 'Please enter your full name.' }, { status: 400 });
     if (!EMAIL_RE.test(email)) return Response.json({ error: 'Please enter a valid email address.' }, { status: 400 });
     if (companyName.length < 2) return Response.json({ error: 'Please enter your company name.' }, { status: 400 });
