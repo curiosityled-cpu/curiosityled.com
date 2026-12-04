@@ -79,8 +79,7 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error('Error creating client customer:', error);
     return Response.json({ 
-      error: error.message || 'Failed to create customer',
-      details: error.stack
+      error: 'Failed to create customer'
     }, { status: 500 });
   }
 });

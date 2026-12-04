@@ -47,8 +47,7 @@ Deno.serve(async (req) => {
     console.error('Error listing cohorts:', error);
     return Response.json({
       success: false,
-      error: error.message || 'Failed to list cohorts',
-      details: error.stack
+      error: 'Failed to list cohorts'
     }, { status: 500 });
   }
 });

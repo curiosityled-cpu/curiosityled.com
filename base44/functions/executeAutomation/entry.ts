@@ -1,6 +1,21 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
 import { resolveActiveClient } from '../../shared/tenantContext.ts';
 import { enforceModule } from '../../shared/moduleGate.ts';
+import { escapeHtml } from '../../shared/safeResponses.ts';
+
+// Security: a stored automation's email and notification actions may only reach
+// members of the automation's own organization. The typed address is resolved to
+// a real account instead of being used as given.
+async function resolveOrgMember(base44, email, clientId) {
+  const target = String(email || '').trim().toLowerCase();
+  if (!target) return null;
+  const users = await base44.asServiceRole.entities.User.filter({ email: target }).catch(() => []);
+  const member = users?.[0] || null;
+  if (!member) return null;
+  const memberClient = member.client_id || member.data?.client_id || null;
+  if (clientId && memberClient !== clientId) return null;
+  return member;
+}
 
 Deno.serve(async (req) => {
   try {
@@ -114,29 +129,43 @@ Deno.serve(async (req) => {
             }
             break;
 
-          case 'send_notification':
+          case 'send_notification': {
             if (action.action_config?.user_email && action.action_config?.title && action.action_config?.message) {
+              // Security: recipient must be a member of this automation's organization,
+              // and the content is escaped so it cannot impersonate a platform notice.
+              const member = await resolveOrgMember(base44, action.action_config.user_email, automationClientId);
+              if (!member) throw new Error('Notification recipient is not a member of this organization');
               actionResult = await base44.asServiceRole.entities.Notification.create({
-                user_email: action.action_config.user_email,
+                user_email: member.email,
                 type: action.action_config.type || 'reminder',
-                title: action.action_config.title,
-                message: action.action_config.message,
+                title: escapeHtml(action.action_config.title),
+                message: escapeHtml(action.action_config.message),
                 scheduled_for: new Date().toISOString(),
                 priority: action.action_config.priority || 'medium'
               });
             }
             break;
+          }
 
-          case 'send_email':
+          case 'send_email': {
             if (action.action_config?.to && action.action_config?.subject && action.action_config?.body) {
+              // Security: the recipient must be a registered member of this
+              // automation's organization — never an arbitrary outside address —
+              // and the subject is escaped so it cannot carry markup.
+              const member = await resolveOrgMember(base44, action.action_config.to, automationClientId);
+              if (!member) throw new Error('Email recipient is not a member of this organization');
+              const safeBody = String(action.action_config.body)
+                .slice(0, 20000)
+                .replace(/<\s*(script|style|iframe|object|embed)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
               actionResult = await base44.asServiceRole.integrations.Core.SendEmail({
-                to: action.action_config.to,
-                subject: action.action_config.subject,
-                body: action.action_config.body,
+                to: member.email,
+                subject: escapeHtml(action.action_config.subject),
+                body: safeBody,
                 from_name: action.action_config.from_name || 'Curiosity Led'
               });
             }
             break;
+          }
 
           case 'assign_learning':
             if (action.action_config?.user_email && action.action_config?.learning_resource_id) {

@@ -5,6 +5,12 @@ const openai = new OpenAI({
   apiKey: Deno.env.get("OPENAI_API_KEY"),
 });
 
+// Security: this path bills the app's own OpenAI key, so it carries a daily
+// per-user allowance — the same AiUsageDaily counter the Core-backed AI
+// surfaces use — instead of being uncapped for any signed-in account.
+const DAILY_LIMIT = 100;
+const MAX_INPUT_CHARS = 4000;
+
 const SYSTEM_PROMPT = `You are the Goal Intelligence Engine for Curiosity Led, a leadership development platform.
 
 Your job is to help users create clear, actionable goals and OKR objectives from plain language descriptions.
@@ -95,6 +101,26 @@ Deno.serve(async (req) => {
       }, { status: 400 });
     }
 
+    if (String(user_input).length > MAX_INPUT_CHARS) {
+      return Response.json({ error: `Input is too long (max ${MAX_INPUT_CHARS} characters)` }, { status: 400 });
+    }
+
+    // Security: per-user daily allowance before the app-owned OpenAI call, so one
+    // account cannot run up unbounded gpt-4o spend on the owner's account.
+    const day = new Date().toISOString().slice(0, 10);
+    const usagePage = await base44.asServiceRole.entities.AiUsageDaily.filter(
+      { user_email: user.email, day },
+      { limit: 1 }
+    );
+    const usageRecord = usagePage?.items?.[0] || null;
+    const used = usageRecord?.count || 0;
+    if (used >= DAILY_LIMIT) {
+      return Response.json(
+        { error: `You've reached today's limit of ${DAILY_LIMIT} goal suggestions. It resets tomorrow.` },
+        { status: 429 }
+      );
+    }
+
     const userMessage = JSON.stringify({
       user_input,
       goal_type_hint: goal_type_hint || null
@@ -117,6 +143,12 @@ Deno.serve(async (req) => {
     });
 
     const result = JSON.parse(response.choices[0].message.content);
+
+    if (usageRecord) {
+      await base44.asServiceRole.entities.AiUsageDaily.update(usageRecord.id, { count: used + 1 });
+    } else {
+      await base44.asServiceRole.entities.AiUsageDaily.create({ user_email: user.email, day, count: 1 });
+    }
 
     return Response.json(result);
   } catch (error) {

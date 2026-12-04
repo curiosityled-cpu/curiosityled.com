@@ -162,8 +162,7 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error('Error seeding competencies:', error);
     return Response.json({ 
-      error: error.message,
-      stack: error.stack 
+      error: 'Failed to seed competencies'
     }, { status: 500 });
   }
 });

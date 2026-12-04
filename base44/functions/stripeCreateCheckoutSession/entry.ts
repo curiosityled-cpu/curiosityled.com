@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.7.1';
 import Stripe from 'npm:stripe@17.4.0';
+import { resolveActiveClient, canActOnClient } from '../../shared/tenantContext.ts';
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'), {
   apiVersion: '2024-12-18.acacia',
@@ -34,6 +35,15 @@ Deno.serve(async (req) => {
 
       if (!isAuthorized) {
         return Response.json({ error: 'Unauthorized - Admin access required for client subscriptions' }, { status: 401 });
+      }
+
+      // Security: holding an admin role is not enough — the client must belong to
+      // the caller's own tenant or partner portfolio, exactly as the sibling
+      // billing flows enforce. Without this any tenant admin could start a
+      // checkout against another organization's customer.
+      const ctx = await resolveActiveClient(base44, user);
+      if (!canActOnClient(ctx, client_id)) {
+        return Response.json({ error: 'Forbidden — that client is outside your organization' }, { status: 403 });
       }
 
       const clients = await base44.asServiceRole.entities.Client.filter({ id: client_id });

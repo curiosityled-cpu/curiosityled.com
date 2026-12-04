@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
 import { getOrgEmails, getDirectReportEmails } from '../../shared/orgScope.ts';
-import { escapeHtml } from '../../shared/safeResponses.ts';
+import { escapeHtml } from '../../shared/safeResponses.ts'; import { canAssignRole } from '../../shared/userScope.ts';
 import { executeVerifyCertification, executeProcessExternalAssessment, executeRecommendCareerPathFromCerts } from '../../shared/agentCertTools.ts';
 /**
  * Atreus Agent - Central Intelligence & Action Executor
@@ -905,10 +905,9 @@ async function executeInviteUser(base44, user, params) {
   const sdkRole = roleMapping[role] || 'user';
   const canInvite = ['Admin Level 1','Admin Level 2','Super Administrator','Partner Business Administrator','Platform Admin'].includes(user.app_role);
   if (!canInvite) throw { message: 'Only administrators may invite users.', code: 'PERMISSION_DENIED', retryable: false };
-  const canInviteAdmin = ['Admin Level 2', 'Super Administrator', 'Platform Admin'].includes(user.app_role);
-  const requestedRoleIsAdmin = ['Admin Level 1', 'Admin Level 2', 'Super Administrator', 'Platform Admin'].includes(role);
-  if (requestedRoleIsAdmin && !canInviteAdmin) throw { message: 'You do not have permission to invite admin users. Only HR Admins and Super Admins can invite admins.', code: 'PERMISSION_DENIED', retryable: false };
-  if (!canInviteAdmin) { const ex = await base44.asServiceRole.entities.User.filter({ email }).catch(() => []); if (ex.length > 0 && ex[0].client_id !== user.client_id) throw { message: 'You can only invite users within your own organization.', code: 'PERMISSION_DENIED', retryable: false }; }
+  // Security: rank check — no caller may invite at or above their own tier (an Admin Level 2 previously could request 'Super Administrator' and mint a platform admin). Same rule inviteAppUser applies. Existing accounts may only be re-invited inside the caller's own organization; Platform Admin is the sole cross-tenant operator.
+  if (!canAssignRole(user.app_role, role)) throw { message: `You are not permitted to invite someone as ${role}.`, code: 'PERMISSION_DENIED', retryable: false };
+  if (user.app_role !== 'Platform Admin') { const ex = await base44.asServiceRole.entities.User.filter({ email }).catch(() => []); const callerClientId = user.client_id || user.data?.client_id || null; if (ex.length > 0 && ex[0].client_id && ex[0].client_id !== callerClientId) throw { message: 'You can only invite users within your own organization.', code: 'PERMISSION_DENIED', retryable: false }; }
   await base44.users.inviteUser(email, sdkRole);
 
   return {

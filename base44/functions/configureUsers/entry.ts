@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
-import { setUserClient } from '../../shared/tenantContext.ts';
+import { setUserClient, resolvePartnerClientIds } from '../../shared/tenantContext.ts';
 
 /**
  * Configures existing users with profile data (app_role, department, manager, etc.)
@@ -84,8 +84,10 @@ Deno.serve(async (req) => {
                 // clients for Partner Business Administrators).
                 if (!isPlatformAdmin) {
                     const isPartnerBA = currentUser.app_role === 'Partner Business Administrator';
+                    // Security: the partner portfolio is derived from Client.partner_id,
+                    // never from the self-editable partner_client_ids profile field.
                     const callerClientIds = isPartnerBA
-                        ? (currentUser.partner_client_ids || [])
+                        ? await resolvePartnerClientIds(base44, currentUser)
                         : [currentUser.client_id];
                     if (!callerClientIds.includes(existingUser.client_id)) {
                         results.failed.push({ user: userData, reason: 'Cross-tenant update denied' });

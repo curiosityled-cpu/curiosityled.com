@@ -56,8 +56,7 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error('Error fetching invoices for user:', error);
     return Response.json({ 
-      error: error.message || 'Failed to fetch invoices',
-      details: error.stack
+      error: 'Failed to fetch invoices'
     }, { status: 500 });
   }
 });

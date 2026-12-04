@@ -294,6 +294,23 @@ export function canActOnClient(ctx, clientId) {
   return (ctx.authorized_client_ids || []).includes(clientId);
 }
 
+/**
+ * A Partner Business Administrator's client portfolio, resolved server-side
+ * from the partner record the platform holds (user.partner_id → Client.partner_id).
+ *
+ * `partner_client_ids` lives on the user profile, which the person can edit
+ * themselves, so it must never be used as an authorization boundary. Every
+ * read or write that scopes a partner across tenants uses this instead.
+ */
+export async function resolvePartnerClientIds(base44, user) {
+  const partnerId = user?.partner_id || user?.data?.partner_id || null;
+  if (!partnerId) return [];
+  const clients = await base44.asServiceRole.entities.Client.filter({
+    partner_id: partnerId,
+  });
+  return (clients || []).map((c) => c.id).filter(Boolean);
+}
+
 /** The scope to apply to a query: the one field every tenant query filters by. */
 export function tenantScope(ctx) {
   if (!ctx || !ctx.client_id) return null;

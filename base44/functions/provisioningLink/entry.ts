@@ -181,7 +181,7 @@ Deno.serve(async (req) => {
     
     // Include stack for platform admins
     if (user?.app_role === 'Platform Admin') {
-      errorResponse.details = error.stack;
+      errorResponse.details = undefined;
     }
     
     return Response.json(errorResponse, { status: 500 });

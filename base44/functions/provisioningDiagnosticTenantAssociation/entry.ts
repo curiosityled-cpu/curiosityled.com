@@ -102,7 +102,7 @@ Deno.serve(async (req) => {
     console.error(`[${requestId}] Stack:`, error.stack);
     return Response.json({ 
       error: error.message,
-      details: error.stack,
+      details: undefined,
       requestId
     }, { status: 500 });
   }

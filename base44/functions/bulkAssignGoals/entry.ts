@@ -149,8 +149,7 @@ Deno.serve(async (req) => {
         console.error('Bulk assign goals error:', error);
         return Response.json({
             success: false,
-            error: error.message,
-            stack: error.stack
+            error: 'Failed to assign goals'
         }, { status: 500 });
     }
 });

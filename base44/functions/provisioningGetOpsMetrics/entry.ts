@@ -260,7 +260,7 @@ Deno.serve(async (req) => {
     return Response.json({ 
       error: error.message,
       requestId,
-      details: user?.app_role === 'Platform Admin' ? error.stack : undefined
+      details: undefined
     }, { status: 500 });
   }
 });

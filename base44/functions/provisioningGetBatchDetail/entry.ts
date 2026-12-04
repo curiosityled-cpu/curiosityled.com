@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
     };
     
     if (isPlatformAdmin) {
-      errorResponse.details = error.stack;
+      errorResponse.details = undefined;
     }
     
     return Response.json(errorResponse, { status: 500 });

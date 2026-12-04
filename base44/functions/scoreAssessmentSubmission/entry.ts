@@ -525,8 +525,7 @@ Using the Leadership Index framework, generate:
   } catch (error) {
     console.error('Error scoring assessment:', error);
     return Response.json({ 
-      error: error.message,
-      stack: error.stack 
+      error: 'Failed to score assessment'
     }, { status: 500 });
   }
 });

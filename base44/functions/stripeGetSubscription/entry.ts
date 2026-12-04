@@ -43,8 +43,7 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error('Error fetching subscription:', error);
     return Response.json({ 
-      error: error.message || 'Failed to fetch subscription',
-      details: error.stack
+      error: 'Failed to fetch subscription'
     }, { status: 500 });
   }
 });

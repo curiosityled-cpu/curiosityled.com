@@ -209,8 +209,7 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error('Error seeding demo data:', error);
     return Response.json({
-      error: error.message || 'Failed to seed demo data',
-      details: error.stack
+      error: 'Failed to seed demo data'
     }, { status: 500 });
   }
 });

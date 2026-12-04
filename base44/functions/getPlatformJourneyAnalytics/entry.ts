@@ -292,8 +292,7 @@ Deno.serve(async (req) => {
     
     return Response.json({ 
       success: false,
-      error: error.message || 'Failed to fetch platform journey analytics',
-      details: error.stack || 'Unknown error'
+      error: 'Failed to fetch platform journey analytics'
     }, { status: 500 });
   }
 });

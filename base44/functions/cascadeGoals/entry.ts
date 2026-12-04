@@ -245,8 +245,7 @@ Deno.serve(async (req) => {
         console.error('Cascade goals error:', error);
         return Response.json({
             success: false,
-            error: error.message,
-            stack: error.stack
+            error: 'Failed to cascade goals'
         }, { status: 500 });
     }
 });

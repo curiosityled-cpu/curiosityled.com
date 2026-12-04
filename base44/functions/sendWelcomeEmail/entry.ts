@@ -1,4 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
+import { escapeHtml } from '../../shared/safeResponses.ts';
+import { resolveActiveClient } from '../../shared/tenantContext.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -15,6 +17,9 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Forbidden: Insufficient permissions' }, { status: 403 });
     }
 
+    // Tenant comes from the server resolver, never from the membership copy.
+    const callerClientId = (await resolveActiveClient(base44, user)).client_id;
+
     const { userEmail, customMessage, includePlatformInfo = true } = await req.json();
 
     if (!userEmail) {
@@ -27,6 +32,13 @@ Deno.serve(async (req) => {
 
     if (!targetUser) {
       return Response.json({ error: 'User not found' }, { status: 404 });
+    }
+
+    // Security: an administrator may only welcome people inside their own
+    // organization; Platform Admin is the sole cross-tenant operator.
+    const targetClientId = targetUser.client_id || targetUser.data?.client_id || null;
+    if (user.app_role !== 'Platform Admin' && targetClientId !== callerClientId) {
+      return Response.json({ error: 'Forbidden: that user is outside your organization' }, { status: 403 });
     }
 
     // Get email template
@@ -45,11 +57,11 @@ Deno.serve(async (req) => {
           <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
             <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
               <h2 style="color: #0202ff;">Welcome to Curiosity Led!</h2>
-              <p>Hi ${targetUser.full_name || 'there'},</p>
+              <p>Hi ${escapeHtml(targetUser.full_name || 'there')},</p>
               <p>Welcome to Curiosity Led - your leadership development platform. We're excited to have you join us!</p>
               ${customMessage ? `<div style="background: #f5f5f5; padding: 15px; border-radius: 8px; margin: 20px 0;">
                 <p style="margin: 0;"><strong>Message from your administrator:</strong></p>
-                <p style="margin: 10px 0 0 0;">${customMessage}</p>
+                <p style="margin: 10px 0 0 0;">${escapeHtml(customMessage)}</p>
               </div>` : ''}
             </div>
           </body>
@@ -58,7 +70,7 @@ Deno.serve(async (req) => {
       
       await base44.asServiceRole.integrations.Core.SendEmail({
         from_name: 'Curiosity Led',
-        to: userEmail,
+        to: targetUser.email,
         subject: 'Welcome to Curiosity Led!',
         body: welcomeMessage
       });
@@ -66,7 +78,7 @@ Deno.serve(async (req) => {
       // Use template
       await base44.asServiceRole.integrations.Core.SendEmail({
         from_name: 'Curiosity Led',
-        to: userEmail,
+        to: targetUser.email,
         subject: templateResponse.data.template.subject,
         body: templateResponse.data.template.body_html
       });
@@ -93,9 +105,6 @@ Deno.serve(async (req) => {
 
   } catch (error) {
     console.error('Error sending welcome email:', error);
-    return Response.json({
-      error: 'Failed to send welcome email',
-      details: error.message
-    }, { status: 500 });
+    return Response.json({ error: 'Failed to send welcome email' }, { status: 500 });
   }
 });

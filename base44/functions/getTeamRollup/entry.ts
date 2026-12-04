@@ -4,7 +4,7 @@ import {
   deriveDirectReports,
 } from "../../shared/teamHierarchy.ts";
 import { resolveHRBPManagerEmails } from "../../shared/portfolioData.ts";
-import { resolveActiveClient, tenantBlockedResponse } from "../../shared/tenantContext.ts";
+import { resolveActiveClient, tenantBlockedResponse, resolvePartnerClientIds } from "../../shared/tenantContext.ts";
 
 // ── Leadership-level → Team Landscape layout tier ─────────────────────────
 // Levels 1-5 mirror the Competency Matrix. "hipo" is treated as Level 1 for
@@ -217,8 +217,13 @@ export default async function (req) {
     if (tenant.blocked) return tenantBlockedResponse(tenant);
     const clientId =
       tenant.client_id || currentUser.client_id || currentUser.data?.client_id || null;
+    // Security: a partner's portfolio is resolved server-side from the partner
+    // record (user.partner_id → Client.partner_id). partner_client_ids lives on
+    // the self-editable profile, so it is never an authorization boundary.
     const pbaClientIds =
-      currentUser.partner_client_ids || currentUser.data?.partner_client_ids || [];
+      role === "Partner Business Administrator"
+        ? await resolvePartnerClientIds(base44, currentUser)
+        : [];
     const clientOf = (u) => u?.client_id || u?.data?.client_id || null;
     // Legacy rows written before tenant stamping carry no client_id; they stay
     // readable for their own tenant's members, while another tenant's rows drop.
