@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
-import { validateExternalUrl } from '../../shared/urlValidation.ts';
+import { validateExternalUrlResolved } from '../../shared/urlValidation.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
     }
 
     // Security: Validate URL to prevent SSRF — block internal/private hosts.
-    const urlCheck = validateExternalUrl(fileUrl);
+    const urlCheck = await validateExternalUrlResolved(fileUrl);
     if (!urlCheck.valid) {
       return Response.json({ error: `Invalid fileUrl: ${urlCheck.error}` }, { status: 400 });
     }

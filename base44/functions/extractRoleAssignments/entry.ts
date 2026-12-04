@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { validateExternalUrl } from '../../shared/urlValidation.ts';
+import { validateExternalUrlResolved } from '../../shared/urlValidation.ts';
 import { roleTier } from '../../shared/userScope.ts';
 
 /**
@@ -41,7 +41,7 @@ export default async function (req: Request): Promise<Response> {
     const fileUrl = String(body.file_url || '').trim();
     if (!fileUrl) return Response.json({ error: 'A file is required' }, { status: 400 });
 
-    const check = validateExternalUrl(fileUrl);
+    const check = await validateExternalUrlResolved(fileUrl);
     if (!check.valid) {
       return Response.json({ error: `Invalid file URL: ${check.error}` }, { status: 400 });
     }

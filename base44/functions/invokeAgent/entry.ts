@@ -1458,8 +1458,8 @@ async function processFileAttachments(base44, attachments) {
 // CSV Parser
 async function parseCSVFile(fileUrl) {
   try {
-    const { validateExternalUrl } = await import('../../shared/urlValidation.ts');
-    const _c = validateExternalUrl(fileUrl); if (!_c.valid) throw new Error('Invalid file URL: ' + _c.error);
+    const { validateExternalUrlResolved } = await import('../../shared/urlValidation.ts');
+    const _c = await validateExternalUrlResolved(fileUrl); if (!_c.valid) throw new Error('Invalid file URL: ' + _c.error);
     const response = await fetch(fileUrl, { redirect: 'error' }); const text = await response.text();
     const lines = text.split('\n').filter(line => line.trim());
     if (lines.length === 0) {

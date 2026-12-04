@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
 import { resolveActiveClient } from '../../shared/tenantContext.ts';
-import { validateExternalUrl } from '../../shared/urlValidation.ts';
+import { validateExternalUrlResolved } from '../../shared/urlValidation.ts';
 
 const ADMIN_ROLES = ['Platform Admin', 'Super Administrator', 'Admin Level 1', 'Admin Level 2'];
 
@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
     const validWebhooks = [];
     const blockedWebhooks = [];
     for (const webhook of activeWebhooks) {
-      const urlCheck = validateExternalUrl(webhook.url);
+      const urlCheck = await validateExternalUrlResolved(webhook.url);
       if (!urlCheck.valid) {
         blockedWebhooks.push({ status: 'blocked', error: urlCheck.error });
       } else {

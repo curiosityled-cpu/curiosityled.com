@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
 import { secrets } from 'base44:runtime';
 import { csvToObjects, processPerformanceRows } from '../../shared/performanceImport.ts';
-import { isInternalCall } from '../../shared/urlValidation.ts';
+import { isInternalCall, validateExternalUrlResolved } from '../../shared/urlValidation.ts';
 import { resolveActiveClient, canActOnClient } from '../../shared/tenantContext.ts';
 
 /**
@@ -66,7 +66,21 @@ export default async function(req: Request): Promise<Response> {
     if (body.csv_text) {
       csvText = body.csv_text;
     } else if (body.file_url) {
-      const fileRes = await fetch(body.file_url, { redirect: 'error' });
+      // SSRF guard: the URL is caller-supplied, so it is validated (including a
+      // DNS resolution check) before the server fetches it.
+      const urlCheck = await validateExternalUrlResolved(String(body.file_url));
+      if (!urlCheck.valid) {
+        return Response.json({ error: urlCheck.error }, { status: 400 });
+      }
+      // No redirect following: a 302 to an internal address would otherwise
+      // bypass the host validation above.
+      const fileRes = await fetch(body.file_url, {
+        redirect: 'error',
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!fileRes.ok) {
+        return Response.json({ error: `Could not fetch file_url (${fileRes.status})` }, { status: 400 });
+      }
       csvText = await fileRes.text();
     } else {
       return Response.json({ error: "Either csv_text or file_url is required" }, { status: 400 });

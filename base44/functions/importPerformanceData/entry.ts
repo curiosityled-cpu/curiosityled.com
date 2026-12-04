@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
 import { csvToObjects, processPerformanceRows, generateCSVTemplate } from '../../shared/performanceImport.ts';
-import { validateExternalUrl } from '../../shared/urlValidation.ts';
+import { validateExternalUrlResolved } from '../../shared/urlValidation.ts';
 import { roleTier } from '../../shared/userScope.ts';
 
 /**
@@ -50,7 +50,7 @@ export default async function(req: Request): Promise<Response> {
     if (body.csv_text) {
       csvText = body.csv_text;
     } else if (body.file_url) {
-      const urlCheck = validateExternalUrl(String(body.file_url));
+      const urlCheck = await validateExternalUrlResolved(String(body.file_url));
       if (!urlCheck.valid) return Response.json({ error: urlCheck.error }, { status: 400 });
       // No redirect following: a 302 to an internal address would otherwise
       // bypass the host validation above.

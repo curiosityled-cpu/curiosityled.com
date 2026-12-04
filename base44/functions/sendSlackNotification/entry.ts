@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.7.1';
-import { validateExternalUrl } from '../../shared/urlValidation.ts';
+import { validateExternalUrlResolved } from '../../shared/urlValidation.ts';
 
 /**
  * Sends a notification to Slack via webhook
@@ -66,7 +66,7 @@ Deno.serve(async (req) => {
         }
 
         // Security: validate the webhook URL to prevent SSRF.
-        const urlCheck = validateExternalUrl(targetUser.slack_webhook_url);
+        const urlCheck = await validateExternalUrlResolved(targetUser.slack_webhook_url);
         if (!urlCheck.valid) {
             return Response.json({
                 success: false,

@@ -553,8 +553,15 @@ Return the result in JSON format.`,
                 <p className="text-lg font-semibold mt-1">{selectedTemplate?.subject}</p>
               </div>
 
-              <div className="border rounded-lg p-6 bg-white">
-                <div dangerouslySetInnerHTML={{ __html: selectedTemplate?.body_html || '' }} />
+              <div className="border rounded-lg bg-white overflow-hidden">
+                {/* Rendered in a sandboxed frame: the stored markup is untrusted
+                    content and must never execute script in this origin. */}
+                <iframe
+                  title="Template preview"
+                  srcDoc={selectedTemplate?.body_html || ''}
+                  sandbox=""
+                  className="w-full min-h-[400px] border-0"
+                />
               </div>
 
               <Alert>

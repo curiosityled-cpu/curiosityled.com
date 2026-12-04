@@ -30,8 +30,8 @@ Deno.serve(async (req) => {
 
     // Validate the URL to prevent SSRF using the shared helper (blocks IPv6
     // loopback/ULA, CGNAT, hex/integer-encoded IPs, and internal hostnames).
-    const { validateExternalUrl } = await import('../../shared/urlValidation.ts');
-    const urlCheck = validateExternalUrl(fileUrl);
+    const { validateExternalUrlResolved } = await import('../../shared/urlValidation.ts');
+    const urlCheck = await validateExternalUrlResolved(fileUrl);
     if (!urlCheck.valid) {
       return Response.json({ error: `Invalid fileUrl: ${urlCheck.error}` }, { status: 400 });
     }

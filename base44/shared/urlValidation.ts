@@ -80,6 +80,83 @@ export function constantTimeEqual(a: string, b: string): boolean {
 }
 
 /**
+ * True for an IPv4/IPv6 address in a loopback, private, link-local, CGNAT,
+ * multicast, reserved or cloud-metadata range.
+ */
+function isInternalAddress(address: string): boolean {
+  const value = String(address || '').toLowerCase().replace(/^\[|\]$/g, '');
+  if (!value) return false;
+
+  if (value.includes(':')) {
+    if (value === '::1' || value === '::') return true;
+    const mapped = value.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
+    if (mapped) return isInternalAddress(mapped[1]);
+    if (/^f[cd]/.test(value)) return true; // fc00::/7 unique local
+    if (/^fe[89abcdef]/.test(value)) return true; // link-local and site-local
+    return false;
+  }
+
+  const parts = value.split('.').map(Number);
+  if (parts.length !== 4 || parts.some((p) => !Number.isInteger(p) || p < 0 || p > 255)) {
+    return false;
+  }
+  const [a, b, c] = parts;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true; // link-local incl. cloud metadata
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
+  if (a === 192 && b === 0 && c === 0) return true;
+  if (a === 198 && (b === 18 || b === 19)) return true;
+  if (a >= 224) return true; // multicast and reserved
+  return false;
+}
+
+/**
+ * validateExternalUrl plus DNS resolution.
+ *
+ * The synchronous check only inspects the hostname as written, so a name such as
+ * `169.254.169.254.nip.io` — or any attacker-controlled record pointing at a
+ * private range — passed it and the fetch then went to an internal service.
+ * This resolves the name first and refuses it when any answer is internal.
+ * Use this (not the synchronous helper) at every outbound fetch sink.
+ */
+export async function validateExternalUrlResolved(
+  url: string
+): Promise<{ valid: boolean; error?: string }> {
+  const base = validateExternalUrl(url);
+  if (!base.valid) return base;
+
+  let host = '';
+  try {
+    host = new URL(url).hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  } catch {
+    return { valid: false, error: 'Invalid URL' };
+  }
+
+  // A literal address was already inspected by the synchronous check.
+  const isLiteral = /^[0-9.]+$/.test(host) || host.includes(':') || /^0x/i.test(host);
+  if (isLiteral) return base;
+
+  try {
+    const [v4, v6] = await Promise.all([
+      Deno.resolveDns(host, 'A').catch(() => [] as string[]),
+      Deno.resolveDns(host, 'AAAA').catch(() => [] as string[]),
+    ]);
+    const answers = [...(v4 || []), ...(v6 || [])];
+    // A name with no address record cannot reach anything; let the fetch fail.
+    if (!answers.length) return base;
+    if (answers.some((address) => isInternalAddress(address))) {
+      return { valid: false, error: 'Host resolves to an internal address' };
+    }
+    return base;
+  } catch {
+    // Resolution unavailable: refuse rather than fetch an unverified host.
+    return { valid: false, error: 'Could not verify the host address' };
+  }
+}
+
+/**
  * Validates that the request carries the INTERNAL_FUNCTION_SECRET,
  * used for automation-to-automation and system-to-function calls.
  */
