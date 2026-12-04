@@ -130,7 +130,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Admin Level 2"
+                "data.app_role": "Admin Level 2"
               }
             },
             {
@@ -140,7 +140,7 @@
         },
         {
           "user_condition": {
-            "role": "Platform Admin"
+            "data.app_role": "Platform Admin"
           }
         }
       ]
@@ -154,7 +154,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "User Level 2"
+                "data.app_role": "User Level 2"
               }
             },
             {
@@ -168,7 +168,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Admin Level 1"
+                "data.app_role": "Admin Level 1"
               }
             },
             {
@@ -180,7 +180,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Analyst"
+                "data.app_role": "Analyst"
               }
             },
             {
@@ -192,7 +192,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Admin Level 2"
+                "data.app_role": "Admin Level 2"
               }
             },
             {
@@ -204,7 +204,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Super Administrator"
+                "data.app_role": "Super Administrator"
               }
             },
             {
@@ -216,7 +216,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Partner Business Administrator"
+                "data.app_role": "Partner Business Administrator"
               }
             },
             {
@@ -228,7 +228,7 @@
         },
         {
           "user_condition": {
-            "role": "Platform Admin"
+            "data.app_role": "Platform Admin"
           }
         }
       ]
@@ -238,25 +238,8 @@
         {
           "$and": [
             {
-              "data.user_email": "{{user.email}}"
-            },
-            {
-              "$or": [
-                {
-                  "data.client_id": null
-                },
-                {
-                  "data.client_id": "{{user.data.client_id}}"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "$and": [
-            {
               "user_condition": {
-                "role": "Admin Level 1"
+                "data.app_role": "Admin Level 1"
               }
             },
             {
@@ -268,7 +251,19 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Admin Level 2"
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
               }
             },
             {
@@ -278,7 +273,7 @@
         },
         {
           "user_condition": {
-            "role": "Platform Admin"
+            "data.app_role": "Platform Admin"
           }
         }
       ]
@@ -289,7 +284,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Admin Level 2"
+                "data.app_role": "Admin Level 2"
               }
             },
             {
@@ -299,7 +294,7 @@
         },
         {
           "user_condition": {
-            "role": "Platform Admin"
+            "data.app_role": "Platform Admin"
           }
         }
       ]

@@ -127,7 +127,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Admin Level 1"
+                "data.app_role": "Admin Level 1"
               }
             },
             {
@@ -139,7 +139,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Admin Level 2"
+                "data.app_role": "Admin Level 2"
               }
             },
             {
@@ -151,7 +151,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Super Administrator"
+                "data.app_role": "Super Administrator"
               }
             },
             {
@@ -163,7 +163,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Partner Business Administrator"
+                "data.app_role": "Partner Business Administrator"
               }
             },
             {
@@ -175,7 +175,7 @@
         },
         {
           "user_condition": {
-            "role": "Platform Admin"
+            "data.app_role": "Platform Admin"
           }
         }
       ]
@@ -183,14 +183,61 @@
     "read": {
       "$or": [
         {
-          "data.client_id": "{{user.data.client_id}}"
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 1"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Partner Business Administrator"
+              }
+            },
+            {
+              "data.client_id": {
+                "$in": "{{user.data.partner_client_ids}}"
+              }
+            }
+          ]
         },
         {
           "data.manager_email": "{{user.email}}"
         },
         {
           "user_condition": {
-            "role": "Platform Admin"
+            "data.app_role": "Platform Admin"
           }
         }
       ]
@@ -204,7 +251,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Admin Level 1"
+                "data.app_role": "Admin Level 1"
               }
             },
             {
@@ -216,7 +263,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Admin Level 2"
+                "data.app_role": "Admin Level 2"
               }
             },
             {
@@ -228,7 +275,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Super Administrator"
+                "data.app_role": "Super Administrator"
               }
             },
             {
@@ -240,7 +287,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Partner Business Administrator"
+                "data.app_role": "Partner Business Administrator"
               }
             },
             {
@@ -252,7 +299,7 @@
         },
         {
           "user_condition": {
-            "role": "Platform Admin"
+            "data.app_role": "Platform Admin"
           }
         }
       ]
@@ -266,7 +313,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Admin Level 2"
+                "data.app_role": "Admin Level 2"
               }
             },
             {
@@ -278,7 +325,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Super Administrator"
+                "data.app_role": "Super Administrator"
               }
             },
             {
@@ -290,7 +337,7 @@
           "$and": [
             {
               "user_condition": {
-                "role": "Partner Business Administrator"
+                "data.app_role": "Partner Business Administrator"
               }
             },
             {
@@ -302,7 +349,7 @@
         },
         {
           "user_condition": {
-            "role": "Platform Admin"
+            "data.app_role": "Platform Admin"
           }
         }
       ]
