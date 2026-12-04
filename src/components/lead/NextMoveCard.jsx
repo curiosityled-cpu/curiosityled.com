@@ -98,7 +98,6 @@ export default function NextMoveCard({ pulse, trends, goals, assignments, onOpen
         description: move.reason,
         status: 'active',
         goal_type: 'behavioral_commitment',
-        source: 'next_move',
         progress: 0,
       });
       setCommitted(true);

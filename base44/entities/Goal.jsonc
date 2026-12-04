@@ -101,6 +101,10 @@
       "type": "string",
       "description": "ID of the CoachingEngagement this goal is part of"
     },
+    "user_email": {
+      "type": "string",
+      "description": "Email of the person this goal belongs to. Personal goal lists, personal insights, the team member view and the client/organisation sync all look a person's goals up by this field, so it is stored on every goal saved for someone."
+    },
     "assigned_to_emails": {
       "type": "array",
       "items": {

@@ -167,7 +167,6 @@ export default function TopPatternsMoveCard({ crossToolData, onOpenAtreus, onDec
         description: bestMove.reason,
         status: 'active',
         goal_type: 'behavioral_commitment',
-        source: 'next_move',
         progress: 0,
       });
       setCommitted(true);
