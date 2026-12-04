@@ -1,4 +1,3 @@
-
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +7,7 @@ import {
     Lightbulb, Calendar, MessageSquare, DollarSign, Play 
 } from "lucide-react";
 import ReadinessScore from "./ReadinessScore";
+import { safeExternalUrl } from "@/lib/openResource";
 
 export default function RoleDetails({ 
     role, 
@@ -230,7 +230,10 @@ export default function RoleDetails({
                                                         )}
                                                     </div>
                                                 </div>
-                                                <Button size="sm" variant="outline" onClick={() => window.open(resource.url, '_blank')}>
+                                                <Button size="sm" variant="outline" onClick={() => {
+                                                    const url = safeExternalUrl(resource.url);
+                                                    if (url) window.open(url, '_blank', 'noopener');
+                                                }}>
                                                     <Play className="w-3 h-3 mr-1" />
                                                     View
                                                 </Button>

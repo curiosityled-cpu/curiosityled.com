@@ -12,6 +12,7 @@ import LessonNotesPanel from "@/components/learning/course/LessonNotesPanel";
 import LessonVideoPlayer from "@/components/learning/course/LessonVideoPlayer";
 import { getResourceFileUri, getResourceMediaKind } from "@/lib/resourceFile";
 import { getResourceVideoEmbed } from "@/lib/videoEmbed";
+import { safeExternalUrl } from "@/lib/openResource";
 import { LESSON_TYPE_LABEL, formatMinutes, lessonTitle } from "@/lib/learning";
 
 /** Renders one lesson of a course and offers the single next action for it. */
@@ -167,7 +168,10 @@ export default function LessonViewer({ lesson, complete, onComplete, onAdvance }
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => window.open(state.resource.url, "_blank", "noopener")}
+                onClick={() => {
+                  const url = safeExternalUrl(state.resource.url);
+                  if (url) window.open(url, "_blank", "noopener");
+                }}
               >
                 <ExternalLink className="w-4 h-4 mr-2" />
                 Open resource

@@ -100,6 +100,33 @@ export default async function (req: Request): Promise<Response> {
       return false;
     };
 
+    /**
+     * A scheduled report is personal output: it is not tenant-wide content just
+     * because it carries the tenant id. This mirrors the entity's own read rule
+     * — its creator, anyone it was explicitly shared with, its tenant when it is
+     * team-shared, its creator's manager, and administrators/analysts of the
+     * tenant — so knowing the storage path never widens who can open it.
+     */
+    const readableReport = (record: any): boolean => {
+      if (scope.isPlatform) return true;
+      const recordClient = record?.client_id ?? null;
+      const creator = emailOf(record?.created_by_email || record?.created_by);
+      const sameTenant = !!recordClient && !!clientId && recordClient === clientId;
+
+      if (creator && creator === callerEmail) return true;
+      if (
+        (Array.isArray(record?.shared_with) ? record.shared_with : []).some(
+          (entry: any) => emailOf(entry?.user_email || entry) === callerEmail
+        )
+      ) return true;
+      if (record?.is_team_shared === true && sameTenant) return true;
+      // Direct reports come from the authoritative manager_email edge, never
+      // from a self-editable list.
+      if (creator && directReportEmails.has(creator)) return true;
+      if (sameTenant && (isAdmin || role === 'Analyst')) return true;
+      return false;
+    };
+
     const sharedContent = { tenantWide: true, unscopedContent: true };
     const authorized =
       rows(resourcesByFile).some((r: any) => readable(r, sharedContent)) ||
@@ -107,11 +134,21 @@ export default async function (req: Request): Promise<Response> {
       courseRefs.some((r: any) => readable(r, sharedContent)) ||
       rows(certs).some((r: any) => readable(r)) ||
       rows(external).some((r: any) => readable(r)) ||
-      rows(reports).some((r: any) => readable(r, { tenantWide: true }));
+      rows(reports).some((r: any) => readableReport(r));
 
-    // Nothing references it yet: only an author or administrator, who is the
-    // only kind of person uploading content ahead of saving it.
-    if (!authorized && !isAdmin) {
+    // The administrator allowance covers a file nothing references yet (an
+    // author previewing an upload before saving it). Once a record does point at
+    // the file, only that record's own rule decides, so an administrator of one
+    // tenant cannot sign another tenant's referenced file.
+    const referenced =
+      rows(resourcesByFile).length +
+      rows(resourcesByDoc).length +
+      courseRefs.length +
+      rows(certs).length +
+      rows(external).length +
+      rows(reports).length > 0;
+
+    if (!authorized && (referenced || !isAdmin)) {
       return Response.json({ error: 'You do not have access to this file' }, { status: 403 });
     }
 

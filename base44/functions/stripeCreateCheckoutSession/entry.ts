@@ -124,9 +124,38 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Security: a caller may only check out a price the app actually sells. The
+    // plan list the billing screen offers is built from active products with
+    // active prices, so anything inactive, archived, or detached from a live
+    // product is refused here — naming a legacy, test or one-seat price instead
+    // of a real package no longer starts a checkout.
+    const price = await stripe.prices.retrieve(price_id).catch(() => null);
+    if (!price || price.active === false) {
+      return Response.json({ error: 'That price is not available' }, { status: 400 });
+    }
+    const product = typeof price.product === 'string'
+      ? await stripe.products.retrieve(price.product).catch(() => null)
+      : price.product;
+    if (!product || (product as any).active === false) {
+      return Response.json({ error: 'That price is not available' }, { status: 400 });
+    }
+
+    // Optional hard allowlist for the operator: with STRIPE_ALLOWED_PRICE_IDS set
+    // (comma separated), only those prices can be purchased.
+    const allowedPrices = (Deno.env.get('STRIPE_ALLOWED_PRICE_IDS') || '')
+      .split(',')
+      .map((v) => v.trim())
+      .filter(Boolean);
+    if (allowedPrices.length > 0 && !allowedPrices.includes(price_id)) {
+      return Response.json({ error: 'That price is not available' }, { status: 400 });
+    }
+
     // Determine mode based on price type if not provided
-    const price = await stripe.prices.retrieve(price_id);
-    const sessionMode = mode || (price.type === 'recurring' ? 'subscription' : 'payment');
+    const expectedMode = price.type === 'recurring' ? 'subscription' : 'payment';
+    if (mode && mode !== expectedMode) {
+      return Response.json({ error: 'That price cannot be used in this mode' }, { status: 400 });
+    }
+    const sessionMode = expectedMode;
 
     // Security: Derive redirect base from server-side config (APP_URL env var)
     // rather than the attacker-controlled Origin header — prevents open

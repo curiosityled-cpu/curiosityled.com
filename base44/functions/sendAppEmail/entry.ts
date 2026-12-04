@@ -20,6 +20,33 @@ const escapeHtml = (v: unknown) =>
 
 const text = (v: unknown, max = 400) => String(v ?? '').trim().slice(0, max);
 
+/**
+ * Caller-supplied rich text becomes escaped plain text with line breaks: the
+ * message is readable in the email, but no markup the caller wrote is ever
+ * rendered, so a member cannot style a look-alike platform message.
+ */
+const plainText = (v: unknown, max = 4000) => {
+  const raw = String(v ?? '')
+    .replace(/<\s*(br|\/p|\/div|\/li|\/h[1-6]|\/tr)\s*\/?>/gi, '\n')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\r/g, '')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, max);
+  return escapeHtml(raw).replace(/\n/g, '<br/>');
+};
+
+/** Only a web link may be embedded as a button or written as a link. */
+const safeHref = (v: unknown) => {
+  try {
+    const parsed = new URL(String(v ?? '').trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? escapeHtml(parsed.href) : '';
+  } catch {
+    return '';
+  }
+};
+
 const budget = new Map<string, number[]>();
 function withinBudget(email: string) {
   const now = Date.now();
@@ -50,22 +77,24 @@ function bodyFor(task: string, input: Record<string, unknown>, senderName: strin
             </div>`,
       };
 
-    case 'form_assignment':
+    case 'form_assignment': {
+      const formUrl = safeHref(input.formUrl);
       return {
         subject: `Form Assignment: ${text(input.formTitle, 160)}`,
         body: `
             <h2>You have been assigned a form</h2>
             <p><strong>${escapeHtml(input.formTitle)}</strong></p>
             <p>${escapeHtml(input.formDescription || '')}</p>
-            <p><a href="${escapeHtml(input.formUrl)}" style="display: inline-block; padding: 10px 20px; background-color: #0202ff; color: white; text-decoration: none; border-radius: 5px;">Complete Form</a></p>
-            <p>Or copy this link: ${escapeHtml(input.formUrl)}</p>
+            ${formUrl ? `<p><a href="${formUrl}" style="display: inline-block; padding: 10px 20px; background-color: #0202ff; color: white; text-decoration: none; border-radius: 5px;">Complete Form</a></p>
+            <p>Or copy this link: ${formUrl}</p>` : ''}
           `,
       };
+    }
 
     case 'form_reminder':
       return {
         subject: `Reminder: ${text(input.formTitle, 160)}`,
-        body: text(input.message, 4000),
+        body: plainText(input.message, 4000),
       };
 
     case 'participant_checkin':
@@ -77,7 +106,7 @@ We noticed you might benefit from a little encouragement on your leadership deve
 
 You're currently at ${Number(input.progress) || 0}% progress, and we want to help you succeed!
 
-Areas to focus on: ${text(input.focusAreas, 400)}
+Areas to focus on: ${escapeHtml(text(input.focusAreas, 400))}
 
 Remember, consistent small steps lead to big transformations. Would you like to schedule a quick check-in with your program facilitator?
 
@@ -125,7 +154,7 @@ Your Leadership Development Team`,
           <p><strong>Role:</strong> ${escapeHtml(input.targetRole || 'Not specified')}</p>
           ${input.description ? `<p>${escapeHtml(input.description)}</p>` : ''}
           <p>Log in to Curiosity Led to view your full plan and start your journey!</p>
-          <p><a href="${escapeHtml(input.planUrl)}" style="background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; margin-top: 16px;">View Your Plan</a></p>
+          ${safeHref(input.planUrl) ? `<p><a href="${safeHref(input.planUrl)}" style="background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; margin-top: 16px;">View Your Plan</a></p>` : ''}
           <p>Best regards,<br/>The Curiosity Led Team</p>
         `,
       };
@@ -133,20 +162,20 @@ Your Leadership Development Team`,
     case 'share_analysis':
       return {
         subject: text(input.subject, 160) || 'Strategic Analysis Shared With You',
-        body: text(input.body, 8000),
+        body: plainText(input.body, 8000),
       };
 
     case 'meeting_invitation':
       return {
         subject: `Meeting Invitation: ${text(input.title, 160)}`,
-        body: `You've been invited to ${text(input.title, 160)}
+        body: `You've been invited to ${escapeHtml(text(input.title, 160))}
 
-Date: ${text(input.date, 60)}
-Time: ${text(input.time, 40)}
+Date: ${escapeHtml(text(input.date, 60))}
+Time: ${escapeHtml(text(input.time, 40))}
 Duration: ${Number(input.duration) || 0} minutes
-${input.location ? `Location: ${text(input.location, 160)}\n` : ''}${input.description ? `\nDescription:\n${text(input.description, 2000)}` : ''}
+${input.location ? `Location: ${escapeHtml(text(input.location, 160))}\n` : ''}${input.description ? `\nDescription:\n${escapeHtml(text(input.description, 2000))}` : ''}
 
-Organized by: ${senderName}`,
+Organized by: ${escapeHtml(senderName)}`,
       };
 
     case 'enrollment_invitation':
@@ -161,7 +190,7 @@ Organized by: ${senderName}`,
     case 'account_deletion_request':
       return {
         subject: `Account Deletion Request - ${text(input.userEmail, 160)}`,
-        body: `User ${text(input.userEmail, 160)} has requested account deletion. Please process this request according to data privacy policies.`,
+        body: `User ${escapeHtml(text(input.userEmail, 160))} has requested account deletion. Please process this request according to data privacy policies.`,
       };
 
     default:
