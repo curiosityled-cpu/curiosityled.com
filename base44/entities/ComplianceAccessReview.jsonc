@@ -1,0 +1,185 @@
+{
+  "name": "ComplianceAccessReview",
+  "type": "object",
+  "description": "One completed privileged access review: which accounts held an administrator-level role on the review date, what was decided for each one, and who decided it. The record is kept rather than overwritten, because the recurring history is what an auditor tests. Recording a decision does not change anyone's role; the role change is made separately in user management.",
+  "properties": {
+    "review_ref": {
+      "type": "string",
+      "description": "Stable identifier, e.g. 'AR-2026-Q4'."
+    },
+    "period_start": {
+      "type": "string",
+      "format": "date",
+      "description": "First day of the period the review covers."
+    },
+    "period_end": {
+      "type": "string",
+      "format": "date",
+      "description": "Last day of the period the review covers."
+    },
+    "reviewer_email": {
+      "type": "string",
+      "description": "Person who performed the review and is accountable for its decisions."
+    },
+    "reviewer_name": {
+      "type": "string"
+    },
+    "scope_description": {
+      "type": "string",
+      "description": "Which roles and which system the review covered."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "completed"
+      ],
+      "enumColors": [
+        "gray",
+        "green"
+      ],
+      "default": "draft",
+      "description": "completed \u2014 every account was decided and the record was signed by the reviewer."
+    },
+    "items": {
+      "type": "array",
+      "description": "One line per account reviewed, kept as it was decided so a later change to the person's role does not rewrite history.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "user_email": {
+            "type": "string"
+          },
+          "user_name": {
+            "type": "string"
+          },
+          "app_role": {
+            "type": "string",
+            "description": "The role the account held at the time of the review."
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "retain",
+              "reduce",
+              "remove",
+              "pending"
+            ],
+            "description": "retain \u2014 access is still needed; reduce \u2014 the role is wider than the work needs; remove \u2014 access should be withdrawn."
+          },
+          "rationale": {
+            "type": "string",
+            "description": "Why the decision was made, in the reviewer's words."
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "user_email",
+          "decision"
+        ]
+      }
+    },
+    "account_count": {
+      "type": "number",
+      "default": 0
+    },
+    "retain_count": {
+      "type": "number",
+      "default": 0
+    },
+    "reduce_count": {
+      "type": "number",
+      "default": 0
+    },
+    "remove_count": {
+      "type": "number",
+      "default": 0
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "control_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Controls in the register this review is evidence for."
+    },
+    "evidence_ref": {
+      "type": "string",
+      "description": "The evidence index entry created from this review."
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "review_ref",
+    "reviewer_email",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    }
+  }
+}

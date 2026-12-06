@@ -1,7 +1,7 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
-  Gauge, Compass, ShieldCheck, ScrollText, FolderCheck,
+  Gauge, Compass, ShieldCheck, ScrollText, FolderCheck, UserCheck,
   AlertTriangle, ListChecks, Table2, ClipboardList, PackageCheck,
 } from "lucide-react";
 
@@ -9,6 +9,7 @@ export const COMPLIANCE_TABS = [
   { label: "Overview", path: "/compliance", icon: Gauge },
   { label: "Scope", path: "/compliance/scope", icon: Compass },
   { label: "Controls", path: "/compliance/controls", icon: ShieldCheck },
+  { label: "Access review", path: "/compliance/access-review", icon: UserCheck },
   { label: "Policies", path: "/compliance/policies", icon: ScrollText },
   { label: "Evidence", path: "/compliance/evidence", icon: FolderCheck },
   { label: "Risks", path: "/compliance/risks", icon: AlertTriangle },

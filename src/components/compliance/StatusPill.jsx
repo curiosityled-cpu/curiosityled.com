@@ -29,6 +29,7 @@ const STATUS_TONES = {
   in_review: "amber",
   draft: "gray",
   retired: "gray",
+  completed: "emerald",
   // severity
   critical: "rose",
   high: "orange",
@@ -59,6 +60,7 @@ const LABELS = {
   auditor_reviewed: "Auditor reviewed",
   in_review: "In review",
   in_progress: "In progress",
+  completed: "Completed",
 };
 
 export default function StatusPill({ value, label, tone, className }) {

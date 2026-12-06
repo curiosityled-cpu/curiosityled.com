@@ -72,6 +72,7 @@ import MyPerformance from './pages/MyPerformance';
 import ComplianceHub from './pages/ComplianceHub';
 import ComplianceScope from './pages/ComplianceScope';
 import ComplianceControls from './pages/ComplianceControls';
+import ComplianceAccessReview from './pages/ComplianceAccessReview';
 import CompliancePolicies from './pages/CompliancePolicies';
 import ComplianceEvidence from './pages/ComplianceEvidence';
 import ComplianceRisks from './pages/ComplianceRisks';
@@ -297,6 +298,7 @@ const AuthenticatedApp = () => {
       <Route path="/compliance" element={<MVPLayout><ComplianceHub /></MVPLayout>} />
       <Route path="/compliance/scope" element={<MVPLayout><ComplianceScope /></MVPLayout>} />
       <Route path="/compliance/controls" element={<MVPLayout><ComplianceControls /></MVPLayout>} />
+      <Route path="/compliance/access-review" element={<MVPLayout><ComplianceAccessReview /></MVPLayout>} />
       <Route path="/compliance/policies" element={<MVPLayout><CompliancePolicies /></MVPLayout>} />
       <Route path="/compliance/evidence" element={<MVPLayout><ComplianceEvidence /></MVPLayout>} />
       <Route path="/compliance/risks" element={<MVPLayout><ComplianceRisks /></MVPLayout>} />
