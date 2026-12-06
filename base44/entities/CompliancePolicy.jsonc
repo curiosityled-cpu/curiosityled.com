@@ -1,0 +1,226 @@
+{
+  "name": "CompliancePolicy",
+  "type": "object",
+  "description": "A governance or operational policy for the scoped system. Policies carry a version, an approver and a review date, and hold explicit placeholders for organisation-specific facts that cannot be inferred \u2014 so a draft can never quietly read as an approved statement.",
+  "properties": {
+    "policy_ref": {
+      "type": "string",
+      "description": "Stable identifier, e.g. 'POL-AC-01'."
+    },
+    "title": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "security",
+        "access",
+        "change",
+        "incident",
+        "vendor",
+        "people",
+        "data_protection",
+        "resilience",
+        "ai_governance",
+        "privacy",
+        "acceptable_use",
+        "retention"
+      ],
+      "enumColors": [
+        "blue",
+        "indigo",
+        "purple",
+        "red",
+        "amber",
+        "pink",
+        "green",
+        "cyan",
+        "violet",
+        "teal",
+        "gray",
+        "gray"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "in_review",
+        "approved",
+        "retired"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green",
+        "gray"
+      ],
+      "default": "draft",
+      "description": "Only an approved policy counts as issued. A draft is a proposal."
+    },
+    "version": {
+      "type": "string",
+      "default": "0.1"
+    },
+    "owner_email": {
+      "type": "string",
+      "description": "Person accountable for keeping the policy current."
+    },
+    "approver_email": {
+      "type": "string"
+    },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "effective_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "review_cadence": {
+      "type": "string",
+      "enum": [
+        "quarterly",
+        "semiannual",
+        "annual"
+      ],
+      "enumColors": [
+        "blue",
+        "yellow",
+        "gray"
+      ],
+      "default": "annual"
+    },
+    "next_review_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "purpose": {
+      "type": "string",
+      "description": "Why this policy exists, in two or three sentences."
+    },
+    "scope_statement": {
+      "type": "string",
+      "description": "Who and what the policy applies to."
+    },
+    "body": {
+      "type": "string",
+      "description": "The policy text in markdown. Placeholders for facts only the organisation can supply are listed in open_facts rather than invented."
+    },
+    "open_facts": {
+      "type": "array",
+      "description": "Organisation-specific facts the policy needs, who confirmed each one, and when. An unfilled fact is a visible hole, not a silent assumption.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "why_needed": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "confirmed_by": {
+            "type": "string"
+          },
+          "confirmed_at": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
+    "control_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Control references in the register that this policy supports."
+    },
+    "revision_history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "author": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    }
+  }
+}

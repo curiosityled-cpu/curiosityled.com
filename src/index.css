@@ -915,3 +915,23 @@ h4.text-xs {
     animation: none;
   }
 }
+
+/* ── Printing ───────────────────────────────────────────────────────────────
+   The compliance readiness package is meant to leave the app as a document.
+   Navigation, the sidebar and the mobile header are chrome, so they are left
+   off the page; the content itself keeps its own layout.
+─────────────────────────────────────────────────────────────────────────── */
+@media print {
+  aside,
+  header,
+  nav {
+    display: none !important;
+  }
+  main {
+    margin-left: 0 !important;
+    padding-top: 0 !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}

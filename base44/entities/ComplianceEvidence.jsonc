@@ -1,0 +1,203 @@
+{
+  "name": "ComplianceEvidence",
+  "type": "object",
+  "description": "One item in the evidence index. Each record says which controls it supports, whether it is an operating record or only a policy statement, which organisation produced it, the period it covers, how long it is retained, who may see it, and whether a person has actually verified it. Platform and vendor material is recorded separately from the app's own evidence so it is never presented as the app's own.",
+  "properties": {
+    "evidence_ref": {
+      "type": "string",
+      "description": "Stable identifier, e.g. 'EV-AC-004'."
+    },
+    "title": {
+      "type": "string"
+    },
+    "control_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Control references this evidence supports."
+    },
+    "evidence_type": {
+      "type": "string",
+      "enum": [
+        "operating_record",
+        "configuration_export",
+        "approval_record",
+        "log_export",
+        "scan_output",
+        "screenshot",
+        "meeting_minutes",
+        "report",
+        "platform_documentation",
+        "vendor_attestation",
+        "policy_statement"
+      ],
+      "enumColors": [
+        "green",
+        "teal",
+        "blue",
+        "indigo",
+        "amber",
+        "gray",
+        "gray",
+        "blue",
+        "gray",
+        "violet",
+        "gray"
+      ],
+      "description": "What kind of item this is. A policy statement is not operating evidence."
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "app",
+        "base44_platform",
+        "third_party_vendor",
+        "manual"
+      ],
+      "enumColors": [
+        "blue",
+        "violet",
+        "amber",
+        "gray"
+      ],
+      "description": "Which organisation produced the item. Kept explicit so platform assurance is never mistaken for the app's own control evidence."
+    },
+    "period_start": {
+      "type": "string",
+      "format": "date"
+    },
+    "period_end": {
+      "type": "string",
+      "format": "date",
+      "description": "End of the period the evidence covers. Used to spot stale items."
+    },
+    "collected_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "owner_email": {
+      "type": "string",
+      "description": "Person who can retrieve and explain this evidence."
+    },
+    "location": {
+      "type": "string",
+      "description": "Where the item lives and how to retrieve it, e.g. a report name, a folder, or the exact query to re-run."
+    },
+    "file_uri": {
+      "type": "string",
+      "description": "Private storage reference for an uploaded file. Never a public URL."
+    },
+    "external_url": {
+      "type": "string",
+      "description": "Link to an external artifact where one exists, such as a vendor trust centre page."
+    },
+    "retention_until": {
+      "type": "string",
+      "format": "date"
+    },
+    "access_restriction": {
+      "type": "string",
+      "enum": [
+        "internal",
+        "restricted",
+        "confidential"
+      ],
+      "enumColors": [
+        "gray",
+        "amber",
+        "red"
+      ],
+      "default": "internal",
+      "description": "Who may see the item. Confidential evidence is shared with an auditor only under the agreed arrangement."
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": [
+        "unverified",
+        "verified",
+        "rejected"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "unverified",
+      "description": "unverified \u2014 recorded but not checked; verified \u2014 a person confirmed it shows what it claims; rejected \u2014 it does not."
+    },
+    "verified_by_email": {
+      "type": "string"
+    },
+    "verified_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    }
+  }
+}

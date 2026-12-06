@@ -69,6 +69,16 @@ import HelpRequestDetail from './pages/HelpRequestDetail';
 import SupportInbox from './pages/SupportInbox';
 import Reviews from './pages/Reviews';
 import MyPerformance from './pages/MyPerformance';
+import ComplianceHub from './pages/ComplianceHub';
+import ComplianceScope from './pages/ComplianceScope';
+import ComplianceControls from './pages/ComplianceControls';
+import CompliancePolicies from './pages/CompliancePolicies';
+import ComplianceEvidence from './pages/ComplianceEvidence';
+import ComplianceRisks from './pages/ComplianceRisks';
+import ComplianceGaps from './pages/ComplianceGaps';
+import ComplianceSoa from './pages/ComplianceSoa';
+import ComplianceAudit from './pages/ComplianceAudit';
+import CompliancePackage from './pages/CompliancePackage';
 
 import ManagerToday from './pages/ManagerToday';
 import ManagerPatterns from './pages/ManagerPatterns';
@@ -284,6 +294,16 @@ const AuthenticatedApp = () => {
       <Route path="/help/request/:id" element={<MVPPage><HelpRequestDetail /></MVPPage>} />
       <Route path="/support-inbox" element={<PlatformAdminOnly><MVPPage><SupportInbox /></MVPPage></PlatformAdminOnly>} />
       <Route path="/my-performance" element={<MVPPage><MyPerformance /></MVPPage>} />
+      <Route path="/compliance" element={<MVPLayout><ComplianceHub /></MVPLayout>} />
+      <Route path="/compliance/scope" element={<MVPLayout><ComplianceScope /></MVPLayout>} />
+      <Route path="/compliance/controls" element={<MVPLayout><ComplianceControls /></MVPLayout>} />
+      <Route path="/compliance/policies" element={<MVPLayout><CompliancePolicies /></MVPLayout>} />
+      <Route path="/compliance/evidence" element={<MVPLayout><ComplianceEvidence /></MVPLayout>} />
+      <Route path="/compliance/risks" element={<MVPLayout><ComplianceRisks /></MVPLayout>} />
+      <Route path="/compliance/gaps" element={<MVPLayout><ComplianceGaps /></MVPLayout>} />
+      <Route path="/compliance/soa" element={<MVPLayout><ComplianceSoa /></MVPLayout>} />
+      <Route path="/compliance/audit" element={<MVPLayout><ComplianceAudit /></MVPLayout>} />
+      <Route path="/compliance/package" element={<MVPLayout><CompliancePackage /></MVPLayout>} />
       <Route path="/my-goals" element={<Navigate to="/my-performance" replace />} />
       {/* Check-ins now live in Perform's Check-In History — the old routes land there. */}
       <Route path="/my-checkins" element={<Navigate to="/team?scope=checkins" replace />} />

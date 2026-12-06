@@ -1,0 +1,253 @@
+{
+  "name": "ComplianceControl",
+  "type": "object",
+  "description": "One control in the shared register, mapped to the SOC 2 criteria and ISO/IEC 27001 requirements it addresses. The register records what the control is meant to achieve, how it is operated, who owns it, and how confident the documentation is in it. A control is only 'verified' when operating evidence exists and an owner or auditor has confirmed it.",
+  "properties": {
+    "control_ref": {
+      "type": "string",
+      "description": "Stable identifier used everywhere else in the file, e.g. 'CL-AC-01'."
+    },
+    "title": {
+      "type": "string",
+      "description": "What the control is, in one line."
+    },
+    "objective": {
+      "type": "string",
+      "description": "The risk or requirement this control addresses."
+    },
+    "description": {
+      "type": "string",
+      "description": "How the control actually operates \u2014 what happens, when, and by whom."
+    },
+    "domain": {
+      "type": "string",
+      "enum": [
+        "governance",
+        "access",
+        "change",
+        "operations",
+        "incident",
+        "vendor",
+        "people",
+        "data_protection",
+        "resilience",
+        "ai_governance",
+        "physical"
+      ],
+      "enumColors": [
+        "blue",
+        "indigo",
+        "purple",
+        "teal",
+        "red",
+        "amber",
+        "pink",
+        "green",
+        "cyan",
+        "violet",
+        "gray"
+      ],
+      "description": "Which area of the system the control belongs to."
+    },
+    "control_type": {
+      "type": "string",
+      "enum": [
+        "preventive",
+        "detective",
+        "corrective"
+      ],
+      "enumColors": [
+        "blue",
+        "amber",
+        "green"
+      ],
+      "default": "preventive"
+    },
+    "framework_mappings": {
+      "type": "array",
+      "description": "Working mappings to the two frameworks. Each entry names the framework and the requirement reference it addresses.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "framework": {
+            "type": "string",
+            "enum": [
+              "soc2",
+              "iso27001"
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "description": "Criterion or control reference, e.g. 'CC6.1', 'A.8.3' or '6.1'."
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "framework",
+          "ref"
+        ]
+      }
+    },
+    "owner_email": {
+      "type": "string",
+      "description": "Person accountable for operating and evidencing this control."
+    },
+    "implementation_status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "in_design",
+        "implemented",
+        "operating",
+        "verified",
+        "not_applicable"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "blue",
+        "green",
+        "green",
+        "gray"
+      ],
+      "default": "not_started",
+      "description": "How far the control has got. 'verified' means evidence exists and has been confirmed."
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": [
+        "unverified",
+        "owner_confirmed",
+        "auditor_reviewed"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green"
+      ],
+      "default": "unverified",
+      "description": "How confident the documentation is in the claim. Owner confirmation is not auditor review."
+    },
+    "frequency": {
+      "type": "string",
+      "enum": [
+        "continuous",
+        "event_driven",
+        "daily",
+        "weekly",
+        "monthly",
+        "quarterly",
+        "annual",
+        "one_time"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "blue",
+        "blue",
+        "blue",
+        "yellow",
+        "amber",
+        "gray"
+      ],
+      "default": "continuous",
+      "description": "How often the control runs."
+    },
+    "evidence_expectation": {
+      "type": "string",
+      "description": "What an auditor should be able to see if this control is working, so the evidence request is obvious."
+    },
+    "review_cadence": {
+      "type": "string",
+      "enum": [
+        "monthly",
+        "quarterly",
+        "semiannual",
+        "annual"
+      ],
+      "enumColors": [
+        "blue",
+        "blue",
+        "yellow",
+        "gray"
+      ],
+      "default": "quarterly"
+    },
+    "last_reviewed_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "next_review_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "control_ref",
+    "title"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "name": "ComplianceSoaEntry",
+  "type": "object",
+  "description": "One line of the ISO/IEC 27001:2022 Statement of Applicability. Every Annex A control and every management-system clause has a line, and each line records whether it applies and why. An entry left 'undetermined' is a decision not yet taken, which is exactly what the Statement exists to expose.",
+  "properties": {
+    "annex_ref": {
+      "type": "string",
+      "description": "Reference in the standard, e.g. 'A.5.15' or '6.1'."
+    },
+    "theme": {
+      "type": "string",
+      "enum": [
+        "management_system",
+        "organizational",
+        "people",
+        "physical",
+        "technological"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "pink",
+        "amber",
+        "teal"
+      ],
+      "description": "Which part of the standard the line belongs to."
+    },
+    "title": {
+      "type": "string",
+      "description": "The control or clause name as the standard states it."
+    },
+    "applicable": {
+      "type": "string",
+      "enum": [
+        "undetermined",
+        "applicable",
+        "not_applicable"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "gray"
+      ],
+      "default": "undetermined",
+      "description": "undetermined \u2014 not yet decided; not_applicable \u2014 excluded, with the justification recorded here."
+    },
+    "justification": {
+      "type": "string",
+      "description": "Why the control applies, or why it is excluded. An exclusion without a justification is not a defensible Statement of Applicability."
+    },
+    "implementation_status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "in_design",
+        "implemented",
+        "operating",
+        "verified"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "blue",
+        "green",
+        "green"
+      ],
+      "default": "not_started"
+    },
+    "control_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Controls in the register that implement this line."
+    },
+    "owner_email": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "display_order": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "annex_ref",
+    "title"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    }
+  }
+}

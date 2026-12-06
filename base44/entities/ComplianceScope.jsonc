@@ -1,0 +1,285 @@
+{
+  "name": "ComplianceScope",
+  "type": "object",
+  "description": "The audit boundary and system description for the Curiosity Led application scope. One record describes what is inside the examination, what is deliberately outside it, which data it holds, how that data moves, which third parties it depends on, and which assumptions still need an owner or auditor to confirm. A record is not an assertion of compliance.",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Name of the scope, e.g. 'Curiosity Led application'."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "in_review",
+        "approved"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green"
+      ],
+      "default": "draft",
+      "description": "draft \u2014 still being written; in_review \u2014 circulated for confirmation; approved \u2014 signed off by the accountable owner."
+    },
+    "applies_to": {
+      "type": "string",
+      "description": "The thing being examined, in plain language (the published application, its backend functions, the data it holds)."
+    },
+    "boundary_summary": {
+      "type": "string",
+      "maxLength": 4000,
+      "description": "Short statement of where the boundary sits and what it excludes. This is the paragraph an auditor reads first."
+    },
+    "audit_period_start": {
+      "type": "string",
+      "format": "date",
+      "description": "First day of the period the evidence is meant to cover."
+    },
+    "audit_period_end": {
+      "type": "string",
+      "format": "date",
+      "description": "Last day of the period the evidence is meant to cover."
+    },
+    "framework_targets": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Frameworks this scope is documented against, e.g. 'soc2', 'iso27001'."
+    },
+    "in_scope_systems": {
+      "type": "array",
+      "description": "Systems, environments and services inside the boundary, each with the person accountable for it.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "description": "e.g. Application, Hosting platform, Data store, Integration."
+          },
+          "owner": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "out_of_scope": {
+      "type": "array",
+      "description": "What is deliberately excluded, and why. An unexplained exclusion is the first thing an auditor challenges.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "data_categories": {
+      "type": "array",
+      "description": "The kinds of data held in scope, with a sensitivity classification and a retention position.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "sensitivity": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ]
+          },
+          "retention": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "data_flows": {
+      "type": "array",
+      "description": "Where data moves, in and out of the boundary, and by what mechanism.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string"
+          },
+          "mechanism": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "description": "Third parties the system relies on, separated from the app's own controls so platform evidence is never presented as the app's own.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "platform",
+              "subprocessor",
+              "integration",
+              "tooling"
+            ]
+          },
+          "assurance": {
+            "type": "string",
+            "description": "What assurance exists today (report, certificate, none)."
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "stakeholders": {
+      "type": "array",
+      "description": "Who is accountable for the scope, the controls and the evidence.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "responsibility": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "description": "Statements this documentation relies on that have not been confirmed yet, and who can confirm them.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "assumption": {
+            "type": "string"
+          },
+          "impact_if_wrong": {
+            "type": "string"
+          },
+          "confirm_with": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "owner_email": {
+      "type": "string",
+      "description": "Person accountable for keeping the scope accurate."
+    },
+    "approved_by_email": {
+      "type": "string"
+    },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_reviewed_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "next_review_at": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    }
+  }
+}

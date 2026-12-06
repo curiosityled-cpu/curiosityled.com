@@ -8,7 +8,7 @@ import { base44 } from "@/api/base44Client";
 import {
   Brain, Target, Home, BarChart2, Users, LogOut, Menu, X,
   ChevronRight, ChevronLeft, Bell, User, ArrowLeft,
-  Settings, Shield, UserCog, Dumbbell, Sun, Moon, ChevronDown, FolderOpen,
+  Settings, Shield, ShieldCheck, UserCog, Dumbbell, Sun, Moon, ChevronDown, FolderOpen,
   ClipboardList, Layers, Network, GraduationCap, PenLine, Lock, Bot, LifeBuoy } from "lucide-react";
 import { useModuleAccess, PATH_MODULE_KEY } from "@/lib/moduleAccess";
 import { useTheme } from "@/lib/ThemeContext";
@@ -252,9 +252,11 @@ function MVPLayoutInner({ children }) {
   const helpNavItem = { label: 'Help', path: '/help', icon: LifeBuoy };
   // The support inbox is a Platform Admin surface until a delegated support role exists.
   const supportNavItem = { label: 'Support Inbox', path: '/support-inbox', icon: LifeBuoy };
+  // Compliance documentation is the Platform Admin's own working file.
+  const complianceNavItem = { label: 'Compliance', path: '/compliance', icon: ShieldCheck };
   const canOpenTeams = isPlatformAdminRole || !!teamsAccess?.canManage;
   const extraNavItems = [
-    ...(isPlatformAdminRole ? [blogNavItem, supportNavItem] : []),
+    ...(isPlatformAdminRole ? [blogNavItem, supportNavItem, complianceNavItem] : []),
     helpNavItem,
     ...(canOpenTeams ? [teamsNavItem] : []),
   ];

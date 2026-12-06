@@ -1,0 +1,148 @@
+{
+  "name": "ComplianceAuditRequest",
+  "type": "object",
+  "description": "One item on the auditor's request list, and what was actually handed over for it. Keeping the request, the evidence attached to it and the status together is what makes an audit fieldwork period survivable.",
+  "properties": {
+    "request_ref": {
+      "type": "string",
+      "description": "Stable identifier, e.g. 'REQ-12'."
+    },
+    "title": {
+      "type": "string",
+      "description": "What the auditor asked for, in their words where possible."
+    },
+    "description": {
+      "type": "string",
+      "description": "The scope of the request \u2014 period, population, or format specified."
+    },
+    "framework": {
+      "type": "string",
+      "enum": [
+        "soc2",
+        "iso27001",
+        "both"
+      ],
+      "enumColors": [
+        "blue",
+        "violet",
+        "gray"
+      ],
+      "default": "both"
+    },
+    "requested_by": {
+      "type": "string",
+      "description": "The auditor or firm that raised the request."
+    },
+    "requested_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "outstanding",
+        "in_progress",
+        "provided",
+        "accepted",
+        "not_applicable"
+      ],
+      "enumColors": [
+        "red",
+        "blue",
+        "yellow",
+        "green",
+        "gray"
+      ],
+      "default": "outstanding",
+      "description": "accepted \u2014 the auditor confirmed the item answered the request. provided is not the same as accepted."
+    },
+    "control_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Evidence references handed over for this request."
+    },
+    "owner_email": {
+      "type": "string",
+      "description": "Person inside the organisation responsible for answering."
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    }
+  }
+}

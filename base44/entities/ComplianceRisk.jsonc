@@ -1,0 +1,192 @@
+{
+  "name": "ComplianceRisk",
+  "type": "object",
+  "description": "One entry in the risk assessment and treatment record for the scoped system. Likelihood and impact are scored 1 to 5, so the inherent and residual position are both visible and the treatment decision is explicit rather than implied.",
+  "properties": {
+    "risk_ref": {
+      "type": "string",
+      "description": "Stable identifier, e.g. 'RISK-01'."
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string",
+      "description": "What could happen, to which asset or data, and how."
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "access",
+        "data_exposure",
+        "availability",
+        "vendor",
+        "people",
+        "compliance",
+        "ai",
+        "integrity",
+        "privacy",
+        "operational"
+      ],
+      "enumColors": [
+        "indigo",
+        "red",
+        "amber",
+        "violet",
+        "pink",
+        "gray",
+        "purple",
+        "teal",
+        "green",
+        "blue"
+      ]
+    },
+    "likelihood": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "1 = remote, 5 = almost certain."
+    },
+    "impact": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "1 = negligible, 5 = severe (regulatory, contractual or safety consequence)."
+    },
+    "inherent_score": {
+      "type": "number",
+      "description": "Likelihood \u00d7 impact before treatment."
+    },
+    "treatment": {
+      "type": "string",
+      "enum": [
+        "mitigate",
+        "accept",
+        "transfer",
+        "avoid"
+      ],
+      "enumColors": [
+        "blue",
+        "gray",
+        "violet",
+        "amber"
+      ],
+      "description": "The decision taken about this risk. Accepting a risk is a decision that needs a named owner."
+    },
+    "treatment_plan": {
+      "type": "string",
+      "description": "What is being done, or why nothing further is being done."
+    },
+    "residual_likelihood": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "residual_impact": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "residual_score": {
+      "type": "number",
+      "description": "Likelihood \u00d7 impact after treatment. This is the number compared with appetite."
+    },
+    "owner_email": {
+      "type": "string",
+      "description": "Person accountable for the treatment."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "treated",
+        "monitoring",
+        "closed"
+      ],
+      "enumColors": [
+        "red",
+        "green",
+        "amber",
+        "gray"
+      ],
+      "default": "open"
+    },
+    "control_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Controls in the register that address this risk."
+    },
+    "review_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    }
+  }
+}

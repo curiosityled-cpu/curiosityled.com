@@ -1,0 +1,175 @@
+{
+  "name": "ComplianceGap",
+  "type": "object",
+  "description": "One recorded gap between what a framework requires and what the scoped system can currently evidence. A gap is never quietly closed: resolving it records what was done and when, and accepting it records that the decision was taken deliberately.",
+  "properties": {
+    "gap_ref": {
+      "type": "string",
+      "description": "Stable identifier, e.g. 'GAP-07'."
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string",
+      "description": "What is missing, and what it prevents the organisation from demonstrating."
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low"
+      ],
+      "enumColors": [
+        "red",
+        "amber",
+        "yellow",
+        "gray"
+      ],
+      "default": "medium",
+      "description": "How much this blocks an audit or exposes the system."
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "control_register",
+        "evidence_review",
+        "risk_assessment",
+        "audit_request",
+        "framework_mapping"
+      ],
+      "enumColors": [
+        "blue",
+        "teal",
+        "amber",
+        "violet",
+        "gray"
+      ],
+      "description": "Where the gap was found, so the review that found it can be repeated."
+    },
+    "control_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "framework_refs": {
+      "type": "array",
+      "description": "The requirement references this gap sits against.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "framework": {
+            "type": "string",
+            "enum": [
+              "soc2",
+              "iso27001"
+            ]
+          },
+          "ref": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "owner_email": {
+      "type": "string",
+      "description": "Person accountable for closing the gap."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "in_progress",
+        "blocked",
+        "resolved",
+        "accepted"
+      ],
+      "enumColors": [
+        "red",
+        "blue",
+        "amber",
+        "green",
+        "gray"
+      ],
+      "default": "open"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "resolution_note": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "What was actually done, or why the risk was accepted."
+    },
+    "resolved_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Super Administrator"
+          }
+        }
+      ]
+    }
+  }
+}
