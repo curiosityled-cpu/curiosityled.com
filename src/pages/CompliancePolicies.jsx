@@ -10,6 +10,7 @@ import StatusPill from "@/components/compliance/StatusPill";
 import EmptyState from "@/components/compliance/EmptyState";
 import { Field, TextInput, TextArea, SelectInput, RefPicker, ListEditor } from "@/components/compliance/fields";
 import { POLICY_STATUSES, REVIEW_CADENCES } from "@/lib/compliance/frameworks";
+import PolicyApprovalPanel from "@/components/compliance/policies/PolicyApprovalPanel";
 
 const CATEGORIES = [
   { value: "security", label: "Information security" },
@@ -380,6 +381,16 @@ function PoliciesBody() {
               />
             </Field>
           </div>
+
+          {editing && (
+            <PolicyApprovalPanel
+              policy={{ ...editing, open_facts: form.open_facts }}
+              onDone={async () => {
+                setOpen(false);
+                await load();
+              }}
+            />
+          )}
 
           {formError && <p className="mt-3 text-[12.5px] font-medium text-rose-600">{formError}</p>}
 
