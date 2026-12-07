@@ -66,9 +66,16 @@
           }
         },
         {
-          "user_condition": {
-            "data.app_role": "Partner Business Administrator"
-          }
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Partner Business Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
         }
       ]
     },

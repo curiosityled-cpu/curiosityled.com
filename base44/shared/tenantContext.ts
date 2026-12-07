@@ -13,10 +13,11 @@
  *   member      one person, exactly one client. Their client is their identity;
  *               they cannot change it from the browser.
  *   oversight   a partner administrator, consultant or portfolio company that
- *               acts across a declared list of clients (partner_client_ids).
- *               They are not a member of each one, so their active client must
- *               be *selected* — and the selection is validated against the
- *               declared list on every request.
+ *               reports across a declared list of clients (partner_client_ids).
+ *               Oversight is a reporting scope, not a way into another tenant:
+ *               their active client is their own membership client, fixed.
+ *               Choosing which client the app is working in is reserved to
+ *               Platform Admin, and nobody else can move themselves.
  *   platform    Platform Admin (and the app's built-in admin). Spans every
  *               client and may act at platform level, which is the only way to
  *               reach platform-wide data.
@@ -125,10 +126,10 @@ function applyActiveClient(ctx, client) {
 /**
  * Resolve the tenant for a request.
  *
- * `requestedClientId` is a *hint* from the caller (a partner administrator
- * choosing a portfolio company). It is only honoured when it appears in the
- * caller's authorized list — a member can never move themselves to another
- * tenant by sending it.
+ * `requestedClientId` is a *hint* from the caller and is honoured for exactly
+ * one kind of caller: a Platform Admin, whose job includes working inside any
+ * client. For everyone else it is refused rather than obeyed, so no member and
+ * no partner administrator can move the app into another tenant by sending it.
  */
 export async function resolveTenantContext(base44, user, requestedClientId = null) {
   const ctx = emptyContext();
@@ -179,41 +180,49 @@ export async function resolveTenantContext(base44, user, requestedClientId = nul
   const membershipId = membershipClientId(user);
 
   // ── Oversight principals ──────────────────────────────────────────────────
+  // A partner administrator oversees a portfolio, but choosing which client the
+  // app is working in belongs to Platform Admin alone. Oversight therefore does
+  // not widen the active client: they work inside their own membership client,
+  // and any other client in the portfolio is reachable only through the
+  // reporting paths that authorize it explicitly.
   const declared = declaredPartnerClientIds(user);
   if (isOversightPrincipal(user) && (declared.length || membershipId)) {
-    const authorized = await existingClientIds(
+    const portfolio = await existingClientIds(
       base44,
       membershipId ? [...declared, membershipId] : declared
     );
     ctx.membership = "oversight";
-    ctx.authorized_client_ids = authorized;
-    ctx.can_select_client = true;
+    // Kept for the portfolio reporting paths (getTeamRollup, configureUsers).
+    // It is no longer a list of clients the caller may switch the app into.
+    ctx.authorized_client_ids = portfolio;
 
-    if (!authorized.length) {
+    // Their own client, or the only client in the portfolio when that is all
+    // they have. Several clients and no membership is not a choice this role
+    // may make, so it is refused instead of guessed.
+    const pinnedId =
+      membershipId && portfolio.includes(membershipId)
+        ? membershipId
+        : portfolio.length === 1
+          ? portfolio[0]
+          : null;
+
+    if (!pinnedId) {
       ctx.blocked = true;
       ctx.blocked_reason = "TENANT_NOT_ASSIGNED";
       return ctx;
     }
 
-    if (requestedClientId) {
-      if (authorized.includes(requestedClientId)) {
-        const client = await fetchClient(base44, requestedClientId);
-        if (client) return applyActiveClient(ctx, client);
-      }
+    if (requestedClientId && requestedClientId !== pinnedId) {
       ctx.requested_client_rejected = true;
     }
 
-    // One client in the portfolio needs no choice; several do.
-    if (authorized.length === 1) {
-      const client = await fetchClient(base44, authorized[0]);
-      if (client) return applyActiveClient(ctx, client);
+    const client = await fetchClient(base44, pinnedId);
+    if (!client) {
       ctx.blocked = true;
       ctx.blocked_reason = "TENANT_NOT_FOUND";
       return ctx;
     }
-
-    ctx.needs_selection = true;
-    return ctx;
+    return applyActiveClient(ctx, client);
   }
 
   // ── Members ───────────────────────────────────────────────────────────────

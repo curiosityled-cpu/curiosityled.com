@@ -11,9 +11,9 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 /**
- * Lets a partner administrator move between the organisations they oversee.
- * The list and the permission both come from the server resolver; this only
- * offers the choice, it never decides it.
+ * Lets a Platform Admin move between clients. That permission is reserved to
+ * Platform Admin and comes from the server resolver, which refuses a selection
+ * from anyone else — this only offers the choice, it never decides it.
  */
 export default function ClientSwitcher() {
   const { authorizedClients, authorizedClientIds, canSelectClient, client, selectClient, switching } =

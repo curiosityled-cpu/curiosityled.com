@@ -42,7 +42,7 @@ export default async function (req) {
         tenant.home_client = home.client;
         // No selection, but the person has a home organisation: present it as the
         // active one, so the header names the client their screens are already
-        // scoped to. A partner still chooses explicitly (needs_selection).
+        // scoped to. Choosing another client is Platform Admin's alone.
         if (!tenant.needs_selection) {
           tenant.client_id = home.client_id;
           tenant.client = home.client;

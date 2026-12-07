@@ -1,0 +1,39 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "client_write_guard",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "decide": {
+          "call": "calculate_field",
+          "with": {
+            "field": "response",
+            "value": {
+              "allow": "${ (.trigger.data.proposed.client_id // \"\") == \"\" or (.trigger.app_user.app_role // .trigger.app_user.data.app_role // \"\") == \"Platform Admin\" or (.trigger.data.proposed.client_id // \"\") == (.trigger.app_user.data.client_id // .trigger.app_user.client_id // \"\") }",
+              "reason": "This record names a client your account does not belong to. Only Platform Admin can work across clients."
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Check the client named on the record",
+            "description": "Allow the caller's own client and Platform Admin; refuse any other"
+          }
+        }
+      }
+    ]
+  },
+  "description": "Refuses a write that names a client the caller does not belong to, so a crafted request cannot plant a record inside another tenant. Platform Admin may write into any client, because selecting a client is their job. Service-role writes resolve the tenant on the server and are not affected.",
+  "name": "Client Write Guard",
+  "trigger": {
+    "condition": "${ .trigger.data.service_role != true }",
+    "config": {
+      "trigger_type": "hook",
+      "events": [],
+      "hook_type": "entity_before_write"
+    }
+  }
+}
