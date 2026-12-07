@@ -268,6 +268,7 @@ function RisksBody() {
                     {" · "}
                     {TREATMENTS.find((t) => t.value === item.treatment)?.label || item.treatment}
                     {item.owner_email ? ` · ${item.owner_email}` : " · no owner named"}
+                    {item.review_date ? ` · review ${item.review_date}` : " · no review date"}
                   </p>
                 </div>
                 <div className="flex flex-shrink-0 items-center gap-2">

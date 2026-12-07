@@ -27,7 +27,11 @@ function HubBody() {
     );
   }
 
-  const openRisks = (risks || []).filter((r) => r.status !== "treated" && r.status !== "closed").length;
+  // A risk under monitoring has its treatment in place and is being watched,
+  // so it is not an untreated risk.
+  const TREATMENT_COMPLETE = new Set(["treated", "monitoring", "closed"]);
+  const openRisks = (risks || []).filter((r) => !TREATMENT_COMPLETE.has(r.status)).length;
+  const risksWithoutOwner = (risks || []).filter((r) => !r.owner_email).length;
   const outstandingRequests = (auditRequests || []).filter(
     (r) => r.status === "outstanding" || r.status === "in_progress"
   ).length;
@@ -70,7 +74,7 @@ function HubBody() {
       icon: AlertTriangle,
       label: "Risk register",
       value: `${(risks || []).length} risks`,
-      detail: `${openRisks} without completed treatment`,
+      detail: `${openRisks} without completed treatment · ${risksWithoutOwner} without an owner`,
       path: "/compliance/risks",
       tone: "gray",
     },
