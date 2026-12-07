@@ -290,7 +290,7 @@ const AuthenticatedApp = () => {
       <Route path="/growth-brief" element={<PlatformAdminOnly><MVPPage><GrowthStrategyBrief /></MVPPage></PlatformAdminOnly>} />
       {/* Tenant rollout console — Platform Admin only */}
       <Route path="/TenantCleanup" element={<PlatformAdminOnly><MVPPage><TenantCleanup /></MVPPage></PlatformAdminOnly>} />
-      <Route path="/teams-integration" element={<MVPPage><TeamsIntegration /></MVPPage>} />
+      <Route path="/teams-integration" element={<PlatformAdminOnly><MVPPage><TeamsIntegration /></MVPPage></PlatformAdminOnly>} />
       <Route path="/help" element={<MVPPage><HelpCenter /></MVPPage>} />
       <Route path="/help/request/:id" element={<MVPPage><HelpRequestDetail /></MVPPage>} />
       <Route path="/support-inbox" element={<PlatformAdminOnly><MVPPage><SupportInbox /></MVPPage></PlatformAdminOnly>} />

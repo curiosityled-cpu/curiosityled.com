@@ -28,7 +28,8 @@ Deno.serve(async (req) => {
     const isPlatformAdmin = roleOf(user) === 'Platform Admin';
 
     // A caller-supplied tenant is honoured only for the Platform Administrator.
-    // A granted manager is always pinned to their own membership.
+    // Only the Platform Administrator may name another client; anyone else is
+    // pinned to their own membership before the role check refuses them below.
     const ctx = await resolveActiveClient(base44, user, isPlatformAdmin ? body?.client_id || null : null);
     if (!ctx.client_id) {
       return Response.json({ error: ctx.blocked_reason || 'TENANT_NOT_ASSIGNED' }, { status: 403 });
@@ -40,19 +41,14 @@ Deno.serve(async (req) => {
     const config =
       rows(await service.entities.TeamsTenantConfig.filter({ client_id: clientId }).catch(() => []))[0] || null;
 
-    // Who may manage this connection: the Platform Administrator, or a person the
-    // tenant named on its own record. The grant lives on the tenant, not on the
-    // person, so it cannot be written from their own session.
-    const managerEmails = (config?.integration_manager_emails || []).map((e: any) =>
-      String(e).toLowerCase()
-    );
-    const canManage = isPlatformAdmin || managerEmails.includes(String(user.email || '').toLowerCase());
+    // The console is the Platform Administrator's alone. No tenant-level grant
+    // widens it, so the answer is the role and nothing else.
+    const canManage = isPlatformAdmin;
     if (!canManage) {
       return Response.json(
         {
           error: 'FORBIDDEN',
-          message:
-            'Only the Platform Administrator or a named manager of this organisation can review this connection.',
+          message: 'Only the Platform Administrator can review this connection.',
         },
         { status: 403 }
       );

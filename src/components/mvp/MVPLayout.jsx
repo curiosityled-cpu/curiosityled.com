@@ -32,7 +32,6 @@ import { Badge } from "@/components/ui/badge";
 import { ClientProvider, useClient } from "@/components/contexts/ClientContext";
 import ClientSwitcher from "@/components/mvp/ClientSwitcher";
 import ClientSelectionGate from "@/components/mvp/ClientSelectionGate";
-import useTeamsAccess from "@/components/teams/useTeamsAccess";
 
 // Role detection helpers
 export const getMVPRole = (appRole) => {
@@ -120,8 +119,6 @@ const ROLE_COLORS = {
 
 function MVPLayoutInner({ children }) {
   const { user } = useAuth();
-  // Whether this person may manage their organisation's Teams connection.
-  const teamsAccess = useTeamsAccess(user?.email);
   // The screen to the right of the navigation must follow an organisation switch.
   // Bumping this key remounts the page subtree, so every screen refetches against
   // the tenant just selected instead of showing the previous one until a refresh.
@@ -241,11 +238,11 @@ function MVPLayoutInner({ children }) {
           })),
       ]
     : baseNav;
-  // Entries that do not belong to a role. The blog is Platform Admin only (Super
-  // Administrators run a client tenant and have no business there). The Teams
-  // console is the Platform Admin, or a person the tenant has named on its own
-  // record. Both are appended rather than living in NAV_CONFIG, and the filter
-  // below strips them defensively for anyone not entitled to them.
+  // Entries that do not belong to a role. The blog, the support inbox, the
+  // compliance file and the Teams console are the Platform Admin's alone (Super
+  // Administrators run a client tenant and have no business there). They are
+  // appended rather than living in NAV_CONFIG, and the filter below strips them
+  // defensively for anyone not entitled to them.
   const blogNavItem = { label: 'Blog', path: '/BlogManager', icon: PenLine };
   const teamsNavItem = { label: 'Atreus in Teams', path: '/teams-integration', icon: Bot };
   // Help is for everyone: it is the way back to an answer when a screen surprises you.
@@ -254,15 +251,13 @@ function MVPLayoutInner({ children }) {
   const supportNavItem = { label: 'Support Inbox', path: '/support-inbox', icon: LifeBuoy };
   // Compliance documentation is the Platform Admin's own working file.
   const complianceNavItem = { label: 'Compliance', path: '/compliance', icon: ShieldCheck };
-  const canOpenTeams = isPlatformAdminRole || !!teamsAccess?.canManage;
   const extraNavItems = [
     ...(isPlatformAdminRole ? [blogNavItem, supportNavItem, complianceNavItem] : []),
     helpNavItem,
-    ...(canOpenTeams ? [teamsNavItem] : []),
+    ...(isPlatformAdminRole ? [teamsNavItem] : []),
   ];
   const hiddenNavPaths = [
-    ...(isPlatformAdminRole ? [] : [blogNavItem.path]),
-    ...(canOpenTeams ? [] : [teamsNavItem.path]),
+    ...(isPlatformAdminRole ? [] : [blogNavItem.path, teamsNavItem.path]),
   ];
   const hasNavGroup = rawNavItems.some(item => item.group);
   const navItems = rawNavItems

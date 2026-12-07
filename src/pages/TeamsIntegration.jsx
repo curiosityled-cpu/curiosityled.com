@@ -14,7 +14,6 @@ import ActionCataloguePanel from "@/components/teams/ActionCataloguePanel";
 import SyncHealthPanel from "@/components/teams/SyncHealthPanel";
 import SyncSystemsCard from "@/components/teams/SyncSystemsCard";
 import ContextSourcesCard from "@/components/teams/ContextSourcesCard";
-import IntegrationManagersCard from "@/components/teams/IntegrationManagersCard";
 import OutlookConnectionCard from "@/components/teams/OutlookConnectionCard";
 import ActionAuditPanel from "@/components/teams/ActionAuditPanel";
 import RolloutStageCard from "@/components/teams/RolloutStageCard";
@@ -130,7 +129,7 @@ export default function TeamsIntegration() {
           <ShieldAlert className="mx-auto h-6 w-6 text-rose-600" />
           <p className="mt-3 text-sm font-semibold text-[var(--ld-text)]">{error}</p>
           <p className="mt-1 text-xs text-[var(--ld-muted)]">
-            Only the Platform Administrator or a named manager of this organisation can review this connection.
+            Only the Platform Administrator can review this connection.
           </p>
           <Button variant="outline" size="sm" className="mt-4" onClick={reload}>
             Try again
@@ -202,12 +201,6 @@ export default function TeamsIntegration() {
                 canConfigure={data.canConfigure}
               />
               <OutlookConnectionCard config={data.config} />
-              <IntegrationManagersCard
-                config={data.config}
-                onSave={saveConfig}
-                busy={savingConfig}
-                canManageManagers={data.canManageManagers}
-              />
             </TabsContent>
 
             <TabsContent value="actions">
