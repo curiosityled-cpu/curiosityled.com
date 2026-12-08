@@ -24,6 +24,7 @@ import {
   getEnabledMeasureKeys,
   customQuestionsEnabled,
 } from './checkInPresets.ts';
+import { matchesAudience } from './roleTargeting.ts';
 
 const MEASURE_KEYS = ['energy', 'confidence', 'focus', 'load', 'growth'];
 
@@ -84,6 +85,25 @@ export async function getActiveCustomQuestions(
   } catch {
     return [];
   }
+}
+
+/**
+ * Narrows the tenant's custom questions to the ones aimed at this person, using
+ * their own roster profile (job title, tier, track) — the same audience rules
+ * app users get. Staff carry no app role, so a question with no role/audience
+ * targeting still reaches everyone; a question aimed at named titles, tiers or
+ * tracks reaches only staff whose roster profile matches it.
+ */
+export function questionsForIC(questions: any[], ic: any): any[] {
+  const profile = {
+    job_title: String(ic?.job_title || '').trim(),
+    tier_id: String(ic?.role_tier || '').trim(),
+    track_id: String(ic?.role_track || '').trim(),
+    tier_label: '',
+    track_label: '',
+    source: 'roster',
+  };
+  return (questions || []).filter((q: any) => matchesAudience(q, profile));
 }
 
 /**

@@ -18,6 +18,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import {
   getICQuestions,
+  questionsForIC,
   saveICCheckIn,
 } from '../../shared/icCheckIn.ts';
 
@@ -62,7 +63,8 @@ export default async function (req: Request): Promise<Response> {
         team: ic.team || '',
         check_in_type: type,
         measures,
-        custom_questions: customQuestions,
+        // Only the questions aimed at this person's role reach them.
+        custom_questions: questionsForIC(customQuestions, ic),
         questions_used: questionsUsed,
       });
     }

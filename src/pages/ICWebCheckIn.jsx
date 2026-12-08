@@ -140,6 +140,7 @@ export default function ICWebCheckIn() {
   const [answers, setAnswers] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  const [index, setIndex] = useState(0);
 
   // Inject noindex meta so the page is never indexed.
   useEffect(() => {
@@ -177,6 +178,14 @@ export default function ICWebCheckIn() {
   }, [token]);
 
   const setAnswer = (key, val) => setAnswers((a) => ({ ...a, [key]: val }));
+
+  // One question at a time: the org's measures first, then its custom questions.
+  const steps = [
+    ...(ctx?.measures || []).map((m) => ({ kind: "measure", m, key: `m_${m.key}` })),
+    ...(ctx?.custom_questions || []).map((q) => ({ kind: "question", q, key: `c_${q.question_key}` })),
+  ];
+  const step = steps[index];
+  const isLastStep = index >= steps.length - 1;
 
   const handleSubmit = async () => {
     // Validate required custom questions.
@@ -255,23 +264,26 @@ export default function ICWebCheckIn() {
             </p>
           </div>
 
-          {(ctx?.measures || []).map((m) => (
-            <MeasureControl
-              key={m.key}
-              measure={m}
-              value={answers[`m_${m.key}`]}
-              onChange={setAnswer}
-            />
-          ))}
+          {steps.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                {index + 1} of {steps.length}
+              </p>
+              <div className="h-1 rounded-full bg-gray-100 overflow-hidden">
+                <div
+                  className="h-1 bg-[#0202ff] transition-all"
+                  style={{ width: `${((index + 1) / steps.length) * 100}%` }}
+                />
+              </div>
+            </div>
+          )}
 
-          {(ctx?.custom_questions || []).map((q) => (
-            <QuestionControl
-              key={q.question_key}
-              q={q}
-              value={answers[`c_${q.question_key}`]}
-              onChange={setAnswer}
-            />
-          ))}
+          {step?.kind === "measure" && (
+            <MeasureControl measure={step.m} value={answers[step.key]} onChange={setAnswer} />
+          )}
+          {step?.kind === "question" && (
+            <QuestionControl q={step.q} value={answers[step.key]} onChange={setAnswer} />
+          )}
 
           {error && (
             <div className="flex items-start gap-2 text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
@@ -280,17 +292,42 @@ export default function ICWebCheckIn() {
             </div>
           )}
 
-          <Button
-            onClick={handleSubmit}
-            disabled={submitting}
-            className="w-full bg-[#0202ff] hover:bg-[#0101dd]"
-          >
-            {submitting ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              "Submit check-in"
+          <div className="flex gap-2">
+            {index > 0 && (
+              <Button
+                variant="outline"
+                onClick={() => setIndex((i) => i - 1)}
+                disabled={submitting}
+                className="bg-white"
+              >
+                Back
+              </Button>
             )}
-          </Button>
+            {!isLastStep && steps.length > 0 ? (
+              <Button
+                onClick={() => setIndex((i) => i + 1)}
+                disabled={
+                  submitting ||
+                  (step?.kind === "question" && step.q.is_required && !answers[step.key])
+                }
+                className="flex-1 bg-[#0202ff] hover:bg-[#0101dd]"
+              >
+                Next
+              </Button>
+            ) : (
+              <Button
+                onClick={handleSubmit}
+                disabled={submitting}
+                className="flex-1 bg-[#0202ff] hover:bg-[#0101dd]"
+              >
+                {submitting ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  "Submit check-in"
+                )}
+              </Button>
+            )}
+          </div>
         </div>
         <p className="text-center text-xs text-gray-400 mt-4">
           Curiosity Led · Frontline Check-in

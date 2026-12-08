@@ -16,6 +16,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { authorizeScheduledTask } from '../../shared/scheduledTaskAuth.ts';
 import {
   getICQuestions,
+  questionsForIC,
   buildICCheckInCard,
   buildICCheckInEmailHTML,
   getGraphToken,
@@ -77,6 +78,8 @@ Deno.serve(async (req) => {
           );
 
           for (const ic of icRows || []) {
+            // Each person receives only the questions aimed at their own role.
+            const icQuestions = questionsForIC(customQuestions, ic);
             const channel = ic.preferred_channel || 'both';
             const hasTeams = !!ic.teams_conversation_id;
             const wantsTeams = (channel === 'teams' || channel === 'both') && hasTeams;
@@ -85,7 +88,7 @@ Deno.serve(async (req) => {
             if (wantsTeams) {
               try {
                 if (!graphToken) graphToken = await getGraphToken();
-                const card = buildICCheckInCard(ic, measures, customQuestions, type, questionsUsed);
+                const card = buildICCheckInCard(ic, measures, icQuestions, type, questionsUsed);
                 await sendCardToTeams(ic.teams_conversation_id, card, graphToken);
                 teamsSent++;
               } catch {
@@ -96,7 +99,7 @@ Deno.serve(async (req) => {
             if (wantsEmail && ic.email && ic.web_access_token) {
               const link = `${APP_URL}/ic-checkin?token=${ic.web_access_token}`;
               try {
-                const html = buildICCheckInEmailHTML(ic, measures, customQuestions, type, link);
+                const html = buildICCheckInEmailHTML(ic, measures, icQuestions, type, link);
                 await serviceBase44.integrations.Core.SendEmail({
                   to: ic.email,
                   subject: `Your daily check-in`,
