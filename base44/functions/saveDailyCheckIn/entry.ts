@@ -15,15 +15,34 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { CHECK_IN_PRESETS, getPreset } from '../../shared/checkInPresets.ts';
 import { buildAudienceSnapshot } from '../../shared/roleTargeting.ts';
 import { membershipClientId, resolveActiveClient } from '../../shared/tenantContext.ts';
+import { resolveActingUser } from '../../shared/impersonation.ts';
 
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const caller = await base44.auth.me();
+    if (!caller) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json();
     const { action, check_in_type, client_date, ...fields } = body;
+
+    // While proxying, the screens show the target person but the token is still
+    // the administrator's. The proxied identity is verified against an open
+    // proxy session, and from there on this request reads and writes that
+    // person's own check-in.
+    const acting = await resolveActingUser(base44, caller, body.acting_as_email);
+    if (!acting) {
+      return Response.json(
+        { error: 'Not authorized to act as this person' },
+        { status: 403 }
+      );
+    }
+    const user = acting.user;
+    // The person's record is owner-only, so a proxied write has to go through
+    // the service role — the caller's own token cannot write it.
+    const writer = acting.impersonated
+      ? base44.asServiceRole.entities.DailyCheckIn
+      : base44.entities.DailyCheckIn;
 
     const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
     const today = (client_date && dateRegex.test(client_date))
@@ -205,11 +224,11 @@ Deno.serve(async (req) => {
       let record;
       if (existing) {
         console.log('[saveDailyCheckIn] updating existing record:', existing.id);
-        await base44.entities.DailyCheckIn.update(existing.id, updateData);
+        await writer.update(existing.id, updateData);
         record = { ...existing, ...updateData };
       } else {
         console.log('[saveDailyCheckIn] creating new record for date:', today);
-        record = await base44.entities.DailyCheckIn.create({
+        record = await writer.create({
           user_email: user.email,
           check_in_date: today,
           check_in_type: check_in_type || 'morning',

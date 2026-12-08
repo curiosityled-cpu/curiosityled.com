@@ -13,6 +13,7 @@ import { CHECK_IN_PRESETS, SCALE_LABELS } from "@/lib/checkInPresets";
 import { useCustomCheckInQuestions } from "@/hooks/useCustomCheckInQuestions";
 import CustomQuestionsCard from "@/components/checkin/CustomQuestionsCard";
 import RetroactiveCheckInCard from "@/components/checkin/RetroactiveCheckInCard";
+import { actingAsPayload } from "@/lib/impersonation";
 
 const DEFAULT_MEASURES = CHECK_IN_PRESETS.balance.measures;
 
@@ -332,7 +333,7 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
 
     let cancelled = false;
     const timeout = setTimeout(() => { if (!cancelled) setStep(1); }, 8000);
-    base44.functions.invoke("saveDailyCheckIn", { action: "get_questions", check_in_type: "evening", client_date: getTodayET() })
+    base44.functions.invoke("saveDailyCheckIn", { action: "get_questions", check_in_type: "evening", client_date: getTodayET(), ...actingAsPayload() })
       .then(res => { clearTimeout(timeout); if (!cancelled) { setQuestions(res.data?.questions || null); setStep(1); } })
       .catch(() => { clearTimeout(timeout); if (!cancelled) setStep(1); });
     return () => { cancelled = true; clearTimeout(timeout); };
@@ -378,9 +379,21 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
       entityPayload.custom_answers = customAnswers;
     }
 
-    const directSave = todayRecord?.id
-      ? base44.entities.DailyCheckIn.update(todayRecord.id, entityPayload)
-      : base44.entities.DailyCheckIn.create({ user_email: userEmail, check_in_date: today, check_in_type: 'evening', ...entityPayload });
+    // While proxying, the day belongs to the person being proxied and this
+    // browser holds the administrator's token, so the save goes server-side.
+    const acting = actingAsPayload();
+    const directSave = acting.acting_as_email
+      ? base44.functions.invoke("saveDailyCheckIn", {
+          action: "save",
+          check_in_type: "evening",
+          client_date: today,
+          existing_record_id: todayRecord?.id || null,
+          ...acting,
+          ...entityPayload,
+        })
+      : todayRecord?.id
+        ? base44.entities.DailyCheckIn.update(todayRecord.id, entityPayload)
+        : base44.entities.DailyCheckIn.create({ user_email: userEmail, check_in_date: today, check_in_type: 'evening', ...entityPayload });
 
     directSave.catch(err => {
       console.error("Failed to save evening check-in:", err);
@@ -399,7 +412,18 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
         big3_priorities: big3Priorities,
         questions_used: { ...(questions || {}), ...aiQuestionTexts },
       };
-      if (todayRecord?.id) {
+      const acting = actingAsPayload();
+      if (acting.acting_as_email) {
+        // The proxied person's record is owner-only, so it is saved server-side.
+        await base44.functions.invoke("saveDailyCheckIn", {
+          action: "save",
+          check_in_type: "evening",
+          client_date: getTodayET(),
+          existing_record_id: todayRecord?.id || null,
+          ...acting,
+          ...scorePayload,
+        });
+      } else if (todayRecord?.id) {
         await base44.entities.DailyCheckIn.update(todayRecord.id, scorePayload);
       } else {
         await base44.entities.DailyCheckIn.create({ user_email: userEmail, check_in_date: getTodayET(), check_in_type: 'evening', ...scorePayload });

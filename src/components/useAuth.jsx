@@ -350,12 +350,22 @@ export const AuthProvider = ({ children }) => {
 
   const exitImpersonation = async () => {
     try {
-      await base44.functions.invoke('exitImpersonation');
+      // The target email closes the open proxy session, so the audit log shows
+      // when it actually ended and a stale session cannot be reused.
+      let targetUserEmail = null;
+      try {
+        targetUserEmail = JSON.parse(localStorage.getItem('impersonation') || 'null')?.target_email || null;
+      } catch {
+        targetUserEmail = null;
+      }
+      await base44.functions.invoke('exitImpersonation', targetUserEmail ? { targetUserEmail } : {});
       localStorage.removeItem('impersonation');
       await loadUser();
       return { success: true };
     } catch (error) {
       console.error('Error exiting impersonation:', error);
+      localStorage.removeItem('impersonation');
+      await loadUser();
       return { success: false, error: error.message };
     }
   };

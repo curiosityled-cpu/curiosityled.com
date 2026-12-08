@@ -14,6 +14,7 @@ import { CHECK_IN_PRESETS, SCALE_LABELS } from "@/lib/checkInPresets";
 import { useCustomCheckInQuestions } from "@/hooks/useCustomCheckInQuestions";
 import CustomQuestionsCard from "@/components/checkin/CustomQuestionsCard";
 import RetroactiveCheckInCard from "@/components/checkin/RetroactiveCheckInCard";
+import { actingAsPayload } from "@/lib/impersonation";
 
 const DEFAULT_MEASURES = CHECK_IN_PRESETS.balance.measures;
 
@@ -209,7 +210,7 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
     let cancelled = false;
     const timeout = setTimeout(() => { if (!cancelled) setStep(1); }, 8000);
 
-    base44.functions.invoke("saveDailyCheckIn", { action: "get_questions", check_in_type: "morning", client_date: getTodayET() })
+    base44.functions.invoke("saveDailyCheckIn", { action: "get_questions", check_in_type: "morning", client_date: getTodayET(), ...actingAsPayload() })
       .then(res => {
         clearTimeout(timeout);
         if (!cancelled) { setQuestions(res.data?.questions || null); setStep(1); }
@@ -258,10 +259,23 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
       questions_used: { ...(questions || {}), ...aiQuestionTexts },
     };
 
-    // Primary: direct entity save (most reliable, bypasses backend function RLS issues)
-    const directSave = todayRecord?.id
-      ? base44.entities.DailyCheckIn.update(todayRecord.id, { ...scorePayload, morning_completed: true, morning_completed_at: new Date().toISOString() })
-      : base44.entities.DailyCheckIn.create({ user_email: userEmail, check_in_date: today, check_in_type: 'morning', morning_completed: true, morning_completed_at: new Date().toISOString(), ...scorePayload });
+    // Primary: direct entity save (most reliable, bypasses backend function RLS issues).
+    // While proxying, the day belongs to the person being proxied and this browser
+    // holds the administrator's token, so the save goes through the server instead.
+    const acting = actingAsPayload();
+    const completedPayload = { ...scorePayload, morning_completed: true, morning_completed_at: new Date().toISOString() };
+    const directSave = acting.acting_as_email
+      ? base44.functions.invoke("saveDailyCheckIn", {
+          action: "save",
+          check_in_type: "morning",
+          client_date: today,
+          existing_record_id: todayRecord?.id || null,
+          ...acting,
+          ...scorePayload,
+        })
+      : todayRecord?.id
+        ? base44.entities.DailyCheckIn.update(todayRecord.id, completedPayload)
+        : base44.entities.DailyCheckIn.create({ user_email: userEmail, check_in_date: today, check_in_type: 'morning', ...completedPayload });
 
     directSave.catch(err => {
       // Fallback: try backend function if direct save fails
@@ -302,7 +316,18 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
       questions_used: { ...(questions || {}), ...aiQuestionTexts },
     };
     try {
-      if (todayRecord?.id) {
+      const acting = actingAsPayload();
+      if (acting.acting_as_email) {
+        // The proxied person's record is owner-only, so it is saved server-side.
+        await base44.functions.invoke("saveDailyCheckIn", {
+          action: "save",
+          check_in_type: "morning",
+          client_date: getTodayET(),
+          existing_record_id: todayRecord?.id || null,
+          ...acting,
+          ...scorePayload,
+        });
+      } else if (todayRecord?.id) {
         await base44.entities.DailyCheckIn.update(todayRecord.id, { ...scorePayload, morning_completed: true });
       } else {
         await base44.entities.DailyCheckIn.create({ user_email: userEmail, check_in_date: getTodayET(), check_in_type: 'morning', morning_completed: true, ...scorePayload });

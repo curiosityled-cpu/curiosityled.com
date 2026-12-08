@@ -4,6 +4,7 @@
  */
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { actingAsPayload } from "@/lib/impersonation";
 import { Repeat, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
@@ -55,6 +56,7 @@ export default function MiddayPriorityLoop({ todayRecord, onComplete }) {
       check_in_type: "midday",
       client_date: todayET,
       existing_record_id: todayRecord?.id || null,
+      ...actingAsPayload(),
       big3_priorities: updatedBig3,
     }).catch(console.error);
     setSaving(false);

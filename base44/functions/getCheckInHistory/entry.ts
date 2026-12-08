@@ -12,6 +12,7 @@
  */
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { resolveActiveClient } from '../../shared/tenantContext.ts';
+import { resolveActingUser } from '../../shared/impersonation.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -21,16 +22,29 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    // Proxying is a browser-side swap, so the person the screens are showing
+    // arrives as `acting_as_email` and is verified against an open proxy
+    // session before their own history is read.
+    const body = await req.json().catch(() => ({}));
+    const acting = await resolveActingUser(base44, user, body?.acting_as_email);
+    if (!acting) {
+      return Response.json(
+        { error: 'Not authorized to act as this person' },
+        { status: 403 }
+      );
+    }
+    const actor = acting.user;
+
     const serviceBase44 = base44.asServiceRole;
-    const userEmail = user.email;
+    const userEmail = actor.email;
 
     // The caller's organisation is resolved on the server (selected client,
     // else home client), never read from a membership field.
-    const tenant = await resolveActiveClient(base44, user);
+    const tenant = await resolveActiveClient(base44, actor);
     const activeClientId = tenant.client_id || null;
     const isPlatformCaller = tenant.is_platform === true;
     const myName =
-      user?.data?.display_name || user?.full_name || userEmail;
+      actor?.data?.display_name || actor?.full_name || userEmail;
 
     // ── Resolve the full reporting tree (all descendants) ───────────────────
     // Traverse manager_email downward from the current user to collect direct

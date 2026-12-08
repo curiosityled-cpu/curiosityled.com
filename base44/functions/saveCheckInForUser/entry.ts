@@ -23,6 +23,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildAudienceSnapshot } from '../../shared/roleTargeting.ts';
 import { membershipClientId } from '../../shared/tenantContext.ts';
+import { resolveActingUser } from '../../shared/impersonation.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -53,7 +54,18 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const callerEmail = user.email;
+    // While proxying, the screens show the target person but the token is still
+    // the administrator's. The proxied identity is verified against an open
+    // proxy session so the person's own check-in can be written as their own.
+    const acting = await resolveActingUser(base44, user, body.acting_as_email);
+    if (!acting) {
+      return Response.json(
+        { error: 'Not authorized to act as this person' },
+        { status: 403 }
+      );
+    }
+
+    const callerEmail = acting.email;
     const targetLower = String(target_email).toLowerCase();
     const isSelf = targetLower === callerEmail.toLowerCase();
 
@@ -146,7 +158,7 @@ Deno.serve(async (req) => {
       const audienceSnapshot = await buildAudienceSnapshot(
         serviceBase44,
         target_email,
-        membershipClientId(user) || ''
+        membershipClientId(acting.user) || ''
       ).catch(() => null);
       if (audienceSnapshot) scorePayload.audience_snapshot = audienceSnapshot;
     }

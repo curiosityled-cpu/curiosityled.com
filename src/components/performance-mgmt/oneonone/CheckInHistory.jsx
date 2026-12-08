@@ -20,6 +20,7 @@ import {
 import { Loader2, Filter } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import RetroactiveCheckInCard from "@/components/checkin/RetroactiveCheckInCard";
+import { actingAsPayload, impersonatedEmail } from "@/lib/impersonation";
 import IndividualCheckIns from "@/components/checkin/insights/IndividualCheckIns";
 import CheckInCalendar from "./CheckInCalendar";
 
@@ -38,7 +39,9 @@ export default function CheckInHistory({ user }) {
     setLoading(true);
     setError(null);
     try {
-      const res = await base44.functions.invoke("getCheckInHistory", {});
+      const res = await base44.functions.invoke("getCheckInHistory", {
+        ...actingAsPayload(),
+      });
       const d = res?.data || res;
       setData(d);
     } catch (e) {
@@ -105,15 +108,21 @@ export default function CheckInHistory({ user }) {
       ? { email: activeFilter, name: personName }
       : null;
 
+  // While proxying, the person's record is owner-only and this browser holds the
+  // administrator's token, so every save goes through the server function with
+  // the proxied person as its target.
+  const proxiedEmail = impersonatedEmail();
+
   const openAdd = (date, email, name) => {
     // "Everyone" is a reading, not a person: a capture from it falls back to
     // the viewer's own day rather than an unnamed target.
     const target = email || activeFilter;
+    const resolved = target === "all" ? proxiedEmail : target;
     setEditor({
       kind: "add",
       date,
-      targetEmail: target === "all" ? undefined : target,
-      targetName: target === "all" ? undefined : name || personName,
+      targetEmail: resolved || undefined,
+      targetName: resolved ? name || personName : undefined,
     });
   };
   // A day that is not the viewer's own opens against that person, so the save
@@ -121,11 +130,12 @@ export default function CheckInHistory({ user }) {
   const openEdit = (record) => {
     const owner = String(record?.owner_email || record?.user_email || "").toLowerCase();
     const isMine = !owner || owner === myEmail;
+    const target = isMine ? proxiedEmail : record.owner_email || record.user_email;
     setEditor({
       kind: "edit",
       record,
-      targetEmail: isMine ? undefined : record.owner_email || record.user_email,
-      targetName: isMine ? undefined : record.owner_name || record.owner_email,
+      targetEmail: target || undefined,
+      targetName: target ? (isMine ? myName : record.owner_name || target) : undefined,
     });
   };
 
@@ -187,6 +197,7 @@ export default function CheckInHistory({ user }) {
               initialRecord={editor.record}
               targetEmail={editor.targetEmail}
               targetName={editor.targetName}
+              actingAsEmail={proxiedEmail || undefined}
               onSaved={() => {
                 setEditor(null);
                 load();
@@ -200,6 +211,7 @@ export default function CheckInHistory({ user }) {
               initialType="morning"
               targetEmail={editor.targetEmail}
               targetName={editor.targetName}
+              actingAsEmail={proxiedEmail || undefined}
               onSaved={() => {
                 setEditor(null);
                 load();

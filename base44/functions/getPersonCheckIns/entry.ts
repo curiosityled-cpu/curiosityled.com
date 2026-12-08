@@ -16,14 +16,25 @@ import { resolveActiveClient } from "../../shared/tenantContext.ts";
 import { getPreset, DEFAULT_PRESET_ID } from "../../shared/checkInPresets.ts";
 import { createReportingTree, normalizeEmail, rosterAsTreeUsers } from "../../shared/checkInScope.ts";
 import { resolveDateRange, recordInRange } from "../../shared/checkInRange.ts";
+import { resolveActingUser } from "../../shared/impersonation.ts";
 
 export default async function(req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
+    const caller = await base44.auth.me();
+    if (!caller) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
     const body = await req.json().catch(() => ({}));
+
+    // While proxying, the screens show the target person but the token is still
+    // the administrator's. The proxied identity is verified against an open
+    // proxy session so the person's own check-ins are the ones in scope.
+    const acting = await resolveActingUser(base44, caller, body.acting_as_email);
+    if (!acting) {
+      return Response.json({ error: "Not authorized to act as this person" }, { status: 403 });
+    }
+    const user = acting.user;
+
     const subjectEmail = normalizeEmail(body.user_email);
     if (!subjectEmail) return Response.json({ error: "user_email is required" }, { status: 400 });
 

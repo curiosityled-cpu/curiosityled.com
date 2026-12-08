@@ -5,6 +5,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { actingAsPayload } from "@/lib/impersonation";
 import { useAuth } from "@/lib/AuthContext";
 import { loadCheckInHistory } from "@/lib/checkInStore";
 import { useAtreusChat } from "@/components/ai/AtreusContext";
@@ -118,7 +119,7 @@ export default function ManagerPatterns() {
     queryKey: ['daily-checkin-today', user?.email, todayET],
     queryFn: async () => {
       try {
-        const res = await base44.functions.invoke("saveDailyCheckIn", { action: "get_today", client_date: todayET });
+        const res = await base44.functions.invoke("saveDailyCheckIn", { action: "get_today", client_date: todayET, ...actingAsPayload() });
         return { record: res.data?.record || null };
       } catch { return { record: null }; }
     },

@@ -6,6 +6,7 @@ import React, { useState } from "react";
 import { Plus, X, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
+import { actingAsPayload } from "@/lib/impersonation";
 import { useAuth } from "@/lib/AuthContext";
 
 function getTodayET() {
@@ -48,6 +49,7 @@ export default function Big3QuickSet({ todayRecord, onSaved }) {
         action: "save",
         client_date: getTodayET(),
         existing_record_id: todayRecord?.id || null,
+        ...actingAsPayload(),
         big3_priorities: priorities,
         // Pass existing scores through if morning was already done
         energy_score: todayRecord?.energy_score || null,

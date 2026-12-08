@@ -1,6 +1,7 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { actingAsPayload } from "@/lib/impersonation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, AlertCircle } from "lucide-react";
 import LeaderNoteComposer from "./LeaderNoteComposer";
@@ -21,6 +22,7 @@ export default function IndividualCheckIns({ subject, viewer, range = { days: 90
       const res = await base44.functions.invoke("getPersonCheckIns", {
         user_email: email,
         ...range,
+        ...actingAsPayload(),
       });
       return res?.data || res;
     },

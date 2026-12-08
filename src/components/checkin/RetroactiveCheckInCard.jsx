@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, CalendarClock, CheckCircle2, Sunrise, Moon } from "lucide-react";
 import { toast } from "sonner";
+import { actingAsPayload } from "@/lib/impersonation";
 
 function shiftET(n) {
   const d = new Date();
@@ -67,7 +68,7 @@ function ScorePicker({ value, onChange }) {
   );
 }
 
-export default function RetroactiveCheckInCard({ initialDate, initialType, editMode, initialRecord, onSaved, onCancel, targetEmail, targetName }) {
+export default function RetroactiveCheckInCard({ initialDate, initialType, editMode, initialRecord, onSaved, onCancel, targetEmail, targetName, actingAsEmail }) {
   const { user } = useAuth();
   const userEmail = user?.email;
   const activeClientId = useActiveClientId();
@@ -165,7 +166,9 @@ export default function RetroactiveCheckInCard({ initialDate, initialType, editM
   // reading other users' records.
   useEffect(() => {
     let cancelled = false;
-    if (!userEmail || targetEmail) return;
+    // While proxying, this browser cannot read the person's owner-only record,
+    // so the day's values come from the record the caller already loaded.
+    if (!userEmail || targetEmail || actingAsEmail) return;
     (async () => {
       try {
         const rows = await base44.entities.DailyCheckIn.filter(
@@ -206,7 +209,7 @@ export default function RetroactiveCheckInCard({ initialDate, initialType, editM
     return () => {
       cancelled = true;
     };
-  }, [userEmail, selectedDate]);
+  }, [userEmail, selectedDate, targetEmail, actingAsEmail]);
 
   // Backfilling for someone else: their records are owner-only, so the saved
   // prompt wording comes through the reporting-tree reader.
@@ -215,7 +218,9 @@ export default function RetroactiveCheckInCard({ initialDate, initialType, editM
     if (!targetEmail) return;
     (async () => {
       try {
-        const res = await base44.functions.invoke("getCheckInHistory", {});
+        const res = await base44.functions.invoke("getCheckInHistory", {
+          ...actingAsPayload(),
+        });
         const rows = (res?.data || res)?.check_ins || [];
         const match = rows.find(
           (r) =>
@@ -280,12 +285,14 @@ export default function RetroactiveCheckInCard({ initialDate, initialType, editM
     }
     setSaving(true);
     try {
-      // Backfilling for a specific person (self or a direct report) — route
-      // through the service-role function so managers can save on behalf of
-      // their reports (DailyCheckIn RLS is owner-only).
-      if (targetEmail) {
+      // Backfilling for a specific person (self, a direct report, or the person
+      // being proxied) — route through the service-role function so managers can
+      // save on behalf of their reports (DailyCheckIn RLS is owner-only).
+      const saveTarget = targetEmail || actingAsEmail;
+      if (saveTarget) {
         await base44.functions.invoke("saveCheckInForUser", {
-          target_email: targetEmail,
+          target_email: saveTarget,
+          ...(actingAsEmail ? { acting_as_email: actingAsEmail } : {}),
           check_in_date: selectedDate,
           check_in_type: checkInType,
           scores,

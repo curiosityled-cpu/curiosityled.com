@@ -15,6 +15,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { loadCheckInHistory } from "@/lib/checkInStore";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { actingAsPayload } from "@/lib/impersonation";
 import { useAuth } from "@/lib/AuthContext";
 import { useAtreusChat } from "@/components/ai/AtreusContext";
 import { useAtreusOrchestrator } from "@/components/ai/useAtreusOrchestrator";
@@ -88,7 +89,7 @@ export default function ManagerToday() {
     queryKey: ['daily-checkin-today', user?.email, todayET],
     queryFn: async () => {
       try {
-        const res = await base44.functions.invoke("saveDailyCheckIn", { action: "get_today", client_date: todayET });
+        const res = await base44.functions.invoke("saveDailyCheckIn", { action: "get_today", client_date: todayET, ...actingAsPayload() });
         return { record: res.data?.record || null, yesterday_big3: res.data?.yesterday_big3 || [] };
       } catch { return { record: null, yesterday_big3: [] }; }
     },
