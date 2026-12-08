@@ -46,6 +46,8 @@ import { useStaffRoster } from "@/hooks/useStaffRoster";
 import StaffEditDialog from "@/components/users/StaffEditDialog";
 import ICRosterCSVUpload from "@/components/users/ICRosterCSVUpload";
 import RoleTargetingTab from "@/components/performance-mgmt/role-targeting/RoleTargetingTab";
+import useAlignmentTaxonomies from "@/hooks/useAlignmentTaxonomies";
+import { deriveAlignment, statusMeta, profileSummary } from "@/lib/roleAlignment";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -253,6 +255,26 @@ function UserManagement({ embedded = false }) {
         errors.push(response.data?.error || 'Failed to update profile fields');
       }
 
+      // 1b. Confirm the role alignment when the title or profile changed. This is
+      // the administrator's confirmation, so it is recorded separately from the
+      // plain field save.
+      const alignmentChanged =
+        (editableData.current_role || '') !== (originalEditingUser?.current_role || '') ||
+        (editableData.role_tier || '') !== (originalEditingUser?.role_tier || '') ||
+        (editableData.role_track || '') !== (originalEditingUser?.role_track || '');
+      if (alignmentChanged) {
+        try {
+          const alignResp = await base44.functions.invoke('roleAlignmentCommand', {
+            action: 'confirm',
+            user_id: userId,
+            client_id: originalEditingUser?.client_id,
+            tier_id: editableData.role_tier || '',
+            track_id: editableData.role_track || '',
+          });
+          if (alignResp.data?.error) errors.push(`Role alignment: ${alignResp.data.error}`);
+        } catch (e) { errors.push(`Role alignment: ${e.message || 'failed'}`); }
+      }
+
       // 2. Route app_role change through updateUserRole
       if (app_role && originalEditingUser?.app_role !== app_role) {
         try {
@@ -342,6 +364,13 @@ function UserManagement({ embedded = false }) {
     last_login: ic.last_check_in_at || null,
     created_date: ic.created_date,
   })), [staffRoster]);
+
+  // Each person's role alignment is derived against their own tenant's taxonomy.
+  const alignmentClientIds = useMemo(
+    () => [...new Set(users.map(u => u.client_id).filter(Boolean))],
+    [users]
+  );
+  const { taxonomyFor } = useAlignmentTaxonomies(alignmentClientIds);
 
   const processedUsers = useMemo(() => {
     let filtered = [...users, ...staffRows];
@@ -741,6 +770,9 @@ function UserManagement({ embedded = false }) {
                         );
                       }
                       const statusCfg = STATUS_CONFIG[user.account_status || 'active'] || STATUS_CONFIG.active;
+                      const taxonomy = taxonomyFor(user.client_id);
+                      const alignment = deriveAlignment(user, taxonomy);
+                      const alignmentMeta = statusMeta(alignment.status);
                       return (
                         <tr key={user.id} className="hover:bg-gray-50 transition-colors">
                           <td className="px-4 py-2.5">
@@ -759,9 +791,20 @@ function UserManagement({ embedded = false }) {
                           </td>
                           <td className="px-4 py-2.5 text-gray-500 text-xs">{user.email}</td>
                           <td className="px-4 py-2.5">
-                            <div className="flex flex-col gap-0.5">
+                            <div className="flex flex-col gap-1">
                               <span className="text-xs text-gray-700">{getOrganizationName(user)}</span>
                               <span className="text-xs text-gray-400">{user.current_role || '—'}</span>
+                              <div className="flex items-center gap-1.5">
+                                <span className={`inline-flex items-center px-1.5 py-0 rounded text-[10px] font-medium border ${alignmentMeta.className}`}>
+                                  {alignmentMeta.label}
+                                </span>
+                                {alignment.status !== 'confirmed' && (
+                                  <span className="text-[10px] text-gray-400 truncate max-w-[140px]">
+                                    {profileSummary(taxonomy, alignment.suggested_tier_id, alignment.suggested_track_id) ||
+                                      profileSummary(taxonomy, alignment.tier_id, alignment.track_id)}
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           </td>
                           <td className="px-4 py-2.5">

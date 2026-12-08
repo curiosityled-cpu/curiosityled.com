@@ -29,10 +29,17 @@ import { usePageContext } from "../Layout";
 import ExternalQualificationsSection from "@/components/profile/ExternalQualificationsSection";
 import { Switch } from "@/components/ui/switch";
 import ManagerProfileCard from "@/components/you/ManagerProfileCard";
+import useRoleTaxonomy from "@/hooks/useRoleTaxonomy";
+import { deriveAlignment, statusMeta, profileSummary } from "@/lib/roleAlignment";
+import { Layers } from "lucide-react";
 
 export default function Profile() {
   const { user, roleDisplayName, displayName, loading: authLoading, reloadUser, impersonation } = useAuth();
   const { updatePageContext } = usePageContext();
+  const { taxonomy, loading: taxonomyLoading } = useRoleTaxonomy(user?.client_id);
+  const alignment = deriveAlignment(user, taxonomy);
+  const alignmentMeta = statusMeta(alignment.status);
+  const roleProfileLabel = profileSummary(taxonomy, alignment.tier_id, alignment.track_id);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [isEditing, setIsEditing] = useState(false); // New state for editing mode
@@ -363,11 +370,14 @@ export default function Profile() {
                   <Input
                     id="current_role"
                     value={profileData.current_role}
-                    onChange={(e) => setProfileData(prev => ({ ...prev, current_role: e.target.value }))}
-                    placeholder="e.g., Senior Manager, Team Lead"
-                    disabled={!isEditing}
+                    placeholder="Not set"
+                    disabled
+                    className="bg-gray-50 text-gray-500"
                   />
                 </div>
+                <p className="text-xs text-gray-500 mt-1">
+                  Set by your administrator, because it decides which check-ins and learning reach you.
+                </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -434,6 +444,67 @@ export default function Profile() {
                   Your start date with the organization
                 </p>
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Layers className="w-4 h-4 text-gray-500" />
+                Role Alignment
+              </CardTitle>
+              <p className="text-sm text-gray-600">
+                How your role profile is matched — set by your administrator
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-gray-600">Job Title</Label>
+                  <div className="mt-2 p-3 bg-gray-50 rounded-lg">
+                    <span className="text-gray-900">{alignment.title || 'Not set'}</span>
+                  </div>
+                </div>
+                <div>
+                  <Label className="text-gray-600">Role Profile</Label>
+                  <div className="mt-2 p-3 bg-gray-50 rounded-lg">
+                    <span className="text-gray-900">
+                      {roleProfileLabel || 'Not assigned yet'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {taxonomyLoading ? (
+                <div className="flex items-center gap-2 text-sm text-gray-500">
+                  <Loader2 className="w-4 h-4 animate-spin" /> Checking your role profile…
+                </div>
+              ) : (
+              <div className="flex items-start gap-3 p-4 bg-gray-50 rounded-lg">
+                <Badge variant="outline" className={`${alignmentMeta.className} mt-0.5`}>
+                  {alignmentMeta.label}
+                </Badge>
+                <div className="flex-1">
+                  <p className="text-sm text-gray-700">
+                    {alignment.status === 'confirmed' &&
+                      'Your role profile has been confirmed by an administrator.'}
+                    {alignment.status === 'suggested' &&
+                      'Suggested from your job title — waiting for an administrator to confirm it.'}
+                    {alignment.status === 'needs_review' &&
+                      'Your job title is not matched to a role profile yet, so role-specific check-ins and learning may not reach you.'}
+                    {alignment.status === 'unassigned' && 'No job title has been set for you yet.'}
+                  </p>
+                  {alignment.confirmed_by && alignment.confirmed_at && alignment.status === 'confirmed' && (
+                    <p className="text-xs text-gray-500 mt-1">
+                      Confirmed by {alignment.confirmed_by} on {format(new Date(alignment.confirmed_at), 'MMMM d, yyyy')}
+                    </p>
+                  )}
+                  <p className="text-xs text-gray-500 mt-1">
+                    Ask your administrator if this is wrong — you cannot change it yourself.
+                  </p>
+                </div>
+              </div>
+              )}
             </CardContent>
           </Card>
 

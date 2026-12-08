@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Loader2, Save, AlertCircle, RefreshCw } from "lucide-react";
 import TaxonomyValuesCard from "./TaxonomyValuesCard";
 import TitleMappingCard from "./TitleMappingCard";
+import RoleAlignmentReviewCard from "./RoleAlignmentReviewCard";
 import ProfileConflictsCard from "./ProfileConflictsCard";
 import ProfileFeedImportCard from "./ProfileFeedImportCard";
 
@@ -18,6 +19,7 @@ export default function RoleTargetingTab({ user }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [busyConflict, setBusyConflict] = useState("");
+  const [busyAlignment, setBusyAlignment] = useState("");
   const [error, setError] = useState(null);
   // The organisation the sidebar has selected. Without it the backend falls back
   // to the viewer's own home client, which shows one tenant's screen over
@@ -89,6 +91,45 @@ export default function RoleTargetingTab({ user }) {
       toast.error(e.message || "Could not resolve that conflict");
     } finally {
       setBusyConflict("");
+    }
+  };
+
+  const confirmAlignment = async (person, pick) => {
+    setBusyAlignment(person.email);
+    try {
+      const res = await base44.functions.invoke("roleAlignmentCommand", {
+        action: "confirm",
+        user_email: person.email,
+        client_id: activeClientId,
+        tier_id: pick?.tier_id || "",
+        track_id: pick?.track_id || "",
+      });
+      const data = res?.data || res;
+      if (data?.error) throw new Error(data.error);
+      toast.success(`${person.name || person.email} confirmed`);
+      await load();
+    } catch (e) {
+      toast.error(e.message || "Could not confirm that person");
+    } finally {
+      setBusyAlignment("");
+    }
+  };
+
+  const confirmAll = async () => {
+    setBusyAlignment("all");
+    try {
+      const res = await base44.functions.invoke("roleAlignmentCommand", {
+        action: "confirm_all",
+        client_id: activeClientId,
+      });
+      const data = res?.data || res;
+      if (data?.error) throw new Error(data.error);
+      toast.success(`${data.confirmed || 0} suggested profile${data.confirmed === 1 ? "" : "s"} confirmed`);
+      await load();
+    } catch (e) {
+      toast.error(e.message || "Could not confirm the suggestions");
+    } finally {
+      setBusyAlignment("");
     }
   };
 
@@ -223,6 +264,14 @@ export default function RoleTargetingTab({ user }) {
         onSave={save}
         saving={saving}
         dirty={dirty}
+      />
+
+      <RoleAlignmentReviewCard
+        alignment={overview?.alignment}
+        taxonomy={overview?.taxonomy}
+        onConfirm={confirmAlignment}
+        onConfirmAll={confirmAll}
+        busyKey={busyAlignment}
       />
 
       <ProfileFeedImportCard onApplied={load} />

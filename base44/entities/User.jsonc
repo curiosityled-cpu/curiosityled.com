@@ -18,6 +18,35 @@
       "type": "string",
       "description": "ID of the client-defined track this person sits in (RoleTaxonomy.tracks), e.g. client-facing vs internal. Empty when their tier has no track split."
     },
+    "role_alignment_status": {
+      "type": "string",
+      "enum": [
+        "unassigned",
+        "suggested",
+        "confirmed",
+        "needs_review"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "green",
+        "amber"
+      ],
+      "description": "How far this person's role profile has been confirmed. 'confirmed' means an administrator checked the profile against the job title. Never affects the app access role."
+    },
+    "role_alignment_confirmed_title": {
+      "type": "string",
+      "description": "The job title the profile was confirmed for, so a later title change is flagged for review instead of silently re-pointing the person."
+    },
+    "role_alignment_confirmed_by": {
+      "type": "string",
+      "description": "Email of the administrator who confirmed the role profile"
+    },
+    "role_alignment_confirmed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the role profile was confirmed"
+    },
     "profile_source": {
       "type": "string",
       "enum": [

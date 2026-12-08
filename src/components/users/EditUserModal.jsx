@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import RoleProfileFields from "@/components/users/RoleProfileFields";
+import RoleAlignmentFields from "@/components/users/RoleAlignmentFields";
 
 export default function EditUserModal({ open, onOpenChange, editingUser, setEditingUser, onSave, clients, partners, addonRoles, isPlatformAdmin, allUsers = [] }) {
   if (!editingUser) return null;
@@ -84,16 +84,11 @@ export default function EditUserModal({ open, onOpenChange, editingUser, setEdit
             </div>
 
             <div>
-              <Label>Job Title</Label>
-              <Input value={editingUser.current_role || ''} onChange={(e) => setEditingUser({ ...editingUser, current_role: e.target.value })} />
-            </div>
-
-            <div>
               <Label>Department</Label>
               <Input value={editingUser.department || ''} onChange={(e) => setEditingUser({ ...editingUser, department: e.target.value })} />
             </div>
 
-            <RoleProfileFields user={editingUser} onChange={setEditingUser} />
+            <RoleAlignmentFields user={editingUser} onChange={setEditingUser} allUsers={allUsers} />
 
             <div>
               <Label>Industry Sector</Label>

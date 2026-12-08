@@ -25,9 +25,11 @@ import {
   labelFor,
 } from "../../shared/roleTargeting.ts";
 import { resolveActiveClient } from "../../shared/tenantContext.ts";
+import { deriveAlignment } from "../../shared/roleAlignment.ts";
 
 const MAX_UNMAPPED = 60;
 const MAX_RESOLVED = 10;
+const MAX_QUEUE = 100;
 
 export default async function (req: Request): Promise<Response> {
   try {
@@ -118,6 +120,36 @@ export default async function (req: Request): Promise<Response> {
     let profiled = 0;
     let unprofiled = 0;
 
+    // ── Role alignment queue ──────────────────────────────────────────────
+    // Every person is either confirmed, only suggested by their title, or
+    // waiting for an administrator. Derived from the stored profile so a title
+    // that moved after confirmation reappears here instead of drifting.
+    const alignmentCounts = { confirmed: 0, suggested: 0, needs_review: 0, unassigned: 0 };
+    const alignmentQueue: any[] = [];
+
+    for (const person of people) {
+      const state = deriveAlignment(person, taxonomy);
+      (alignmentCounts as any)[state.status] = ((alignmentCounts as any)[state.status] || 0) + 1;
+      if (state.status === "confirmed") continue;
+      alignmentQueue.push({
+        id: person.id,
+        email: person.email || "",
+        name: person.display_name || person.full_name || person.email || "",
+        title: state.title,
+        status: state.status,
+        reason: state.reason,
+        tier_id: state.tier_id,
+        track_id: state.track_id,
+        suggested_tier_id: state.suggested_tier_id,
+        suggested_track_id: state.suggested_track_id,
+      });
+    }
+
+    const rank: Record<string, number> = { needs_review: 0, suggested: 1, unassigned: 2 };
+    alignmentQueue.sort(
+      (a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9) || a.name.localeCompare(b.name)
+    );
+
     for (const person of people) {
       const profile = resolveRoleProfile(person, taxonomy);
       const hasRoleProfile = !!(profile.tier_id || profile.track_id);
@@ -180,6 +212,11 @@ export default async function (req: Request): Promise<Response> {
 
     return Response.json({
       taxonomy,
+      alignment: {
+        counts: alignmentCounts,
+        queue: alignmentQueue.slice(0, MAX_QUEUE),
+        total_pending: alignmentQueue.length,
+      },
       open_conflicts: openConflicts,
       resolved_conflicts: resolvedConflicts,
       unmapped_titles: unmapped,
