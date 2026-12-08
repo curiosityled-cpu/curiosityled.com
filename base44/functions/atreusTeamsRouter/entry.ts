@@ -25,6 +25,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { processTurn, renderMenuCard, getAllFlows } from '../../shared/conversationStateMachine.ts';
 import { saveICCheckIn, getMeasuresForClient, getActiveCustomQuestions, questionsForIC, buildICCheckInCard } from '../../shared/icCheckIn.ts';
 import { resolveTeamsIdentity, identityMessage } from '../../shared/teamsIdentity.ts';
+import { loadTaxonomy } from '../../shared/roleTargeting.ts';
 import { executeTeamsAction } from '../../shared/teamsActionGateway.ts';
 
 // ── Inline lightweight orchestrator (freeform fallback) ───────────────────
@@ -374,7 +375,10 @@ Deno.serve(async (req) => {
         const client = icRecord.client_id ? await serviceBase44.entities.Client.get(icRecord.client_id).catch(() => null) : null;
         const measures = getMeasuresForClient(client);
         const customQs = await getActiveCustomQuestions(serviceBase44, icRecord.client_id, '', 'morning');
-        return cardResponse(buildICCheckInCard(icRecord, measures, questionsForIC(customQs, icRecord), 'morning'));
+        const taxonomy = icRecord.client_id
+          ? await loadTaxonomy(serviceBase44, icRecord.client_id)
+          : null;
+        return cardResponse(buildICCheckInCard(icRecord, measures, questionsForIC(customQs, icRecord, taxonomy), 'morning'));
       } catch {
         return textResponse('Send "check-in" to start your daily check-in.');
       }

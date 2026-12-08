@@ -21,6 +21,7 @@ import {
   questionsForIC,
   saveICCheckIn,
 } from '../../shared/icCheckIn.ts';
+import { loadTaxonomy } from '../../shared/roleTargeting.ts';
 
 export default async function (req: Request): Promise<Response> {
   try {
@@ -58,13 +59,16 @@ export default async function (req: Request): Promise<Response> {
         client,
         type
       );
+      // The organisation's role list, so a roster title worded differently from
+      // it still resolves to the role it belongs to.
+      const taxonomy = ic.client_id ? await loadTaxonomy(serviceBase44, ic.client_id) : null;
       return Response.json({
         ic_name: ic.name,
         team: ic.team || '',
         check_in_type: type,
         measures,
         // Only the questions aimed at this person's role reach them.
-        custom_questions: questionsForIC(customQuestions, ic),
+        custom_questions: questionsForIC(customQuestions, ic, taxonomy),
         questions_used: questionsUsed,
       });
     }

@@ -278,6 +278,13 @@ export default function ICWebCheckIn() {
             </div>
           )}
 
+          {steps.length === 0 && (
+            <p className="text-sm text-gray-500">
+              No check-in questions are set up for your role yet. Your manager can add
+              them from the check-in settings.
+            </p>
+          )}
+
           {step?.kind === "measure" && (
             <MeasureControl measure={step.m} value={answers[step.key]} onChange={setAnswer} />
           )}

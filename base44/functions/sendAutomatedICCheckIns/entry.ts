@@ -22,6 +22,7 @@ import {
   getGraphToken,
   sendCardToTeams,
 } from '../../shared/icCheckIn.ts';
+import { loadTaxonomy } from '../../shared/roleTargeting.ts';
 
 const APP_URL = 'https://curiosityled.ai';
 
@@ -64,6 +65,10 @@ Deno.serve(async (req) => {
         // "both" sends a morning card and an evening card to each IC.
         const types = checkInType === 'both' ? ['morning', 'evening'] : [checkInType];
 
+        // The organisation's role list, so a roster title worded differently from
+        // it still resolves to the role it belongs to.
+        const taxonomy = await loadTaxonomy(serviceBase44, clientId);
+
         let graphToken: string | null = null;
         let teamsSent = 0;
         let emailSent = 0;
@@ -79,7 +84,7 @@ Deno.serve(async (req) => {
 
           for (const ic of icRows || []) {
             // Each person receives only the questions aimed at their own role.
-            const icQuestions = questionsForIC(customQuestions, ic);
+            const icQuestions = questionsForIC(customQuestions, ic, taxonomy);
             const channel = ic.preferred_channel || 'both';
             const hasTeams = !!ic.teams_conversation_id;
             const wantsTeams = (channel === 'teams' || channel === 'both') && hasTeams;

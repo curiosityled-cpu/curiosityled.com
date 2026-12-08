@@ -24,7 +24,7 @@ import {
   getEnabledMeasureKeys,
   customQuestionsEnabled,
 } from './checkInPresets.ts';
-import { matchesAudience } from './roleTargeting.ts';
+import { matchesAudience, resolveRoleProfile } from './roleTargeting.ts';
 
 const MEASURE_KEYS = ['energy', 'confidence', 'focus', 'load', 'growth'];
 
@@ -94,15 +94,20 @@ export async function getActiveCustomQuestions(
  * targeting still reaches everyone; a question aimed at named titles, tiers or
  * tracks reaches only staff whose roster profile matches it.
  */
-export function questionsForIC(questions: any[], ic: any): any[] {
-  const profile = {
-    job_title: String(ic?.job_title || '').trim(),
-    tier_id: String(ic?.role_tier || '').trim(),
-    track_id: String(ic?.role_track || '').trim(),
-    tier_label: '',
-    track_label: '',
-    source: 'roster',
-  };
+export function questionsForIC(questions: any[], ic: any, taxonomy?: any): any[] {
+  // With the tenant's taxonomy in hand, a roster title worded differently from
+  // the role list ("Logistics Operations Tracking Representative") still
+  // resolves to the role it belongs to; without it, only exact titles match.
+  const profile = taxonomy
+    ? resolveRoleProfile(ic, taxonomy)
+    : {
+        job_title: String(ic?.job_title || '').trim(),
+        tier_id: String(ic?.role_tier || '').trim(),
+        track_id: String(ic?.role_track || '').trim(),
+        tier_label: '',
+        track_label: '',
+        source: 'roster',
+      };
   return (questions || []).filter((q: any) => matchesAudience(q, profile));
 }
 

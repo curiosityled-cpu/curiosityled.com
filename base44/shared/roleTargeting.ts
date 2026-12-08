@@ -39,6 +39,13 @@ export interface RoleProfile {
   track_id: string;
   track_label: string;
   source: string;
+  /**
+   * The organisation's own title this person's wording resolves to, when it is
+   * worded differently from the role list (e.g. an HRIS export saying
+   * "Logistics Operations Tracking Representative" for "Logistics Representative
+   * — Tracking"). Empty when the title is already exact or matches nothing.
+   */
+  resolved_title?: string;
 }
 
 export type ProfileField = "job_title" | "tier" | "track";
@@ -107,6 +114,73 @@ export function findTitleMapping(taxonomy: RoleTaxonomy, title: string): TitleMa
   return taxonomy.title_mappings.find((m) => normalizeTitle(m.title) === wanted) || null;
 }
 
+// Words that carry no role meaning, so they never count as a match on their own.
+const TITLE_STOPWORDS = new Set([
+  "of", "and", "the", "a", "an", "for", "to", "in", "at", "on", "with", "plus", "de", "la",
+]);
+
+function titleTokens(value: unknown): Set<string> {
+  return new Set(
+    String(value || "")
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((t) => t && !TITLE_STOPWORDS.has(t))
+  );
+}
+
+/**
+ * Maps a free-text job title onto the organisation's own title list. Titles
+ * arrive from HRIS exports and roster uploads worded their own way, so an exact
+ * string compare leaves those people with no role questions at all. A title
+ * matches when every word of the shorter one appears in the longer one (or when
+ * most words do), and only when one candidate is clearly ahead of the rest —
+ * an ambiguous title resolves to nothing rather than to the wrong role.
+ *
+ * Returns the taxonomy's own title, or "" when nothing is confident.
+ */
+export function resolveTaxonomyTitle(taxonomy: RoleTaxonomy, title: string): string {
+  const wanted = normalizeTitle(title);
+  if (!wanted) return "";
+  const titles = (taxonomy?.title_mappings || []).map((m) => m.title).filter(Boolean);
+  const exact = titles.find((t) => normalizeTitle(t) === wanted);
+  if (exact) return ""; // already exact — no alias needed
+
+  const want = titleTokens(title);
+  if (want.size === 0) return "";
+
+  let best = { title: "", score: 0 };
+  let second = 0;
+
+  for (const candidate of titles) {
+    const cand = titleTokens(candidate);
+    if (cand.size === 0) continue;
+    let shared = 0;
+    cand.forEach((t) => {
+      if (want.has(t)) shared++;
+    });
+    if (shared === 0) continue;
+
+    const shorter = Math.min(want.size, cand.size);
+    const contained = shared === shorter;
+    let score = shared / Math.max(want.size, cand.size);
+    if (contained) score = shared === 1 ? 0.8 : 1;
+    if (!contained && shared < 2) continue;
+    if (score < 0.75) continue;
+
+    if (score > best.score) {
+      second = best.score;
+      best = { title: candidate, score };
+    } else if (score > second) {
+      second = score;
+    }
+  }
+
+  if (!best.title) return "";
+  // Two roles fit about equally well: leave it unresolved rather than guess.
+  if (best.score - second < 0.15) return "";
+  return best.title;
+}
+
 /** Fills tier/track from the title mapping when the profile doesn't carry them. */
 export function deriveTierTrack(taxonomy: RoleTaxonomy, title: string): { tier_id: string; track_id: string } {
   const mapping = findTitleMapping(taxonomy, title);
@@ -121,7 +195,10 @@ export function resolveRoleProfile(user: any, taxonomy: RoleTaxonomy): RoleProfi
   ).trim();
   const storedTier = String(user?.role_tier || user?.data?.role_tier || "").trim();
   const storedTrack = String(user?.role_track || user?.data?.role_track || "").trim();
-  const derived = deriveTierTrack(taxonomy, jobTitle);
+  // A title worded differently from the role list still belongs to one of its
+  // roles; resolve it before falling back to "no role profile".
+  const resolvedTitle = resolveTaxonomyTitle(taxonomy, jobTitle);
+  const derived = deriveTierTrack(taxonomy, resolvedTitle || jobTitle);
   const tierId = storedTier || derived.tier_id;
   const trackId = storedTrack || derived.track_id;
   return {
@@ -131,6 +208,7 @@ export function resolveRoleProfile(user: any, taxonomy: RoleTaxonomy): RoleProfi
     track_id: trackId,
     track_label: labelFor(taxonomy.tracks, trackId),
     source: String(user?.profile_source || user?.data?.profile_source || "manual"),
+    resolved_title: resolvedTitle,
   };
 }
 
@@ -150,7 +228,10 @@ export function matchesAudience(question: any, profile: RoleProfile): boolean {
   // every existing tenant relies on.
   if (tiers.length === 0 && tracks.length === 0 && titles.length === 0) return true;
 
-  const titleMatch = titles.length > 0 && titles.includes(normalizeTitle(profile.job_title));
+  const titleMatch =
+    titles.length > 0 &&
+    (titles.includes(normalizeTitle(profile.job_title)) ||
+      (!!profile.resolved_title && titles.includes(normalizeTitle(profile.resolved_title))));
 
   if (tiers.length === 0 && tracks.length === 0) return titleMatch;
 

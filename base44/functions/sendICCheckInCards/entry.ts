@@ -20,6 +20,7 @@ import {
   getGraphToken,
   sendCardToTeams,
 } from '../../shared/icCheckIn.ts';
+import { loadTaxonomy } from '../../shared/roleTargeting.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -56,13 +57,14 @@ Deno.serve(async (req) => {
     const serviceBase44 = base44.asServiceRole;
 
     // Fetch the client (for questions) and the active IC roster in parallel
-    const [client, allIcRows] = await Promise.all([
+    const [client, allIcRows, taxonomy] = await Promise.all([
       serviceBase44.entities.Client.get(clientId).catch(() => null),
       serviceBase44.entities.ICRoster.filter({
         client_id: clientId,
         is_active: true,
         check_in_enabled: true,
       }).catch(() => []),
+      loadTaxonomy(serviceBase44, clientId),
     ]);
 
     // Filter to specific IC IDs if individual sending was requested
@@ -88,7 +90,7 @@ Deno.serve(async (req) => {
 
       for (const ic of all) {
         // Each person receives only the questions aimed at their own role.
-        const icQuestions = questionsForIC(customQuestions, ic);
+        const icQuestions = questionsForIC(customQuestions, ic, taxonomy);
         const channel = ic.preferred_channel || 'both';
         const hasTeams = !!ic.teams_conversation_id;
         const wantsTeams = (channel === 'teams' || channel === 'both') && hasTeams;
