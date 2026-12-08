@@ -262,7 +262,15 @@ function UserManagement({ embedded = false }) {
         (editableData.current_role || '') !== (originalEditingUser?.current_role || '') ||
         (editableData.role_tier || '') !== (originalEditingUser?.role_tier || '') ||
         (editableData.role_track || '') !== (originalEditingUser?.role_track || '');
-      if (alignmentChanged) {
+      // An administrator who opened this person and left a mapped profile in
+      // place is confirming it: record that, so a title never sits at "suggested"
+      // forever. A person with no profile at all still needs one chosen first.
+      const confirmingExisting =
+        !alignmentChanged &&
+        !!editableData.role_tier &&
+        originalEditingUser?.role_alignment_status !== 'confirmed';
+
+      if (alignmentChanged || confirmingExisting) {
         try {
           const alignResp = await base44.functions.invoke('roleAlignmentCommand', {
             action: 'confirm',

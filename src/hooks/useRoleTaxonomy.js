@@ -6,6 +6,11 @@ const EMPTY = { tiers: [], tracks: [], title_mappings: [] };
 /**
  * Loads one tenant's role taxonomy (tiers, tracks, title mappings) so screens
  * can show or edit a person's role profile and target an audience by role.
+ *
+ * The taxonomy is read through the server so it is resolved the same way the
+ * Role Profiles screen resolves it — the entity's own read rule keys off a
+ * different client field, and when that is unset it returns nothing, which
+ * made an editor claim the organisation had no role profiles.
  */
 export default function useRoleTaxonomy(clientId) {
   const [taxonomy, setTaxonomy] = useState(EMPTY);
@@ -21,15 +26,15 @@ export default function useRoleTaxonomy(clientId) {
     }
 
     setLoading(true);
-    base44.entities.RoleTaxonomy.filter({ client_id: clientId })
-      .then((rows) => {
+    base44.functions
+      .invoke("getClientTaxonomy", { client_id: clientId })
+      .then((res) => {
         if (cancelled) return;
-        const list = Array.isArray(rows) ? rows : rows?.items || [];
-        const record = list[0] || null;
+        const loaded = res.data?.taxonomy || EMPTY;
         setTaxonomy({
-          tiers: record?.tiers || [],
-          tracks: record?.tracks || [],
-          title_mappings: record?.title_mappings || [],
+          tiers: loaded.tiers || [],
+          tracks: loaded.tracks || [],
+          title_mappings: loaded.title_mappings || [],
         });
       })
       .catch(() => {

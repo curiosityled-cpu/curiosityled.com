@@ -17,7 +17,7 @@ const OTHER = "__other__";
  * and the administrator confirms or corrects it.
  */
 export default function RoleAlignmentFields({ user, onChange, allUsers = [] }) {
-  const { tiers, tracks, loading, hasTaxonomy, taxonomy } = useRoleTaxonomy(user?.client_id);
+  const { tiers, tracks, loading, hasTaxonomy, taxonomy, mappingForTitle } = useRoleTaxonomy(user?.client_id);
   const state = deriveAlignment(user, taxonomy);
   const meta = statusMeta(state.status);
   const [typingTitle, setTypingTitle] = useState(false);
@@ -34,7 +34,8 @@ export default function RoleAlignmentFields({ user, onChange, allUsers = [] }) {
     allUsers
       .filter((u) => u.client_id === user?.client_id)
       .forEach((u) => add(u.current_role));
-    add(user?.current_role);
+    // The person's own title is deliberately not added: an unmapped title must
+    // fall through to the free-text field, where it is visibly awaiting a map.
     return [...seen.values()].sort((a, b) => a.localeCompare(b));
   }, [taxonomy, allUsers, user?.client_id, user?.current_role]);
 
@@ -44,6 +45,20 @@ export default function RoleAlignmentFields({ user, onChange, allUsers = [] }) {
   const suggestedProfile = profileSummary(taxonomy, state.suggested_tier_id, state.suggested_track_id);
 
   const set = (patch) => onChange({ ...user, ...patch, profile_source: "manual" });
+
+  // Picking a title the organisation has already mapped fills the profile that
+  // title belongs to, so a saved person can never carry a title and a profile
+  // that point at different things. An unmapped title leaves the tier and track
+  // the administrator chose by hand untouched.
+  const chooseTitle = (value) => {
+    const mapping = mappingForTitle(value);
+    set({
+      current_role: value,
+      ...(mapping
+        ? { role_tier: mapping.tier_id || "", role_track: mapping.track_id || "" }
+        : {}),
+    });
+  };
 
   return (
     <div className="md:col-span-2 rounded-lg border border-border bg-muted/40 p-4">
@@ -71,7 +86,7 @@ export default function RoleAlignmentFields({ user, onChange, allUsers = [] }) {
                 return;
               }
               setTypingTitle(false);
-              set({ current_role: value });
+              chooseTitle(value);
             }}
             disabled={loading}
           >
@@ -91,13 +106,28 @@ export default function RoleAlignmentFields({ user, onChange, allUsers = [] }) {
             <Input
               className="mt-2"
               value={user?.current_role || ""}
-              onChange={(e) => set({ current_role: e.target.value })}
+              onChange={(e) => chooseTitle(e.target.value)}
               placeholder="e.g. Head of Operations"
             />
           )}
           {!loading && !hasTaxonomy && (
             <p className="text-xs text-muted-foreground mt-1">
               No role profiles defined yet — create tiers and tracks under Role Profiles first.
+            </p>
+          )}
+          {hasTaxonomy && state.suggested_tier_id && (
+            <p className="text-xs text-muted-foreground mt-1">
+              &ldquo;{currentTitle}&rdquo; is mapped to{" "}
+              <span className="text-foreground font-medium">
+                {profileSummary(taxonomy, state.suggested_tier_id, state.suggested_track_id)}
+              </span>{" "}
+              — choosing it fills this profile in.
+            </p>
+          )}
+          {hasTaxonomy && !state.suggested_tier_id && currentTitle && (
+            <p className="text-xs text-amber-700 mt-1">
+              &ldquo;{currentTitle}&rdquo; is not mapped yet — map it under Role Profiles so
+              everyone with it is covered at once.
             </p>
           )}
         </div>

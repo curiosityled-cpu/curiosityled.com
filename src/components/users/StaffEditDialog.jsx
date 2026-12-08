@@ -39,6 +39,8 @@ const emptyForm = {
   check_in_enabled: true,
 };
 
+const OTHER = "__other__";
+
 /**
  * StaffEditDialog — add or edit a non-user frontline staff member (ICRoster).
  * Staff are roster records: they check in via Teams or a private web link and
@@ -59,12 +61,32 @@ export default function StaffEditDialog({
   const [orgId, setOrgId] = useState(clientId || "");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState(null);
+  const [typingTitle, setTypingTitle] = useState(false);
 
   const selectedClient = clients.find((c) => c.id === orgId) || (orgId === clientId ? client : null);
 
   // Staff carry the same role identifiers as users, from the same taxonomy, so a
   // question aimed at a tier or track reaches a frontline worker too.
-  const { tiers, tracks, mappingForTitle } = useRoleTaxonomy(clientId);
+  const { tiers, tracks, mappingForTitle, taxonomy } = useRoleTaxonomy(clientId);
+
+  // Titles the organisation already uses — the ones mapped to a profile, plus the
+  // titles its people carry — so a staff member is chosen from the same list as
+  // everyone else instead of being typed from memory and drifting from it.
+  const approvedTitles = (() => {
+    const seen = new Map();
+    const add = (raw) => {
+      const title = String(raw || "").trim();
+      if (!title) return;
+      const key = title.toLowerCase();
+      if (!seen.has(key)) seen.set(key, title);
+    };
+    (taxonomy.title_mappings || []).forEach((m) => add(m.title));
+    (users || []).forEach((u) => add(u.current_role || u.job_title));
+    return [...seen.values()].sort((a, b) => a.localeCompare(b));
+  })();
+
+  const titleIsListed = (title) =>
+    approvedTitles.some((t) => t.toLowerCase() === String(title || "").trim().toLowerCase());
 
   const handleTitleChange = (value) => {
     const mapping = mappingForTitle(value);
@@ -95,6 +117,7 @@ export default function StaffEditDialog({
   useEffect(() => {
     if (open) {
       setFormError(null);
+      setTypingTitle(false);
       setOrgId(editingIC?.client_id || clientId || "");
       if (editingIC) {
         setForm({
@@ -202,14 +225,44 @@ export default function StaffEditDialog({
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs font-medium">Job title</Label>
-            <Input
-              value={form.job_title}
-              onChange={(e) => handleTitleChange(e.target.value)}
-              placeholder="Warehouse Associate"
-              className="text-sm"
-            />
+            <Select
+              value={
+                typingTitle || (form.job_title && !titleIsListed(form.job_title))
+                  ? OTHER
+                  : form.job_title || undefined
+              }
+              onValueChange={(value) => {
+                if (value === OTHER) {
+                  setTypingTitle(true);
+                  return;
+                }
+                setTypingTitle(false);
+                handleTitleChange(value);
+              }}
+            >
+              <SelectTrigger className="text-sm h-9">
+                <SelectValue placeholder="Choose a job title" />
+              </SelectTrigger>
+              <SelectContent>
+                {approvedTitles.map((title) => (
+                  <SelectItem key={title} value={title}>
+                    {title}
+                  </SelectItem>
+                ))}
+                <SelectItem value={OTHER}>Enter a different title…</SelectItem>
+              </SelectContent>
+            </Select>
+            {(typingTitle || (form.job_title && !titleIsListed(form.job_title))) && (
+              <Input
+                value={form.job_title}
+                onChange={(e) => handleTitleChange(e.target.value)}
+                placeholder="e.g. Warehouse Associate"
+                className="text-sm mt-2"
+              />
+            )}
             <p className="text-[11px] text-muted-foreground">
               The title this person's work is known by, used for reporting and role targeting.
+              A title from the list fills in its tier and track automatically.
             </p>
           </div>
           <div className="space-y-3 rounded-lg border border-border px-3 py-3">
