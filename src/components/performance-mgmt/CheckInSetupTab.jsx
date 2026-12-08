@@ -319,19 +319,36 @@ export default function CheckInSetupTab({ user }) {
     }
   };
 
-  const move = async (q, dir) => {
+  // Reorder within the list the admin is actually looking at. `scopeIds` is the
+  // ordered set of questions in the selected role (or shared/org-wide group), so
+  // moving up swaps with the neighbour the admin can see rather than with a
+  // question belonging to another role.
+  const move = async (q, dir, scopeIds = null) => {
     const sorted = [...questions].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
-    const idx = sorted.findIndex((x) => x.id === q.id);
-    const swapIdx = idx + dir;
-    if (swapIdx < 0 || swapIdx >= sorted.length) return;
-    const a = sorted[idx];
-    const b = sorted[swapIdx];
-    const aOrder = a.display_order ?? idx;
-    const bOrder = b.display_order ?? swapIdx;
+    const indexOf = (x) => sorted.findIndex((s) => s.id === x.id);
+    let neighbour;
+    if (Array.isArray(scopeIds) && scopeIds.length > 0) {
+      const scope = scopeIds
+        .map((id) => sorted.find((x) => x.id === id))
+        .filter(Boolean);
+      const idx = scope.findIndex((x) => x.id === q.id);
+      neighbour = scope[idx + dir];
+    } else {
+      neighbour = sorted[indexOf(q) + dir];
+    }
+    if (!neighbour) return;
+
+    const aOrder = q.display_order ?? indexOf(q);
+    const bOrder = neighbour.display_order ?? indexOf(neighbour);
     try {
       await base44.entities.CheckInCustomQuestion.bulkUpdate([
-        { id: a.id, display_order: bOrder },
-        { id: b.id, display_order: aOrder },
+        // Equal stored orders would make the swap a no-op, so nudge the moved
+        // question past its neighbour in the requested direction.
+        {
+          id: q.id,
+          display_order: aOrder === bOrder ? bOrder + dir : bOrder,
+        },
+        { id: neighbour.id, display_order: aOrder },
       ]);
       await loadQuestions();
     } catch (e) {
