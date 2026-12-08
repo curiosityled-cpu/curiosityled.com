@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { useActiveClientId } from "@/components/contexts/ClientContext";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -61,6 +62,9 @@ sam.smith@company.com,Operations Supervisor,Tier 3,Internal
 
 /** Bring in title / tier / track from an HRIS export or a roster upload. */
 export default function ProfileFeedImportCard({ onApplied }) {
+  // Import into the organisation the sidebar has selected, not the viewer's
+  // own home client.
+  const activeClientId = useActiveClientId();
   const [source, setSource] = useState("roster");
   const [rows, setRows] = useState([]);
   const [fileName, setFileName] = useState("");
@@ -94,6 +98,7 @@ export default function ProfileFeedImportCard({ onApplied }) {
         source,
         records: rows,
         dry_run: dryRun,
+        client_id: activeClientId,
       });
       const data = res?.data || res;
       if (dryRun) {

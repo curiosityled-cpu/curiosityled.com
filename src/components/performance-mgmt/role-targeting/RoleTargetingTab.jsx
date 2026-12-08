@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { base44 } from "@/api/base44Client";
+import { useActiveClientId } from "@/components/contexts/ClientContext";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Loader2, Save, AlertCircle, RefreshCw } from "lucide-react";
@@ -18,10 +19,16 @@ export default function RoleTargetingTab({ user }) {
   const [saving, setSaving] = useState(false);
   const [busyConflict, setBusyConflict] = useState("");
   const [error, setError] = useState(null);
+  // The organisation the sidebar has selected. Without it the backend falls back
+  // to the viewer's own home client, which shows one tenant's screen over
+  // another tenant's (empty) taxonomy.
+  const activeClientId = useActiveClientId();
 
   const load = useCallback(async () => {
     try {
-      const res = await base44.functions.invoke("getRoleTargetingOverview", {});
+      const res = await base44.functions.invoke("getRoleTargetingOverview", {
+        client_id: activeClientId,
+      });
       const data = res?.data || res;
       if (data?.error) throw new Error(data.error);
       setOverview(data);
@@ -32,7 +39,7 @@ export default function RoleTargetingTab({ user }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeClientId]);
 
   useEffect(() => {
     load();
@@ -46,6 +53,7 @@ export default function RoleTargetingTab({ user }) {
     try {
       const res = await base44.functions.invoke("applyRoleTaxonomy", {
         ...draft,
+        client_id: activeClientId,
         propagate: true,
       });
       const data = res?.data || res;
@@ -69,6 +77,7 @@ export default function RoleTargetingTab({ user }) {
       const res = await base44.functions.invoke("resolveProfileConflict", {
         conflict_id: conflict.id,
         resolution,
+        client_id: activeClientId,
       });
       const data = res?.data || res;
       if (data?.error) throw new Error(data.error);
