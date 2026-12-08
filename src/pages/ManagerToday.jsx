@@ -97,7 +97,9 @@ export default function ManagerToday() {
     staleTime: 10 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
     refetchOnWindowFocus: false,
-    refetchOnMount: false,
+    // Today's record is read from the server on every arrival: while proxying,
+    // a cached day from another identity must never stand in for this person's.
+    refetchOnMount: 'always',
   });
 
   const todayRecord = todayData === undefined ? undefined : (todayData?.record ?? null);

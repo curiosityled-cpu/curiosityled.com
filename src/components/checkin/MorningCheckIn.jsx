@@ -14,7 +14,7 @@ import { CHECK_IN_PRESETS, SCALE_LABELS } from "@/lib/checkInPresets";
 import { useCustomCheckInQuestions } from "@/hooks/useCustomCheckInQuestions";
 import CustomQuestionsCard from "@/components/checkin/CustomQuestionsCard";
 import RetroactiveCheckInCard from "@/components/checkin/RetroactiveCheckInCard";
-import { actingAsPayload } from "@/lib/impersonation";
+import { actingAsPayload, impersonatedEmail } from "@/lib/impersonation";
 
 const DEFAULT_MEASURES = CHECK_IN_PRESETS.balance.measures;
 
@@ -287,9 +287,14 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
   };
 
   if (showRetroactive) {
+    // While proxying, the day belongs to the person being proxied, so the card
+    // reads and writes their record through the server.
+    const proxied = impersonatedEmail() || undefined;
     return (
       <RetroactiveCheckInCard
         initialType="morning"
+        targetEmail={proxied}
+        actingAsEmail={proxied}
         onSaved={() => { setShowRetroactive(false); onComplete?.(null, 'morning', null); }}
         onCancel={() => setShowRetroactive(false)}
       />

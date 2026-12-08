@@ -211,11 +211,14 @@ export default function RetroactiveCheckInCard({ initialDate, initialType, editM
     };
   }, [userEmail, selectedDate, targetEmail, actingAsEmail]);
 
-  // Backfilling for someone else: their records are owner-only, so the saved
-  // prompt wording comes through the reporting-tree reader.
+  // Backfilling or editing for someone other than the signed-in browser user —
+  // a direct report, or the person being proxied. Their records are owner-only,
+  // so the day's stored values and prompt wording come through the server
+  // reader rather than the client SDK.
+  const subjectEmail = (targetEmail || actingAsEmail || "").toLowerCase();
   useEffect(() => {
     let cancelled = false;
-    if (!targetEmail) return;
+    if (!subjectEmail) return;
     (async () => {
       try {
         const res = await base44.functions.invoke("getCheckInHistory", {
@@ -225,11 +228,46 @@ export default function RetroactiveCheckInCard({ initialDate, initialType, editM
         const match = rows.find(
           (r) =>
             String(r.owner_email || r.user_email || "").toLowerCase() ===
-              targetEmail.toLowerCase() &&
+              subjectEmail &&
             r.check_in_date === selectedDate &&
             r.check_in_type === checkInType
         );
-        if (!cancelled) setSavedTexts(match?.questions_used || {});
+        if (cancelled) return;
+        // Nothing recorded for this half of the day, but the day has the other
+        // half: open on the check-in that exists instead of an empty morning.
+        if (!match && !editMode) {
+          const other = rows.find(
+            (r) =>
+              String(r.owner_email || r.user_email || "").toLowerCase() ===
+                subjectEmail &&
+              r.check_in_date === selectedDate &&
+              r.check_in_type &&
+              r.check_in_type !== checkInType
+          );
+          if (other) {
+            setCheckInType(other.check_in_type);
+            return;
+          }
+        }
+        setSavedTexts(match?.questions_used || {});
+        setExistingForDate(match || null);
+        if (match) {
+          setScores({
+            energy: match.energy_score || 3,
+            confidence: match.confidence_score || 3,
+            focus: match.focus_score || 3,
+            load: match.load_score || 3,
+            growth: match.growth_score || 3,
+          });
+          setNotes({
+            energy: match.energy_note || "",
+            confidence: match.confidence_note || "",
+            focus: match.focus_note || "",
+            load: match.load_note || "",
+            growth: match.growth_note || "",
+          });
+          setCustomAnswers(match.custom_answers || {});
+        }
       } catch {
         if (!cancelled) setSavedTexts({});
       }
@@ -237,7 +275,7 @@ export default function RetroactiveCheckInCard({ initialDate, initialType, editM
     return () => {
       cancelled = true;
     };
-  }, [targetEmail, selectedDate, checkInType]);
+  }, [subjectEmail, selectedDate, checkInType, editMode]);
 
   if (loading) {
     return (
