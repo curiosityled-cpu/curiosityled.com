@@ -249,15 +249,23 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
     try { onComplete?.(null, 'morning', scores); } catch (cbErr) { console.error('onComplete error:', cbErr); }
 
     const today = getTodayET();
-    const scorePayload = {
-      energy_score: scores.energy, energy_note: notes.energy,
-      confidence_score: scores.confidence, confidence_note: notes.confidence,
-      focus_score: scores.focus, focus_note: notes.focus,
-      load_score: scores.load, load_note: notes.load,
-      growth_score: scores.growth, growth_note: notes.growth,
-      ...(customQs.length > 0 ? { custom_answers: customAnswers } : {}),
-      questions_used: { ...(questions || {}), ...aiQuestionTexts },
-    };
+    // When the organization has switched every standard measure off, the answers
+    // are the custom questions alone — sending the untouched default scores would
+    // record a 3 the person never gave.
+    const scorePayload = MEASURES.length === 0
+      ? {
+          ...(customQs.length > 0 ? { custom_answers: customAnswers } : {}),
+          questions_used: { ...(questions || {}), ...aiQuestionTexts },
+        }
+      : {
+          energy_score: scores.energy, energy_note: notes.energy,
+          confidence_score: scores.confidence, confidence_note: notes.confidence,
+          focus_score: scores.focus, focus_note: notes.focus,
+          load_score: scores.load, load_note: notes.load,
+          growth_score: scores.growth, growth_note: notes.growth,
+          ...(customQs.length > 0 ? { custom_answers: customAnswers } : {}),
+          questions_used: { ...(questions || {}), ...aiQuestionTexts },
+        };
 
     // Primary: direct entity save (most reliable, bypasses backend function RLS issues).
     // While proxying, the day belongs to the person being proxied and this browser
@@ -280,7 +288,7 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
     directSave.catch(err => {
       // Fallback: try backend function if direct save fails
       console.warn('Direct save failed, trying backend:', err);
-      return base44.functions.invoke("saveDailyCheckIn", { action: "save", check_in_type: "morning", client_date: today, existing_record_id: todayRecord?.id || null, ...scorePayload, questions_used: questions || {} });
+      return base44.functions.invoke("saveDailyCheckIn", { action: "save", check_in_type: "morning", client_date: today, existing_record_id: todayRecord?.id || null, ...acting, ...scorePayload, questions_used: questions || {} });
     }).catch(err => {
       console.error('Save error:', err);
     }).finally(() => setSaving(false));
@@ -369,12 +377,17 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
             </div>
             {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground flex-shrink-0" /> : <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />}
           </button>
-          <button
-            onClick={() => { setEditMode(true); setEditStep(1); }}
-            className="text-xs text-[#0202ff] font-medium hover:underline flex-shrink-0 ml-1"
-          >
-            Edit
-          </button>
+          {/* With every standard measure switched off there are no scores to
+              edit — the answers are the custom questions, so the control is
+              left out rather than opening an editor with nothing in it. */}
+          {MEASURES.length > 0 && (
+            <button
+              onClick={() => { setEditMode(true); setEditStep(1); }}
+              className="text-xs text-[#0202ff] font-medium hover:underline flex-shrink-0 ml-1"
+            >
+              Edit
+            </button>
+          )}
         </div>
         {expanded && (
           <div className="border-t border-border px-4 py-3 space-y-2">

@@ -15,6 +15,7 @@ import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useActiveClientId } from "@/components/contexts/ClientContext";
+import { actingAsPayload, impersonatedEmail } from "@/lib/impersonation";
 
 function todayKey() {
   const d = new Date();
@@ -64,6 +65,9 @@ export function useCustomCheckInQuestions(checkInType = "both") {
           // Resolved by the server: the selected client, otherwise the caller's
           // home client. Never a membership field read in the browser.
           client_id: activeClientId || undefined,
+          // The person being viewed, so their role profile decides the
+          // audience rather than the administrator who is proxying.
+          ...actingAsPayload(),
         });
         const data = res?.data || res;
         if (cancelled) return;
@@ -113,7 +117,7 @@ export function useCustomCheckInQuestions(checkInType = "both") {
     return () => {
       cancelled = true;
     };
-  }, [user?.email, checkInType, activeClientId]);
+  }, [user?.email, checkInType, activeClientId, impersonatedEmail()]);
 
   return { questions, profile, loading };
 }

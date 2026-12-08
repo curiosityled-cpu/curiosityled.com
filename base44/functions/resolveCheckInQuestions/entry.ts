@@ -30,17 +30,26 @@ import {
   loadUsers,
 } from "../../shared/roleTargeting.ts";
 import { resolveActiveClient } from "../../shared/tenantContext.ts";
+import { resolveActingUser } from "../../shared/impersonation.ts";
 
 export default async function (req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
+    const caller = await base44.auth.me();
+    if (!caller) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
     const body = await req.json().catch(() => ({}));
     const checkInType = ["morning", "evening"].includes(body.check_in_type)
       ? body.check_in_type
       : "both";
+
+    // While proxying, the check-in belongs to the person being viewed, so their
+    // role profile decides which questions appear — never the administrator's.
+    const acting = await resolveActingUser(base44, caller, body.acting_as_email);
+    if (!acting) {
+      return Response.json({ error: "Not authorized to act as this person" }, { status: 403 });
+    }
+    const user = acting.user;
 
     const svc = base44.asServiceRole;
     // Which client's questions to read is decided here, once: the caller's own
