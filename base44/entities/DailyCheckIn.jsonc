@@ -207,6 +207,11 @@
       "type": "object",
       "additionalProperties": true,
       "description": "Answers to tenant-configured custom KPI questions, keyed by question_key"
+    },
+    "custom_notes": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Optional notes the person added under their custom KPI answers, keyed by question_key. Kept apart from custom_answers so a note is never read as an answer in analytics."
     }
   },
   "required": [

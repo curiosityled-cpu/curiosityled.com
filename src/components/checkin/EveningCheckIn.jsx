@@ -259,6 +259,8 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
       .map((q) => [q.question_key, q.title])
   );
   const [customAnswers, setCustomAnswers] = useState(() => todayRecord?.custom_answers || {});
+  const [customNotes, setCustomNotes] = useState(() => todayRecord?.custom_notes || {});
+  const updateCustomNote = (k, v) => setCustomNotes(n => ({ ...n, [k]: v }));
   const [customPending, setCustomPending] = useState(false);
 
   const fetchInitiatedRef = useRef(false);
@@ -377,6 +379,7 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
     }
     if (customQs.length > 0) {
       entityPayload.custom_answers = customAnswers;
+      entityPayload.custom_notes = customNotes;
     }
 
     // While proxying, the day belongs to the person being proxied and this
@@ -564,7 +567,9 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
       <CustomQuestionsCard
         questions={customQs}
         answers={customAnswers}
+        notes={customNotes}
         onChange={(k, v) => setCustomAnswers(a => ({ ...a, [k]: v }))}
+        onNoteChange={updateCustomNote}
         onComplete={() => { setCustomPending(false); setStep(6); }}
         onSkip={hasRequired ? null : () => { setCustomPending(false); setStep(6); }}
         title="Quick KPI check"

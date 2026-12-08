@@ -1,15 +1,16 @@
 /**
- * CustomQuestionsCard — renders tenant-configured custom KPI questions as a
- * single step appended to the daily check-in (morning/evening). Supports four
- * response types: number, short text, 1–5 scale, and yes/no.
+ * CustomQuestionsCard — walks a person through the tenant-configured custom KPI
+ * questions, one question per step, exactly like the standard check-in measures:
+ * a progress bar, the question, the answer control, an optional note, and
+ * Back / Next. Supports number, short text, 1–5 scale, yes/no and anchored
+ * choices.
  *
- * Shown only when at least one custom question applies to the current user.
- * Required questions must be answered before "Continue" is enabled; a skip
- * option is offered only when no question is required.
+ * Required questions must be answered before moving on; a skip option is
+ * offered only when no question is required.
  */
-import React from "react";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Loader2, ChevronRight } from "lucide-react";
+import { Loader2, ChevronRight, ChevronLeft, Plus } from "lucide-react";
 
 function NumberInput({ q, value, onChange }) {
   return (
@@ -114,10 +115,42 @@ function AnchoredChoices({ options, value, onChange, accent }) {
   );
 }
 
+/** The optional note under an answer, the same affordance the standard
+ *  measures offer: a quiet "Add a note" link that opens a textarea. */
+function QuestionNote({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  if (!open && !value) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors py-0.5"
+      >
+        <Plus className="w-3 h-3" /> Add a note
+      </button>
+    );
+  }
+  return (
+    <textarea
+      value={value || ""}
+      onChange={(e) => onChange(e.target.value)}
+      rows={2}
+      autoFocus={!value}
+      placeholder="Anything worth remembering about this answer (optional)"
+      className="w-full text-xs bg-muted/40 rounded-xl px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-[#0202ff]/30 placeholder:text-muted-foreground/50"
+    />
+  );
+}
+
+function isAnswered(value) {
+  return value !== undefined && value !== null && value !== "";
+}
+
 export default function CustomQuestionsCard({
-  questions,
-  answers,
+  questions = [],
+  answers = {},
+  notes = {},
   onChange,
+  onNoteChange,
   onComplete,
   onSkip,
   saving = false,
@@ -126,14 +159,22 @@ export default function CustomQuestionsCard({
   accent = "#0202ff",
   icon,
 }) {
-  const hasRequired = questions.some((q) => q.is_required);
+  const [index, setIndex] = useState(0);
+  if (questions.length === 0) return null;
+
+  const q = questions[Math.min(index, questions.length - 1)];
+  const isLast = index >= questions.length - 1;
+  const hasRequired = questions.some((item) => item.is_required);
+  const currentBlocked = q.is_required && !isAnswered(answers[q.question_key]);
   const allRequiredAnswered = questions.every(
-    (q) =>
-      !q.is_required ||
-      (answers[q.question_key] !== undefined &&
-        answers[q.question_key] !== "" &&
-        answers[q.question_key] !== null)
+    (item) => !item.is_required || isAnswered(answers[item.question_key])
   );
+  const key = q.question_key;
+
+  const advance = () => {
+    if (isLast) onComplete?.();
+    else setIndex((i) => i + 1);
+  };
 
   return (
     <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
@@ -148,76 +189,89 @@ export default function CustomQuestionsCard({
           )}
         </div>
         <span className="ml-auto text-xs text-muted-foreground">
-          {questions.length}
+          {index + 1}/{questions.length}
         </span>
       </div>
 
-      <div className="px-4 py-5 space-y-5">
-        {questions.map((q) => (
-          <div key={q.id || q.question_key} className="space-y-2">
-            <div className="flex items-start gap-2">
-              <p className="text-sm font-medium text-foreground flex-1">
-                {q.title}
-              </p>
-              {q.is_required && (
-                <span className="text-[10px] font-semibold text-red-500 flex-shrink-0 mt-0.5">
-                  Required
-                </span>
-              )}
-            </div>
-            {q.response_type === "number" && (
-              <NumberInput
-                q={q}
-                value={answers[q.question_key]}
-                onChange={(v) => onChange(q.question_key, v)}
-              />
-            )}
-            {q.response_type === "text" && (
-              <TextInput
-                value={answers[q.question_key]}
-                onChange={(v) => onChange(q.question_key, v)}
-              />
-            )}
-            {q.response_type === "scale_1_5" && (
-              <ScalePicker
-                value={answers[q.question_key]}
-                onChange={(v) => onChange(q.question_key, v)}
-                accent={accent}
-              />
-            )}
-            {q.response_type === "yes_no" && (
-              <YesNo
-                value={answers[q.question_key]}
-                onChange={(v) => onChange(q.question_key, v)}
-                accent={accent}
-              />
-            )}
-            {q.response_type === "anchored_choices" && (
-              <AnchoredChoices
-                options={q.anchored_choices_options}
-                value={answers[q.question_key]}
-                onChange={(v) => onChange(q.question_key, v)}
-                accent={accent}
-              />
-            )}
-          </div>
-        ))}
+      <div className="h-1 bg-muted">
+        <div
+          className="h-1 transition-all"
+          style={{
+            width: `${((index + 1) / questions.length) * 100}%`,
+            backgroundColor: accent,
+          }}
+        />
+      </div>
 
-        <Button
-          onClick={onComplete}
-          disabled={saving || (hasRequired && !allRequiredAnswered)}
-          className="w-full flex items-center gap-1.5 text-white"
-          style={{ backgroundColor: accent }}
-        >
-          {saving ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <>
-              <span>Continue</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </>
+      <div className="px-4 py-4 space-y-3">
+        <div className="flex items-start gap-2">
+          <p className="text-sm font-medium text-foreground flex-1 leading-snug">
+            {q.title}
+          </p>
+          {q.is_required && (
+            <span className="text-[10px] font-semibold text-red-500 flex-shrink-0 mt-0.5">
+              Required
+            </span>
           )}
-        </Button>
+        </div>
+
+        {q.response_type === "number" && (
+          <NumberInput q={q} value={answers[key]} onChange={(v) => onChange(key, v)} />
+        )}
+        {q.response_type === "text" && (
+          <TextInput value={answers[key]} onChange={(v) => onChange(key, v)} />
+        )}
+        {q.response_type === "scale_1_5" && (
+          <ScalePicker value={answers[key]} onChange={(v) => onChange(key, v)} accent={accent} />
+        )}
+        {q.response_type === "yes_no" && (
+          <YesNo value={answers[key]} onChange={(v) => onChange(key, v)} accent={accent} />
+        )}
+        {q.response_type === "anchored_choices" && (
+          <AnchoredChoices
+            options={q.anchored_choices_options}
+            value={answers[key]}
+            onChange={(v) => onChange(key, v)}
+            accent={accent}
+          />
+        )}
+
+        <QuestionNote
+          value={notes?.[key]}
+          onChange={(v) => onNoteChange?.(key, v)}
+        />
+
+        <div className="flex gap-2 pt-1">
+          {index > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-xs"
+              onClick={() => setIndex((i) => i - 1)}
+              disabled={saving}
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              Back
+            </Button>
+          )}
+          <Button
+            onClick={advance}
+            disabled={
+              saving || currentBlocked || (isLast && hasRequired && !allRequiredAnswered)
+            }
+            className="flex-1 flex items-center gap-1.5 text-white"
+            style={{ backgroundColor: accent }}
+          >
+            {saving ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <>
+                <span>{isLast ? "Continue" : "Next"}</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </>
+            )}
+          </Button>
+        </div>
 
         {onSkip && (
           <button

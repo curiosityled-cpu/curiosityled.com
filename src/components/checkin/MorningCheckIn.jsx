@@ -131,7 +131,9 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
       .map((q) => [q.question_key, q.title])
   );
   const [customAnswers, setCustomAnswers] = useState(() => todayRecord?.custom_answers || {});
+  const [customNotes, setCustomNotes] = useState(() => todayRecord?.custom_notes || {});
   const [customPending, setCustomPending] = useState(false);
+  const updateCustomNote = (k, v) => setCustomNotes(n => ({ ...n, [k]: v }));
 
   // Guard against re-fetching questions on every re-render
   const fetchInitiatedRef = useRef(false);
@@ -252,9 +254,12 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
     // When the organization has switched every standard measure off, the answers
     // are the custom questions alone — sending the untouched default scores would
     // record a 3 the person never gave.
+    const customPayload = customQs.length > 0
+      ? { custom_answers: customAnswers, custom_notes: customNotes }
+      : {};
     const scorePayload = MEASURES.length === 0
       ? {
-          ...(customQs.length > 0 ? { custom_answers: customAnswers } : {}),
+          ...customPayload,
           questions_used: { ...(questions || {}), ...aiQuestionTexts },
         }
       : {
@@ -263,7 +268,7 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
           focus_score: scores.focus, focus_note: notes.focus,
           load_score: scores.load, load_note: notes.load,
           growth_score: scores.growth, growth_note: notes.growth,
-          ...(customQs.length > 0 ? { custom_answers: customAnswers } : {}),
+          ...customPayload,
           questions_used: { ...(questions || {}), ...aiQuestionTexts },
         };
 
@@ -446,7 +451,9 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
       <CustomQuestionsCard
         questions={customQs}
         answers={customAnswers}
+        notes={customNotes}
         onChange={(k, v) => setCustomAnswers(a => ({ ...a, [k]: v }))}
+        onNoteChange={updateCustomNote}
         onComplete={() => { setCustomPending(false); handleSave(); }}
         onSkip={hasRequired ? null : () => { setCustomPending(false); handleSave(); }}
         saving={saving}
@@ -467,7 +474,9 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
         <CustomQuestionsCard
           questions={customQs}
           answers={customAnswers}
+          notes={customNotes}
           onChange={(k, v) => setCustomAnswers(a => ({ ...a, [k]: v }))}
+          onNoteChange={updateCustomNote}
           onComplete={handleSave}
           onSkip={hasRequired ? null : handleSave}
           saving={saving}
