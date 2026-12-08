@@ -23,6 +23,7 @@ export interface TitleMapping {
   title: string;
   tier_id: string;
   track_id: string;
+  reports_to?: string;
 }
 
 export interface RoleTaxonomy {
@@ -83,6 +84,7 @@ export function sanitizeTaxonomy(raw: any): RoleTaxonomy {
           title: String(m?.title || "").trim(),
           tier_id: String(m?.tier_id || "").trim(),
           track_id: String(m?.track_id || "").trim(),
+          reports_to: String(m?.reports_to || "").trim(),
         }))
         .filter((m: TitleMapping) => m.title)
     : [];

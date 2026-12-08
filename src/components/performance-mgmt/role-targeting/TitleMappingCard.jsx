@@ -34,7 +34,7 @@ export default function TitleMappingCard({
     const clean = String(title || "").trim();
     if (!clean) return;
     if (mappings.some((m) => m.title.toLowerCase() === clean.toLowerCase())) return;
-    onChange([...mappings, { title: clean, tier_id: "", track_id: "" }]);
+    onChange([...mappings, { title: clean, tier_id: "", track_id: "", reports_to: "" }]);
   };
 
   const updateRow = (idx, patch) => {
@@ -56,8 +56,8 @@ export default function TitleMappingCard({
             Title mapping
           </p>
           <p className="text-xs text-muted-foreground mt-0.5 max-w-2xl">
-            Point each job title at a tier and track. Everyone whose profile already carries an
-            HRIS or roster value keeps it; the mapping fills in the rest.
+            Point each job title at a tier, a track and the role it reports to. Everyone whose
+            profile already carries an HRIS or roster value keeps it; the mapping fills in the rest.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -145,10 +145,25 @@ export default function TitleMappingCard({
         </p>
       ) : (
         <div className="mt-3 space-y-2">
+          <div className="hidden sm:grid grid-cols-[1fr_140px_140px_170px_auto] gap-2 px-0.5">
+            <span className="text-[10px] uppercase tracking-wide font-semibold text-muted-foreground">
+              Job title
+            </span>
+            <span className="text-[10px] uppercase tracking-wide font-semibold text-muted-foreground">
+              Tier
+            </span>
+            <span className="text-[10px] uppercase tracking-wide font-semibold text-muted-foreground">
+              Track
+            </span>
+            <span className="text-[10px] uppercase tracking-wide font-semibold text-muted-foreground">
+              Reports to
+            </span>
+            <span />
+          </div>
           {mappings.map((m, idx) => (
             <div
               key={`${m.title}-${idx}`}
-              className="grid grid-cols-1 sm:grid-cols-[1fr_150px_150px_auto] gap-2 items-center"
+              className="grid grid-cols-1 sm:grid-cols-[1fr_140px_140px_170px_auto] gap-2 items-center"
             >
               <Input
                 value={m.title}
@@ -187,6 +202,13 @@ export default function TitleMappingCard({
                   ))}
                 </SelectContent>
               </Select>
+              <Input
+                value={m.reports_to || ""}
+                onChange={(e) => updateRow(idx, { reports_to: e.target.value })}
+                placeholder="Reports to…"
+                className="text-sm h-9"
+                title={`The role ${m.title || "this title"} reports to`}
+              />
               <button
                 type="button"
                 onClick={() => onChange(mappings.filter((_, i) => i !== idx))}

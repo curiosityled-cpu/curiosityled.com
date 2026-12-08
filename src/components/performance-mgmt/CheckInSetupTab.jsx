@@ -50,6 +50,7 @@ import CheckInLookbackSetting from "@/components/performance-mgmt/CheckInLookbac
 import SendCheckInsCard from "@/components/performance-mgmt/SendCheckInsCard";
 import DefaultMeasuresCard from "@/components/performance-mgmt/DefaultMeasuresCard";
 import AudienceSelector from "@/components/checkin/AudienceSelector";
+import CheckInQuestionList from "@/components/performance-mgmt/checkin/CheckInQuestionList";
 
 const RESPONSE_TYPES = [
   { value: "number", label: "Number", icon: Hash, hint: "Numeric entry (e.g. 42)" },
@@ -338,9 +339,6 @@ export default function CheckInSetupTab({ user }) {
     }
   };
 
-  const responseTypeMeta = (t) =>
-    RESPONSE_TYPES.find((r) => r.value === t) || RESPONSE_TYPES[0];
-
   // Every title an admin could target: the titles people and staff actually
   // carry, plus the titles defined in Role Profiles (mapped titles stay
   // selectable even when nobody holds them yet).
@@ -416,135 +414,14 @@ export default function CheckInSetupTab({ user }) {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-2">
-          {[...questions]
-            .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
-            .map((q, idx, arr) => {
-              const meta = responseTypeMeta(q.response_type);
-              const Icon = meta.icon;
-              return (
-                <Card
-                  key={q.id}
-                  className={!q.is_active ? "opacity-60" : ""}
-                >
-                  <CardContent className="p-3.5">
-                    <div className="flex items-start gap-3">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <p className="text-sm font-medium text-foreground">
-                            {q.title}
-                          </p>
-                          {q.is_required && (
-                            <span className="text-[10px] font-semibold text-red-500 bg-red-50 border border-red-200 rounded px-1.5 py-0.5">
-                              Required
-                            </span>
-                          )}
-                          {!q.is_active && (
-                            <span className="text-[10px] font-semibold text-gray-500 bg-gray-100 border border-gray-200 rounded px-1.5 py-0.5">
-                              Inactive
-                            </span>
-                          )}
-                          {q.is_ai_generated && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#0202ff] bg-[#0202ff]/10 border border-[#0202ff]/20 rounded px-1.5 py-0.5">
-                              <Sparkles className="w-2.5 h-2.5" />
-                              AI daily
-                            </span>
-                          )}
-                          {q.is_ic_fixed && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5">
-                              <ListChecks className="w-2.5 h-2.5" />
-                              Fixed
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2 flex-wrap mt-1.5">
-                          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-gray-600 bg-gray-50 border border-gray-200 rounded px-1.5 py-0.5">
-                            <Icon className="w-3 h-3" />
-                            {meta.label}
-                          </span>
-                          {q.unit_label && q.response_type === "number" && (
-                            <span className="text-[10px] text-gray-500">
-                              unit: {q.unit_label}
-                            </span>
-                          )}
-                          <span className="text-[10px] text-gray-500">
-                            {q.applies_to === "both"
-                              ? "Morning & evening"
-                              : q.applies_to === "morning"
-                              ? "Morning only"
-                              : "Evening only"}
-                          </span>
-                          <span className="text-[10px] text-gray-500">
-                            · {q.target_role || "All roles"}
-                          </span>
-                          {(q.target_tiers?.length > 0 ||
-                            q.target_tracks?.length > 0 ||
-                            q.target_titles?.length > 0) && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#0202ff] bg-[#0202ff]/10 border border-[#0202ff]/20 rounded px-1.5 py-0.5">
-                              <Users className="w-2.5 h-2.5" />
-                              {[
-                                ...(q.target_tiers || []).map(
-                                  (id) =>
-                                    taxonomy.tiers.find((t) => t.id === id)?.label || id
-                                ),
-                                ...(q.target_tracks || []).map(
-                                  (id) =>
-                                    taxonomy.tracks.find((t) => t.id === id)?.label || id
-                                ),
-                                ...(q.target_titles || []),
-                              ].join(" · ")}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1 flex-shrink-0">
-                        <button
-                          onClick={() => move(q, -1)}
-                          disabled={idx === 0}
-                          className="p-1.5 rounded-md hover:bg-muted text-muted-foreground disabled:opacity-30"
-                          title="Move up"
-                        >
-                          <ChevronUp className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => move(q, 1)}
-                          disabled={idx === arr.length - 1}
-                          className="p-1.5 rounded-md hover:bg-muted text-muted-foreground disabled:opacity-30"
-                          title="Move down"
-                        >
-                          <ChevronDown className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => toggleActive(q)}
-                          className="p-1.5 rounded-md hover:bg-muted text-muted-foreground"
-                          title={q.is_active ? "Deactivate" : "Activate"}
-                        >
-                          <ToggleLeft
-                            className={`w-4 h-4 ${q.is_active ? "text-[#0202ff]" : ""}`}
-                          />
-                        </button>
-                        <button
-                          onClick={() => openEdit(q)}
-                          className="p-1.5 rounded-md hover:bg-muted text-muted-foreground"
-                          title="Edit"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(q)}
-                          className="p-1.5 rounded-md hover:bg-red-50 text-red-500"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-        </div>
+        <CheckInQuestionList
+          questions={questions}
+          taxonomy={taxonomy}
+          onMove={move}
+          onToggleActive={toggleActive}
+          onEdit={openEdit}
+          onDelete={handleDelete}
+        />
       )}
 
       {/* Add / Edit dialog */}

@@ -1,7 +1,7 @@
 {
   "name": "RoleTaxonomy",
   "type": "object",
-  "description": "Client-defined role taxonomy for role-aware check-in targeting. Holds the structured tiers and tracks an organisation uses (e.g. 5 tiers, with a client-facing and an internal track), plus the mapping of employee job titles onto those values. One record per client.",
+  "description": "Client-defined role taxonomy for role-aware check-in targeting. Holds the structured tiers and tracks an organisation uses (e.g. 4 tiers, with client and internal tracks), plus the mapping of employee job titles onto those values and the direct reporting line for each title. One record per client.",
   "properties": {
     "description": {
       "type": "string",
@@ -49,7 +49,7 @@
           },
           "label": {
             "type": "string",
-            "description": "Human-readable track name (e.g. 'Client-Facing', 'Internal')"
+            "description": "Human-readable track name (e.g. 'Client', 'Administration')"
           },
           "order": {
             "type": "number",
@@ -80,6 +80,10 @@
           "track_id": {
             "type": "string",
             "description": "Track id this title maps to (empty when the tier has no track split)"
+          },
+          "reports_to": {
+            "type": "string",
+            "description": "Job title this role reports directly to, so the reporting hierarchy is visible next to the tier and track"
           }
         },
         "required": [
@@ -87,7 +91,7 @@
         ]
       },
       "default": [],
-      "description": "Mapping of job titles onto tiers and tracks"
+      "description": "Mapping of job titles onto tiers and tracks, with the direct reporting line for each title"
     },
     "updated_by_email": {
       "type": "string",
