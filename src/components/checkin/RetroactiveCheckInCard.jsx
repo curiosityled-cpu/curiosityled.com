@@ -132,15 +132,17 @@ export default function RetroactiveCheckInCard({ initialDate, initialType, editM
       );
       setLoading(false);
 
-      // Custom questions (active, role + applies_to filtered client-side)
+      // Custom questions for this tenant only (active; role + applies_to filtered client-side)
       try {
-        const all = await base44.entities.CheckInCustomQuestion.filter(
-          { is_active: true },
-          "display_order",
-          100
-        );
+        const all = clientId
+          ? await base44.entities.CheckInCustomQuestion.filter(
+              { is_active: true, client_id: clientId },
+              "display_order",
+              100
+            )
+          : [];
         if (cancelled) return;
-        setCustomQs(all || []);
+        setCustomQs(all?.items || all || []);
       } catch {
         if (!cancelled) setCustomQs([]);
       }

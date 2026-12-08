@@ -329,7 +329,10 @@ export async function buildAudienceSnapshot(svc: any, email: string, clientId: s
     const taxonomy = await loadTaxonomy(svc, clientId);
     const users = await loadUsers(svc);
     const wanted = String(email || "").toLowerCase();
-    const record = users.find((u) => emailKey(u) === wanted);
+    // Only a record from this tenant may describe this person: the same email can
+    // hold an account elsewhere, and another organisation's title must never be
+    // read against this one's role list.
+    const record = users.find((u) => emailKey(u) === wanted && clientIdOf(u) === clientId);
     if (record) return buildSnapshot(resolveRoleProfile(record, taxonomy));
 
     // Frontline staff are roster records, not users: their title, tier and track

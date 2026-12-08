@@ -124,7 +124,10 @@ export default async function (req: Request): Promise<Response> {
         track_label: profile.track_label,
         source: profile.source,
         has_role_profile: !!(profile.tier_id || profile.track_id),
-        title_mapped: !!findTitleMapping(taxonomy, profile.job_title),
+        // A title worded differently from the role list counts as mapped when it
+        // resolves to one of that tenant's titles — that is what decided the questions.
+        title_mapped:
+          !!findTitleMapping(taxonomy, profile.job_title) || !!profile.resolved_title,
       },
       taxonomy: { tiers: taxonomy.tiers, tracks: taxonomy.tracks },
     });

@@ -147,7 +147,7 @@ export default function CheckInSetupTab({ user }) {
               { client_id: activeClientId },
               { sort: "display_order", limit: 200 }
             )
-          : base44.entities.CheckInCustomQuestion.list("display_order", 200),
+          : Promise.resolve([]),
         base44.functions.invoke("getRoleTargetingOverview", {}).catch(() => null),
       ]);
       setQuestions(all?.items || all || []);
@@ -251,8 +251,15 @@ export default function CheckInSetupTab({ user }) {
       setFormError("Could not generate a question key from the title.");
       return;
     }
-    setSaving(true);
     setFormError(null);
+    // A question belongs to one organisation. Without an active client there is
+    // no tenant to save it against, so refuse rather than create an orphan that
+    // no tenant can see.
+    if (!editingId && !activeClientId) {
+      setFormError("Select a client before adding a question.");
+      return;
+    }
+    setSaving(true);
     const payload = {
       title: form.title.trim(),
       question_key: key,
