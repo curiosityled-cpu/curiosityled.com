@@ -1,0 +1,127 @@
+{
+  "name": "TenantIntegrationConnection",
+  "type": "object",
+  "description": "One client's own connection to an outside system, and the only place a tenant credential lives. The API key is stored encrypted and can never be read by an app user, an administrator included: every read and write goes through a backend function that resolves the tenant first. The integration catalogue is shared product metadata and lives elsewhere, so this record never describes what an integration is, only what this client's connection to it is.",
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "description": "Client (tenant) this connection belongs to. One record per client per integration."
+    },
+    "integration_key": {
+      "type": "string",
+      "description": "Stable key of the integration this connection is for, e.g. 'homebase'. Matches the catalogue entry, never a display name."
+    },
+    "integration_name": {
+      "type": "string",
+      "description": "Human name of the integration at the time the connection was made, so the record still reads correctly if the catalogue changes."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "not_configured",
+        "connected",
+        "needs_attention",
+        "disabled"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "amber",
+        "gray"
+      ],
+      "default": "not_configured",
+      "description": "connected \u2014 the stored credential was accepted by the provider; needs_attention \u2014 the last sync or test failed; disabled \u2014 the client turned the connection off."
+    },
+    "credential_ciphertext": {
+      "type": "string",
+      "description": "The client's API key, encrypted with AES-GCM on the server. Never returned to a browser, never logged, never included in an export."
+    },
+    "credential_iv": {
+      "type": "string",
+      "description": "Initialisation vector for this ciphertext. Regenerated on every write."
+    },
+    "credential_hint": {
+      "type": "string",
+      "description": "Only the last four characters of the credential, so an administrator can tell which key is stored without revealing it."
+    },
+    "credential_updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the credential was last replaced."
+    },
+    "credential_updated_by": {
+      "type": "string",
+      "description": "Administrator who last set or replaced the credential."
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Integration-specific, non-secret configuration: for Homebase the locations this client reads and the API address and paths confirmed with the provider."
+    },
+    "sync_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the scheduled process syncs this client automatically. A manual sync works whether or not this is on."
+    },
+    "sync_cadence": {
+      "type": "string",
+      "enum": [
+        "daily",
+        "weekly"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "default": "daily",
+      "description": "How often the scheduled process runs for this client."
+    },
+    "sync_lookback_days": {
+      "type": "number",
+      "default": 30,
+      "description": "How far back a sync reads labor records, so a first sync brings a usable reporting window."
+    },
+    "last_sync_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Most recent sync attempt for this client, successful or not."
+    },
+    "last_sync_status": {
+      "type": "string",
+      "enum": [
+        "never",
+        "success",
+        "partial",
+        "failed"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "amber",
+        "red"
+      ],
+      "default": "never",
+      "description": "Outcome of the most recent sync."
+    },
+    "last_sync_error": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Why the last sync did not finish, in the provider's own words where possible. Never contains a credential."
+    },
+    "last_sync_summary": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Counts from the most recent sync, so the console can show what arrived without reading the run ledger."
+    }
+  },
+  "required": [
+    "client_id",
+    "integration_key"
+  ],
+  "rls": {
+    "create": false,
+    "read": false,
+    "update": false,
+    "delete": false
+  }
+}

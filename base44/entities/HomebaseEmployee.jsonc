@@ -1,0 +1,125 @@
+{
+  "name": "HomebaseEmployee",
+  "type": "object",
+  "description": "One person from a client's Homebase roster, as they stood at the last successful sync. Held per client: a record from one tenant's Homebase can never be read or joined by another. Contains personal data, so reads are limited to that client's administrators.",
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "description": "Client (tenant) this person belongs to. Every read and report is scoped by this field."
+    },
+    "external_id": {
+      "type": "string",
+      "description": "Homebase employee id. With client_id it identifies the person across syncs, so a re-sync updates rather than duplicates."
+    },
+    "first_name": {
+      "type": "string"
+    },
+    "last_name": {
+      "type": "string"
+    },
+    "full_name": {
+      "type": "string",
+      "description": "Display name, used by search and by reporting."
+    },
+    "email": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "role_title": {
+      "type": "string",
+      "description": "Role or position as Homebase holds it."
+    },
+    "employment_type": {
+      "type": "string",
+      "description": "e.g. full-time, part-time, hourly."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive"
+      ],
+      "enumColors": [
+        "green",
+        "gray"
+      ],
+      "default": "active",
+      "description": "inactive \u2014 no longer on the roster at the last complete sync, or marked inactive in Homebase."
+    },
+    "location_uuid": {
+      "type": "string"
+    },
+    "location_name": {
+      "type": "string"
+    },
+    "hire_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "wage_rate": {
+      "type": "number",
+      "description": "Hourly rate where Homebase returns one. Absent when the plan or key does not expose wages."
+    },
+    "synced_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this row was last written by a sync."
+    }
+  },
+  "required": [
+    "client_id",
+    "external_id"
+  ],
+  "rls": {
+    "create": false,
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 1"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "update": false,
+    "delete": false
+  }
+}

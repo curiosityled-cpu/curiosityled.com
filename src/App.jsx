@@ -65,6 +65,8 @@ import OrgBusinessGoals from './pages/OrgBusinessGoals';
 import PerformanceManager from './pages/PerformanceManager';
 import TeamsIntegration from './pages/TeamsIntegration';
 import HelpCenter from './pages/HelpCenter';
+import IntegrationLibrary from './pages/IntegrationLibrary';
+import HomebaseIntegration from './pages/HomebaseIntegration';
 import HelpRequestDetail from './pages/HelpRequestDetail';
 import SupportInbox from './pages/SupportInbox';
 import Reviews from './pages/Reviews';
@@ -291,6 +293,8 @@ const AuthenticatedApp = () => {
       {/* Tenant rollout console — Platform Admin only */}
       <Route path="/TenantCleanup" element={<PlatformAdminOnly><MVPPage><TenantCleanup /></MVPPage></PlatformAdminOnly>} />
       <Route path="/teams-integration" element={<PlatformAdminOnly><MVPPage><TeamsIntegration /></MVPPage></PlatformAdminOnly>} />
+      <Route path="/integrations" element={<MVPPage><IntegrationLibrary /></MVPPage>} />
+      <Route path="/integrations/homebase" element={<MVPPage><HomebaseIntegration /></MVPPage>} />
       <Route path="/help" element={<MVPPage><HelpCenter /></MVPPage>} />
       <Route path="/help/request/:id" element={<MVPPage><HelpRequestDetail /></MVPPage>} />
       <Route path="/support-inbox" element={<PlatformAdminOnly><MVPPage><SupportInbox /></MVPPage></PlatformAdminOnly>} />

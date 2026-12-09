@@ -1,0 +1,146 @@
+{
+  "name": "TenantIntegrationSyncRun",
+  "type": "object",
+  "description": "One sync attempt for one client's integration, kept as the history an administrator reads and an auditor can rely on. Rows are written only by the server, never by a browser, and never carry a credential or a raw provider payload.",
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "description": "Client (tenant) the run belonged to."
+    },
+    "integration_key": {
+      "type": "string",
+      "description": "Which integration was synced, e.g. 'homebase'."
+    },
+    "trigger": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "scheduled",
+        "test"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "gray"
+      ],
+      "description": "manual \u2014 an administrator pressed sync; scheduled \u2014 the recurring process; test \u2014 a connection check."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "running",
+        "success",
+        "partial",
+        "failed"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "amber",
+        "red"
+      ],
+      "default": "running"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "finished_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "records_read": {
+      "type": "number",
+      "default": 0,
+      "description": "Rows the provider returned."
+    },
+    "records_written": {
+      "type": "number",
+      "default": 0,
+      "description": "Rows created or updated locally."
+    },
+    "records_skipped": {
+      "type": "number",
+      "default": 0,
+      "description": "Rows returned but not usable (missing an id or a date)."
+    },
+    "date_range_start": {
+      "type": "string",
+      "format": "date"
+    },
+    "date_range_end": {
+      "type": "string",
+      "format": "date"
+    },
+    "error": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Why the run failed or only partly succeeded. Provider messages are kept, credentials never are."
+    },
+    "triggered_by_email": {
+      "type": "string",
+      "description": "Administrator who ran a manual sync; empty for a scheduled run."
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Per-location counts and any warning, so a partial run can be understood without re-reading the provider."
+    }
+  },
+  "required": [
+    "client_id",
+    "integration_key",
+    "trigger",
+    "status"
+  ],
+  "rls": {
+    "create": false,
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 1"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "update": false,
+    "delete": false
+  }
+}

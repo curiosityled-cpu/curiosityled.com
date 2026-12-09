@@ -1,0 +1,116 @@
+{
+  "name": "HomebaseLaborRecord",
+  "type": "object",
+  "description": "One person's worked hours on one day at one location, aggregated from a client's Homebase time cards. Held per client: labor from one tenant's Homebase never mixes with another's. Contains pay data, so reads are limited to that client's administrators.",
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "description": "Client (tenant) this labor belongs to. Every read, summary and report is scoped by this field."
+    },
+    "external_id": {
+      "type": "string",
+      "description": "Derived key \u2014 employee id, work date and location \u2014 so re-syncing the same day updates the row instead of duplicating it."
+    },
+    "employee_external_id": {
+      "type": "string",
+      "description": "Homebase employee id, the join to HomebaseEmployee."
+    },
+    "employee_name": {
+      "type": "string",
+      "description": "Name as it was at sync time, so a report reads correctly after a rename."
+    },
+    "location_uuid": {
+      "type": "string"
+    },
+    "location_name": {
+      "type": "string"
+    },
+    "work_date": {
+      "type": "string",
+      "format": "date",
+      "description": "The day the hours were worked."
+    },
+    "regular_hours": {
+      "type": "number",
+      "default": 0
+    },
+    "overtime_hours": {
+      "type": "number",
+      "default": 0
+    },
+    "total_hours": {
+      "type": "number",
+      "default": 0
+    },
+    "pay_rate": {
+      "type": "number",
+      "description": "Rate where Homebase returns one; otherwise empty rather than guessed."
+    },
+    "gross_pay": {
+      "type": "number",
+      "description": "Gross pay where Homebase returns it; never computed from an assumed rate."
+    },
+    "position": {
+      "type": "string"
+    },
+    "synced_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "client_id",
+    "external_id",
+    "work_date"
+  ],
+  "rls": {
+    "create": false,
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 1"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "update": false,
+    "delete": false
+  }
+}

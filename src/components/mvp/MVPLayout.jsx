@@ -9,7 +9,7 @@ import {
   Brain, Target, Home, BarChart2, Users, LogOut, Menu, X,
   ChevronRight, ChevronLeft, Bell, User, ArrowLeft,
   Settings, Shield, ShieldCheck, UserCog, Dumbbell, Sun, Moon, ChevronDown, FolderOpen,
-  ClipboardList, Layers, Network, GraduationCap, PenLine, Lock, Bot, LifeBuoy } from "lucide-react";
+  ClipboardList, Layers, Network, GraduationCap, PenLine, Lock, Bot, LifeBuoy, Plug } from "lucide-react";
 import { useModuleAccess, PATH_MODULE_KEY } from "@/lib/moduleAccess";
 import { useTheme } from "@/lib/ThemeContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -251,13 +251,21 @@ function MVPLayoutInner({ children }) {
   const supportNavItem = { label: 'Support Inbox', path: '/support-inbox', icon: LifeBuoy };
   // Compliance documentation is the Platform Admin's own working file.
   const complianceNavItem = { label: 'Compliance', path: '/compliance', icon: ShieldCheck };
+  // The integration library is where a client administrator connects its own
+  // systems. Each client keeps its own credentials, so the entry belongs to the
+  // administration group rather than to the platform console.
+  const isTenantAdminRole = ['Admin Level 1', 'Admin Level 2', 'Super Administrator', 'Platform Admin']
+    .includes(user?.app_role || user?.data?.app_role || user?.role);
+  const integrationsNavItem = { label: 'Integration library', path: '/integrations', icon: Plug };
   const extraNavItems = [
     ...(isPlatformAdminRole ? [blogNavItem, supportNavItem, complianceNavItem] : []),
+    ...(isTenantAdminRole ? [integrationsNavItem] : []),
     helpNavItem,
     ...(isPlatformAdminRole ? [teamsNavItem] : []),
   ];
   const hiddenNavPaths = [
     ...(isPlatformAdminRole ? [] : [blogNavItem.path, teamsNavItem.path]),
+    ...(isTenantAdminRole ? [] : [integrationsNavItem.path]),
   ];
   const hasNavGroup = rawNavItems.some(item => item.group);
   const navItems = rawNavItems

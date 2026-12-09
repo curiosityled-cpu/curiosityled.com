@@ -1,0 +1,69 @@
+/**
+ * The integration library catalogue.
+ *
+ * This is shared product metadata: what an integration is, what data it brings
+ * in, and how its credential is held. It never holds a credential and never
+ * holds tenant data — those live per client, behind the server.
+ */
+export const INTEGRATION_CATALOG = [
+  {
+    key: "homebase",
+    name: "Homebase",
+    category: "Workforce",
+    icon: "clock",
+    description:
+      "Bring employee roster and time & labor from Homebase into Curiosity Led reporting.",
+    dataTypes: ["Roster", "Time & labor"],
+    credentialModel: "Own API key per client",
+    path: "/integrations/homebase",
+    status: "live",
+  },
+  {
+    key: "teams",
+    name: "Atreus in Teams",
+    category: "Collaboration",
+    icon: "bot",
+    description:
+      "Atreus answers and acts inside your Microsoft tenant, governed per client.",
+    dataTypes: ["Identity", "Actions"],
+    credentialModel: "Tenant connection",
+    path: "/teams-integration",
+    status: "elsewhere",
+  },
+  {
+    key: "microsoft365",
+    name: "Microsoft 365 calendars",
+    category: "Calendar",
+    icon: "calendar",
+    description:
+      "Per-person Outlook calendar context, connected by each person in their own account.",
+    dataTypes: ["Meetings", "Availability"],
+    credentialModel: "Per-person sign-in",
+    path: "/teams-integration",
+    status: "elsewhere",
+  },
+  {
+    key: "sftp",
+    name: "Performance data feed",
+    category: "Workforce",
+    icon: "database",
+    description:
+      "A managed file feed for performance and HRIS extracts, scheduled by the platform.",
+    dataTypes: ["Performance", "HRIS"],
+    credentialModel: "Platform-managed",
+    path: null,
+    status: "managed",
+  },
+];
+
+export const STATUS_STYLES = {
+  connected: { label: "Connected", className: "bg-emerald-500/10 text-emerald-700 border-emerald-500/20" },
+  attention: { label: "Needs attention", className: "bg-amber-500/10 text-amber-700 border-amber-500/20" },
+  idle: { label: "Not connected", className: "bg-gray-500/10 text-gray-600 border-gray-500/20" },
+  elsewhere: { label: "Set up in its console", className: "bg-gray-500/10 text-gray-600 border-gray-500/20" },
+  managed: { label: "Platform-managed", className: "bg-gray-500/10 text-gray-600 border-gray-500/20" },
+};
+
+export function integrationStatusStyle(key) {
+  return STATUS_STYLES[key] || STATUS_STYLES.idle;
+}
