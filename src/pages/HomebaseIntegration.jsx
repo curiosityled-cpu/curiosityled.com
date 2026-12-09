@@ -161,6 +161,19 @@ export default function HomebaseIntegration() {
             ))}
           </div>
 
+          {connection.status === "needs_attention" && connection.last_sync_status === "never" && (
+            <LeadCard className="border-amber-200 bg-amber-50/60">
+              <p className="text-sm font-semibold text-amber-900">
+                The connection check has not passed yet
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-amber-800">
+                The key is saved, but Homebase has not confirmed it, so no team members or worked
+                hours have come in. Open Sync &amp; schedule and press Test connection to see
+                Homebase's exact answer.
+              </p>
+            </LeadCard>
+          )}
+
           {connection.last_sync_status === "failed" && connection.last_sync_error && (
             <LeadCard className="border-rose-200 bg-rose-50/60">
               <p className="text-sm font-semibold text-rose-800">The last sync did not finish</p>

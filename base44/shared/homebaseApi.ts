@@ -189,16 +189,41 @@ export function normalizeTimecard(raw: any, location: any) {
   const overtime = number(
     pick(raw, ["overtime_hours", "hours_overtime", "overtime", "ot_hours"])
   );
-  const explicitTotal = pick(raw, ["total_hours", "hours", "hours_worked", "worked_hours"]);
+  // "Worked" is what Homebase's Timesheets shows for the day: the hours the
+  // person was actually present, excluding unpaid breaks.
+  const explicitTotal = pick(raw, [
+    "worked",
+    "total_hours",
+    "hours",
+    "hours_worked",
+    "worked_hours",
+    "actual_hours",
+    "total_worked",
+    "total_worked_hours",
+  ]);
 
   const total =
     explicitTotal === undefined ? regular + overtime : number(explicitTotal);
+
+  // "Team member": the timecard often names the person itself, so a labor row
+  // still reads correctly when the roster call for that location failed.
+  const nestedEmployee = raw.employee || raw.user || raw.team_member || {};
+  const employeeName =
+    text(pick(raw, ["employee_name", "team_member_name", "employee_full_name"])) ||
+    text(pick(nestedEmployee, ["full_name", "display_name", "name"])) ||
+    [
+      text(pick(nestedEmployee, ["first_name", "firstName"])),
+      text(pick(nestedEmployee, ["last_name", "lastName"])),
+    ]
+      .filter(Boolean)
+      .join(" ");
 
   const rate = pick(raw, ["pay_rate", "hourly_rate", "rate", "wage_rate"]);
   const gross = pick(raw, ["gross_pay", "total_pay", "gross", "pay"]);
 
   return {
     employee_external_id: employeeRef,
+    employee_name: employeeName,
     work_date: workDate,
     regular_hours: regular || (overtime ? Math.max(0, total - overtime) : total),
     overtime_hours: overtime,

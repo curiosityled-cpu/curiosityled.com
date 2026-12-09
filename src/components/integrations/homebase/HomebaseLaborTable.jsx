@@ -120,11 +120,11 @@ export default function HomebaseLaborTable({ locations = [] }) {
               <thead>
                 <tr className="border-b border-[var(--ld-border)] text-[11px] uppercase tracking-[0.08em] text-[var(--ld-muted)]">
                   <th className="pb-2 pr-3 font-semibold">Date</th>
-                  <th className="pb-2 pr-3 font-semibold">Person</th>
+                  <th className="pb-2 pr-3 font-semibold">Team member</th>
                   <th className="pb-2 pr-3 font-semibold">Location</th>
                   <th className="pb-2 pr-3 text-right font-semibold">Regular</th>
                   <th className="pb-2 pr-3 text-right font-semibold">Overtime</th>
-                  <th className="pb-2 text-right font-semibold">Total</th>
+                  <th className="pb-2 text-right font-semibold">Worked</th>
                 </tr>
               </thead>
               <tbody>

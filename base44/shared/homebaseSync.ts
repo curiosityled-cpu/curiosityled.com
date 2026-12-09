@@ -231,10 +231,14 @@ export async function runHomebaseSync(
             previous.gross_pay = number(previous.gross_pay) + normalized.gross_pay;
           }
           if (!previous.pay_rate && normalized.pay_rate) previous.pay_rate = normalized.pay_rate;
+          if (!previous.employee_name && normalized.employee_name) {
+            previous.employee_name = normalized.employee_name;
+          }
         } else {
           laborMap.set(key, {
             external_id: key,
             employee_external_id: normalized.employee_external_id,
+            employee_name: normalized.employee_name || "",
             location_uuid: normalized.location_uuid,
             location_name: normalized.location_name,
             work_date: normalized.work_date,
@@ -266,7 +270,8 @@ export async function runHomebaseSync(
   const employees = [...employeeMap.values()].map((row) => ({ ...row, synced_at: syncedAt }));
   const labor = [...laborMap.values()].map((row) => ({
     ...row,
-    employee_name: employeeMap.get(row.employee_external_id)?.full_name || "",
+    employee_name:
+      employeeMap.get(row.employee_external_id)?.full_name || row.employee_name || "",
     synced_at: syncedAt,
   }));
 
