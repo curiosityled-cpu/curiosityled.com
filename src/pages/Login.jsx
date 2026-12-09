@@ -96,6 +96,12 @@ export default function Login() {
             </Button>
           </form>
         </div>
+        <p className="text-center text-sm text-gray-500 mt-6">
+          Invited to Curiosity Led?{' '}
+          <Link to="/register" className="hover:underline font-medium" style={{ color: BRAND_BLUE }}>
+            Create your account
+          </Link>
+        </p>
       </div>
     </div>
   );
