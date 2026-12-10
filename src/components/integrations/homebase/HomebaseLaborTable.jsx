@@ -81,12 +81,10 @@ export default function HomebaseLaborTable({ locations = [] }) {
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2">
           {[
-            ["Total hours", hours(summary?.total_hours)],
-            ["Regular", hours(summary?.regular_hours)],
-            ["Overtime", hours(summary?.overtime_hours)],
-            ["People with hours", summary?.employees ?? 0],
+            ["Worked hours", hours(summary?.total_hours)],
+            ["Team members with hours", summary?.employees ?? 0],
           ].map(([label, value]) => (
             <div key={label} className="rounded-xl bg-[var(--ld-panel)] px-3 py-2.5">
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ld-muted)]">
@@ -100,7 +98,7 @@ export default function HomebaseLaborTable({ locations = [] }) {
 
       <LeadCard className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-semibold text-[var(--ld-text)]">Labor records</p>
+          <p className="text-sm font-semibold text-[var(--ld-text)]">Daily timesheet</p>
           <p className="text-xs text-[var(--ld-muted)]">{total} in this window</p>
         </div>
 
@@ -116,14 +114,11 @@ export default function HomebaseLaborTable({ locations = [] }) {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] text-left text-sm">
+            <table className="w-full min-w-[420px] text-left text-sm">
               <thead>
                 <tr className="border-b border-[var(--ld-border)] text-[11px] uppercase tracking-[0.08em] text-[var(--ld-muted)]">
                   <th className="pb-2 pr-3 font-semibold">Date</th>
                   <th className="pb-2 pr-3 font-semibold">Team member</th>
-                  <th className="pb-2 pr-3 font-semibold">Location</th>
-                  <th className="pb-2 pr-3 text-right font-semibold">Regular</th>
-                  <th className="pb-2 pr-3 text-right font-semibold">Overtime</th>
                   <th className="pb-2 text-right font-semibold">Worked</th>
                 </tr>
               </thead>
@@ -133,13 +128,6 @@ export default function HomebaseLaborTable({ locations = [] }) {
                     <td className="py-2.5 pr-3 text-[var(--ld-muted)]">{row.work_date}</td>
                     <td className="py-2.5 pr-3 font-medium text-[var(--ld-text)]">
                       {row.employee_name || "—"}
-                    </td>
-                    <td className="py-2.5 pr-3 text-[var(--ld-muted)]">{row.location_name || "—"}</td>
-                    <td className="py-2.5 pr-3 text-right text-[var(--ld-muted)]">
-                      {hours(row.regular_hours)}
-                    </td>
-                    <td className="py-2.5 pr-3 text-right text-[var(--ld-muted)]">
-                      {hours(row.overtime_hours)}
                     </td>
                     <td className="py-2.5 text-right font-semibold text-[var(--ld-text)]">
                       {hours(row.total_hours)}
