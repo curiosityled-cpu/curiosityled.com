@@ -23,6 +23,20 @@ import {
 } from '../../shared/icCheckIn.ts';
 import { loadTaxonomy } from '../../shared/roleTargeting.ts';
 
+/** A manual send reaches the whole frontline roster, so only administrators may run one. */
+const ADMIN_ROLES = [
+  'admin',
+  'Platform Admin',
+  'Super Administrator',
+  'Admin Level 1',
+  'Admin Level 2',
+  'Partner Business Administrator',
+];
+
+/** Manual sends for the same organisation and check-in type are rate limited. */
+const MANUAL_COOLDOWN_MS = 5 * 60 * 1000;
+const lastManualSend = new Map<string, number>();
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -31,6 +45,15 @@ Deno.serve(async (req) => {
 
     if (!user && !internalCall) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // A browser caller must be an administrator. Without this any employee could
+    // dispatch cards and emails to the entire roster and burn AI credits.
+    if (!internalCall) {
+      const role = String(user?.app_role || user?.data?.app_role || user?.role || '');
+      if (!ADMIN_ROLES.includes(role)) {
+        return Response.json({ error: 'Forbidden — administrator access required' }, { status: 403 });
+      }
     }
 
     const payload = await req.json().catch(() => ({}));
@@ -53,6 +76,22 @@ Deno.serve(async (req) => {
     }
     if (!clientId) {
       return Response.json({ error: 'client_id is required' }, { status: 400 });
+    }
+
+    // Repeated manual sends are throttled per organisation and check-in type, so
+    // a held-down button cannot flood the roster or re-run AI question text.
+    if (!internalCall) {
+      const key = `${clientId}:${checkInType}`;
+      const now = Date.now();
+      const elapsed = now - (lastManualSend.get(key) || 0);
+      if (elapsed < MANUAL_COOLDOWN_MS) {
+        const minutes = Math.ceil((MANUAL_COOLDOWN_MS - elapsed) / 60000);
+        return Response.json(
+          { error: `Check-in cards were just sent for this organisation — try again in ${minutes} minute(s).` },
+          { status: 429 }
+        );
+      }
+      lastManualSend.set(key, now);
     }
 
     const serviceBase44 = base44.asServiceRole;

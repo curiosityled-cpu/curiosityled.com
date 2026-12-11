@@ -37,15 +37,57 @@ const plainText = (v: unknown, max = 4000) => {
   return escapeHtml(raw).replace(/\n/g, '<br/>');
 };
 
-/** Only a web link may be embedded as a button or written as a link. */
+/** The app's own hosts. A button in a platform-branded email may only point here. */
+const APP_HOSTS = new Set([
+  'curiosityled.ai',
+  'www.curiosityled.ai',
+  'curiosity-led.base44.app',
+  'localhost',
+  '127.0.0.1',
+]);
+
+/**
+ * A caller-supplied link is embedded only when it points at this app. Anything
+ * else — a look-alike sign-in page, a malware host — is dropped, so a member
+ * can never place an off-platform button inside a platform-branded email.
+ */
 const safeHref = (v: unknown) => {
   try {
     const parsed = new URL(String(v ?? '').trim());
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? escapeHtml(parsed.href) : '';
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+    if (!APP_HOSTS.has(parsed.hostname.toLowerCase())) return '';
+    return escapeHtml(parsed.href);
   } catch {
     return '';
   }
 };
+
+/**
+ * Templates that either assert authority over the recipient ("A Message from
+ * Your Manager", "Performance Alert") or carry caller-written content and a
+ * link in the app's own branding. Membership alone is not enough for these.
+ */
+const GATED_TEMPLATES = new Set([
+  'manager_nudge',
+  'escalation_notice',
+  'form_assignment',
+  'form_reminder',
+  'share_analysis',
+  'onboarding_plan_assigned',
+  'meeting_invitation',
+  'learning_assigned',
+  'enrollment_invitation',
+]);
+
+/** Roles that may message anyone inside the organisation they administer. */
+const AUTHORITY_ROLES = [
+  'admin',
+  'Platform Admin',
+  'Super Administrator',
+  'Admin Level 1',
+  'Admin Level 2',
+  'Partner Business Administrator',
+];
 
 const budget = new Map<string, number[]>();
 function withinBudget(email: string) {
@@ -277,25 +319,32 @@ export default async function (req: Request): Promise<Response> {
         return Response.json({ error: 'Recipient is not a member of this app' }, { status: 403 });
       }
 
-      // These two templates assert authority ("A Message from Your Manager",
-      // "Performance Alert"). Membership alone is not enough: the sender must
-      // actually be that person's manager, themselves, or an administrator of
-      // their organisation, or Platform Admin. The relationship is read from
-      // the recipient's own manager_email, never a self-editable list.
-      if (task === 'manager_nudge' || task === 'escalation_notice') {
+      // A gated template reaches the recipient in the app's branding with
+      // caller-written content, so the sender must actually stand in a
+      // relationship to them: an administrator of their organisation, their
+      // own manager (or their report), or themselves. The relationship is read
+      // from the stored manager_email, never a self-editable list.
+      if (GATED_TEMPLATES.has(task)) {
         const recipient = rows[0];
-        const senderRole = String(user.app_role || user.data?.app_role || '');
+        const senderRole = String(user.app_role || user.data?.app_role || user.role || '');
         const recipientClient = recipient.client_id ?? recipient.data?.client_id ?? null;
         const senderClient = user.data?.client_id ?? user.client_id ?? null;
-        const sameEmail = (a: unknown, b: unknown) =>
-          String(a || '').toLowerCase().trim() === String(b || '').toLowerCase().trim();
+        const partnerClients = user.data?.partner_client_ids ?? user.partner_client_ids ?? [];
+        const sameEmail = (a: unknown, b: unknown) => {
+          const left = String(a || '').toLowerCase().trim();
+          return !!left && left === String(b || '').toLowerCase().trim();
+        };
+
+        const sameOrg =
+          !!recipientClient &&
+          (recipientClient === senderClient ||
+            (Array.isArray(partnerClients) && partnerClients.includes(recipientClient)));
 
         const allowed =
           senderRole === 'Platform Admin' ||
-          (['Admin Level 1', 'Admin Level 2', 'Super Administrator'].includes(senderRole) &&
-            !!recipientClient &&
-            recipientClient === senderClient) ||
+          (AUTHORITY_ROLES.includes(senderRole) && sameOrg) ||
           sameEmail(recipient.manager_email, user.email) ||
+          sameEmail(user.data?.manager_email ?? user.manager_email, recipient.email) ||
           sameEmail(recipient.email, user.email);
 
         if (!allowed) {
