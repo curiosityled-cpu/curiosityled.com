@@ -39,8 +39,10 @@ Deno.serve(async (req) => {
     const userEmail = actor.email;
 
     // The caller's organisation is resolved on the server (selected client,
-    // else home client), never read from a membership field.
-    const tenant = await resolveActiveClient(base44, actor);
+    // else home client), never read from a membership field. `client_id` is only
+    // a hint, honoured for a platform principal, so a screen showing one client
+    // reads that client's check-ins after the organisation is switched.
+    const tenant = await resolveActiveClient(base44, actor, body?.client_id || null);
     const activeClientId = tenant.client_id || null;
     const isPlatformCaller = tenant.is_platform === true;
     const myName =
@@ -101,6 +103,23 @@ Deno.serve(async (req) => {
         }
       } catch (e) {
         console.warn('[getCheckInHistory] roster resolve failed:', e.message);
+      }
+    }
+
+    // A platform administrator working inside a client reads that client's
+    // check-ins. Their own reporting line does not exist in that organisation,
+    // so the tree below would list only themselves and switching client would
+    // change nothing on screen. The organisation's own people are added, which
+    // is what makes an organisation's check-ins readable to a platform principal.
+    if (isPlatformCaller && activeClientId) {
+      for (const u of userByEmail.values()) {
+        const em = String(u.email || '').toLowerCase();
+        if (!em || em === userEmail.toLowerCase() || seenEmails.has(em)) continue;
+        seenEmails.add(em);
+        teamMembers.push({
+          email: u.email,
+          name: u?.data?.display_name || u?.full_name || u.email,
+        });
       }
     }
 

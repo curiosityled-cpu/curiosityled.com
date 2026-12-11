@@ -41,6 +41,10 @@ export default function CheckInHistory({ user }) {
     try {
       const res = await base44.functions.invoke("getCheckInHistory", {
         ...actingAsPayload(),
+        // The organisation the header names. Without it the function falls back
+        // to the person's home client, so switching client would leave this
+        // screen showing the previous organisation.
+        ...(activeClientId ? { client_id: activeClientId } : {}),
       });
       const d = res?.data || res;
       setData(d);
@@ -49,7 +53,7 @@ export default function CheckInHistory({ user }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeClientId]);
 
   useEffect(() => {
     load();
@@ -65,7 +69,7 @@ export default function CheckInHistory({ user }) {
         if (typeof lb === "number") setLookback(lb);
       })
       .catch(() => {});
-  }, [user]);
+  }, [user, activeClientId]);
 
   if (loading) {
     return (

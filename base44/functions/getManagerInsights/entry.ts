@@ -48,7 +48,10 @@ Deno.serve(async (req) => {
     // Security: the tenant is resolved on the server. The service-role user list
     // must stay inside it, so a cross-tenant manager_email edge cannot reach
     // another organisation's people — and cannot feed the benchmark below.
-    const tenant = await resolveActiveClient(base44, user);
+    // `client_id` is a hint naming the client the screen is showing; the resolver
+    // honours it only for a platform principal, so the insight follows the
+    // organisation the header names rather than always the home client.
+    const tenant = await resolveActiveClient(base44, user, body.client_id || null);
     const clientId = tenant.client_id || '';
 
     // Fetch users in the caller's organisation to identify direct reports

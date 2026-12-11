@@ -2,6 +2,7 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { actingAsPayload } from "@/lib/impersonation";
+import { useActiveClientId } from "@/components/contexts/ClientContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, AlertCircle } from "lucide-react";
 import LeaderNoteComposer from "./LeaderNoteComposer";
@@ -14,15 +15,18 @@ import CheckInSessionCard from "./CheckInSessionCard";
  */
 export default function IndividualCheckIns({ subject, viewer, range = { days: 90 } }) {
   const email = subject?.email;
+  const activeClientId = useActiveClientId();
 
   const { data: personData, isLoading, error } = useQuery({
-    queryKey: ["person-check-ins", email, JSON.stringify(range)],
+    queryKey: ["person-check-ins", email, JSON.stringify(range), activeClientId],
     enabled: !!email,
     queryFn: async () => {
       const res = await base44.functions.invoke("getPersonCheckIns", {
         user_email: email,
         ...range,
         ...actingAsPayload(),
+        // The organisation the header names, so a switched client is read.
+        ...(activeClientId ? { client_id: activeClientId } : {}),
       });
       return res?.data || res;
     },

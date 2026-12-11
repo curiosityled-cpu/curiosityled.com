@@ -142,7 +142,8 @@ export default function TeamInsightsView({ user, onMetricsUpdate }) {
 
   useEffect(() => {
     loadManagerInsights();
-  }, [user, filters]);
+    // A switched organisation is a different team: the insight is re-read.
+  }, [user, filters, activeClientId]);
 
   const loadFilterOptions = async () => {
     try {
@@ -170,6 +171,7 @@ export default function TeamInsightsView({ user, onMetricsUpdate }) {
     setError(null);
     try {
       const response = await base44.functions.invoke('getManagerInsights', {
+        client_id: activeClientId || undefined,
         time_range: filters.timeframe,
         start_date: filters.startDate,
         end_date: filters.endDate,

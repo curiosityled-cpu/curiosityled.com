@@ -42,7 +42,9 @@ export default async function(req: Request): Promise<Response> {
     const callerEmail = normalizeEmail(user.email);
     // Resolved on the server; only used to label the tenant's custom questions
     // for a person the caller is already authorised to read.
-    const tenant = await resolveActiveClient(base44, user);
+    // `client_id` is a hint naming the client the screen is showing; the resolver
+    // honours it only for a platform principal and refuses it for everyone else.
+    const tenant = await resolveActiveClient(base44, user, body.client_id || null);
     const clientId = tenant.client_id || "";
 
     // The tree is built with the service role, so it must stay inside the caller's
