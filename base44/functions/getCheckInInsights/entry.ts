@@ -34,6 +34,7 @@ import { createReportingTree, rosterAsTreeUsers, normalizeEmail } from "../../sh
 import { resolveDateRange, recordInRange } from "../../shared/checkInRange.ts";
 import {
   loadTaxonomy,
+  resolveRoleProfile,
   questionAudienceLabel,
   snapshotAudienceLabel,
 } from "../../shared/roleTargeting.ts";
@@ -309,20 +310,6 @@ export default async function(req: Request): Promise<Response> {
       }
     }
 
-    // Audience facets come from the unfiltered set, so the picker always offers
-    // every group present in the period. Applying a filter then narrows the same
-    // array in place, which keeps every aggregate below group-scoped.
-    const audienceFacets = buildAudienceFacets(allCheckIns);
-    const audienceCoverage = {
-      with_profile: allCheckIns.filter((r) => r.audience_snapshot).length,
-      without_profile: allCheckIns.filter((r) => !r.audience_snapshot).length,
-    };
-    if (hasAudienceFilter) {
-      const kept = allCheckIns.filter((r) => snapshotMatchesFilter(r.audience_snapshot, audienceFilter));
-      allCheckIns.length = 0;
-      allCheckIns.push(...kept);
-    }
-
     // ── Fetch CheckInCustomQuestion definitions (active + inactive) ──
     let customQs: any[] = [];
     if (clientId && includeCustomQuestions) {
@@ -347,6 +334,46 @@ export default async function(req: Request): Promise<Response> {
 
     // ── Role taxonomy, for question audience labels ──────────────
     const taxonomy = await loadTaxonomy(svc, clientId);
+
+    // A check-in captured on the check-in screen is written straight to its
+    // record, so it carries no audience snapshot. Without one the audience
+    // picker would be empty and any filter would drop the record entirely, so
+    // the person's profile is resolved here, at read time, from the same role
+    // data the check-in's own questions were resolved against.
+    const usersByEmail = new Map<string, any>();
+    for (const u of (Array.isArray(rawUsers) ? rawUsers : rawUsers?.items || [])) {
+      const key = normalizeEmail(u?.email);
+      if (key) usersByEmail.set(key, u);
+    }
+    for (const r of allCheckIns) {
+      if (r.audience_snapshot) continue;
+      const person = usersByEmail.get(normalizeEmail(r.user_email));
+      if (!person) continue;
+      const profile = resolveRoleProfile(person, taxonomy);
+      if (!profile.job_title && !profile.tier_id && !profile.track_id) continue;
+      r.audience_snapshot = {
+        job_title: profile.job_title,
+        tier_id: profile.tier_id,
+        tier_label: profile.tier_label,
+        track_id: profile.track_id,
+        track_label: profile.track_label,
+        source: "resolved_at_read",
+      };
+    }
+
+    // Audience facets come from the unfiltered set, so the picker always offers
+    // every group present in the period. Applying a filter then narrows the same
+    // array in place, which keeps every aggregate below group-scoped.
+    const audienceFacets = buildAudienceFacets(allCheckIns);
+    const audienceCoverage = {
+      with_profile: allCheckIns.filter((r) => r.audience_snapshot).length,
+      without_profile: allCheckIns.filter((r) => !r.audience_snapshot).length,
+    };
+    if (hasAudienceFilter) {
+      const kept = allCheckIns.filter((r) => snapshotMatchesFilter(r.audience_snapshot, audienceFilter));
+      allCheckIns.length = 0;
+      allCheckIns.push(...kept);
+    }
 
     // ── Build question catalog ───────────────────────────────────
     const preset = getPreset(user?.data?.check_in_preset || DEFAULT_PRESET_ID);

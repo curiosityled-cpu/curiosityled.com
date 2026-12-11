@@ -71,6 +71,16 @@ export const DEFAULT_CHECK_IN_DAYS = [1, 2, 3, 4, 5];
 export const DEFAULT_MORNING_TIME = "08:00";
 export const DEFAULT_EVENING_TIME = "17:00";
 
+/**
+ * The reminders run once an hour, so a saved time only ever means its hour. A
+ * value of 16:30 would be stored and then sent at 16:00, so the minutes are
+ * cleared: what the card shows is what actually runs.
+ */
+function toWholeHour(value) {
+  const match = /^(\d{2}):\d{2}$/.exec(value || "");
+  return match ? `${match[1]}:00` : value;
+}
+
 const emptyDraft = {
   enabled: false,
   type: "morning",
@@ -344,7 +354,7 @@ export default function CheckInScheduleCard() {
                     type="time"
                     step={3600}
                     value={draft.morning}
-                    onChange={(e) => setDraft((d) => ({ ...d, morning: e.target.value }))}
+                    onChange={(e) => setDraft((d) => ({ ...d, morning: toWholeHour(e.target.value) }))}
                     disabled={saving}
                     className="w-32 text-sm"
                   />
@@ -359,7 +369,7 @@ export default function CheckInScheduleCard() {
                     type="time"
                     step={3600}
                     value={draft.evening}
-                    onChange={(e) => setDraft((d) => ({ ...d, evening: e.target.value }))}
+                    onChange={(e) => setDraft((d) => ({ ...d, evening: toWholeHour(e.target.value) }))}
                     disabled={saving}
                     className="w-32 text-sm"
                   />

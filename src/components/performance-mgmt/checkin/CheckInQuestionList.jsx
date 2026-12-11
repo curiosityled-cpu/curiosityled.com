@@ -44,7 +44,13 @@ const APPLIES_LABEL = {
 /** The destination a question belongs to: one role, the shared set, or org-wide. */
 function destinationOf(q) {
   const titles = (q.target_titles || []).filter(Boolean);
-  if (titles.length === 0) return ORG;
+  // A question aimed by app role, tier or track is targeted even when it names
+  // no title, so it must never be presented as organisation-wide.
+  const targetedByRoleOrLevel =
+    !!q.target_role ||
+    (q.target_tiers || []).length > 0 ||
+    (q.target_tracks || []).length > 0;
+  if (titles.length === 0) return targetedByRoleOrLevel ? SHARED : ORG;
   if (titles.length > 1) return SHARED;
   return titles[0];
 }
@@ -426,7 +432,7 @@ export default function CheckInQuestionList({
                     {sharedTitles.length > 0
                       ? sharedTitles.slice(0, 4).join(", ") +
                         (sharedTitles.length > 4 ? ` +${sharedTitles.length - 4}` : "")
-                      : "Targets more than one role"}
+                      : "Targets a role, tier or track rather than a named title"}
                   </span>
                 )}
               </div>

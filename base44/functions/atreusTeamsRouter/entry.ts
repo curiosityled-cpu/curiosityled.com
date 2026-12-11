@@ -23,7 +23,7 @@
  */
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { processTurn, renderMenuCard, getAllFlows } from '../../shared/conversationStateMachine.ts';
-import { saveICCheckIn, getMeasuresForClient, withStandardMeasures, getActiveCustomQuestions, questionsForIC, buildICCheckInCard } from '../../shared/icCheckIn.ts';
+import { saveICCheckIn, withStandardMeasures, getICQuestions, questionsForIC, buildICCheckInCard } from '../../shared/icCheckIn.ts';
 import { resolveTeamsIdentity, identityMessage } from '../../shared/teamsIdentity.ts';
 import { loadTaxonomy } from '../../shared/roleTargeting.ts';
 import { executeTeamsAction } from '../../shared/teamsActionGateway.ts';
@@ -373,15 +373,25 @@ Deno.serve(async (req) => {
       // Any other message from an IC — send a fresh check-in card
       try {
         const client = icRecord.client_id ? await serviceBase44.entities.Client.get(icRecord.client_id).catch(() => null) : null;
-        const customQs = await getActiveCustomQuestions(serviceBase44, icRecord.client_id, '', 'morning');
+        // Resolved through the same helper the scheduled send uses, so the
+        // organisation's "include custom questions" switch and its morning /
+        // evening choice apply to an on-demand card exactly as they do to a
+        // scheduled one.
+        const configuredType = client?.settings?.check_in_config?.ic_automation_type;
+        const checkInType = configuredType === 'evening' ? 'evening' : 'morning';
+        const { measures: presetMeasures, customQuestions, questionsUsed } = await getICQuestions(
+          serviceBase44,
+          client,
+          checkInType
+        );
         const taxonomy = icRecord.client_id
           ? await loadTaxonomy(serviceBase44, icRecord.client_id)
           : null;
-        const icQuestions = questionsForIC(customQs, icRecord, taxonomy);
+        const icQuestions = questionsForIC(customQuestions, icRecord, taxonomy);
         // Nothing standard switched on and no questions for this role: the
         // standard measures come back so the card is never empty.
-        const measures = withStandardMeasures(client, getMeasuresForClient(client), icQuestions);
-        return cardResponse(buildICCheckInCard(icRecord, measures, icQuestions, 'morning'));
+        const measures = withStandardMeasures(client, presetMeasures, icQuestions);
+        return cardResponse(buildICCheckInCard(icRecord, measures, icQuestions, checkInType, questionsUsed));
       } catch {
         return textResponse('Send "check-in" to start your daily check-in.');
       }
