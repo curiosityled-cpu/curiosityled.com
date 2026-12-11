@@ -137,8 +137,8 @@ export default function CheckInScheduleCard() {
     enabled: cfg.ic_automation_enabled === true,
     type: cfg.ic_automation_type || "morning",
     days: storedDays.length ? storedDays : DEFAULT_CHECK_IN_DAYS,
-    morning: cfg.morning_send_time || DEFAULT_MORNING_TIME,
-    evening: cfg.evening_send_time || DEFAULT_EVENING_TIME,
+    morning: toWholeHour(cfg.morning_send_time || DEFAULT_MORNING_TIME),
+    evening: toWholeHour(cfg.evening_send_time || DEFAULT_EVENING_TIME),
     customQuestions: cfg.use_custom_questions !== false,
     cadence: cfg.default_cadence || "daily",
     reflectionDay: REFLECTION_DAYS.some((d) => d.value === cfg.weekly_reflection_day)
