@@ -399,6 +399,13 @@ export default function ManagerToday() {
   const isMiddayWindow = hour >= 11 && hour < 14;
   const isEveningWindow = hour >= 15 || hour < 5;
 
+  // The organisation's own choice of which check-ins run applies to everyone in
+  // it, so an evening-only organisation is never offered a morning check-in.
+  // An organisation that has never chosen keeps both, as before.
+  const checkInTypes = clientOrg?.settings?.check_in_config?.ic_automation_type || "both";
+  const runsMorning = checkInTypes !== "evening";
+  const runsEvening = checkInTypes !== "morning";
+
   const showMorningCheckIn = isMorningWindow && !todayRecord?.morning_completed;
   const showMiddayLoop = isMiddayWindow && !todayRecord?.midday_loop_completed;
   const showEveningCheckIn = isEveningWindow && !todayRecord?.evening_completed;
@@ -420,7 +427,7 @@ export default function ManagerToday() {
   // ── Zone 1 content (Today's Rhythm) ──
   const rhythmContent = (
     <>
-      {(showMorningCheckIn || todayRecord?.morning_completed) && (
+      {runsMorning && (showMorningCheckIn || todayRecord?.morning_completed) && (
         <MorningCheckIn
           todayRecord={todayRecord}
           userEmail={user?.email}
@@ -446,7 +453,7 @@ export default function ManagerToday() {
           </div>
         </div>
       )}
-      {(showEveningCheckIn || todayRecord?.evening_completed) && (
+      {runsEvening && (showEveningCheckIn || todayRecord?.evening_completed) && (
         <EveningCheckIn
           todayRecord={todayRecord}
           userEmail={user?.email}

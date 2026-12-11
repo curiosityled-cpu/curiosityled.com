@@ -578,8 +578,11 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
     );
   }
 
-  // Custom KPI questions step (appended after the standard measures, before Big 3)
-  if (customPending && !editMode) {
+  // Custom KPI questions step — either after the standard measures, or as the
+  // whole check-in when the organisation runs on questions alone. The questions
+  // and the measures resolve separately, so an empty measure list lands here
+  // rather than on a blank step.
+  if ((customPending || (MEASURES.length === 0 && step >= 1 && step < 6)) && !editMode && customQs.length > 0) {
     const hasRequired = customQs.some(q => q.is_required);
     return (
       <CustomQuestionsCard
