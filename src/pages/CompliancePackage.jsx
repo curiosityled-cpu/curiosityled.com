@@ -5,7 +5,7 @@ import ComplianceShell from "@/components/compliance/ComplianceShell";
 import ComplianceGate from "@/components/compliance/ComplianceGate";
 import StatusPill from "@/components/compliance/StatusPill";
 import useComplianceSnapshot from "@/lib/compliance/useComplianceSnapshot";
-import { ISO_THEMES, SOC2_CRITERIA, ISO_ANNEX_A } from "@/lib/compliance/frameworks";
+import { SOC2_CRITERIA, ISO_ANNEX_A, ISO42001_ANNEX_A, SOA_STANDARDS } from "@/lib/compliance/frameworks";
 
 function Section({ number, title, children }) {
   return (
@@ -68,17 +68,31 @@ function PackageBody() {
   }
 
   const openGaps = gaps.filter((gap) => !["resolved", "accepted"].includes(gap.status));
-  const excluded = soa.filter((entry) => entry.applicable === "not_applicable");
-  const soaByTheme = ISO_THEMES.map((theme) => {
-    const rows = soa.filter((entry) => entry.theme === theme.key);
+  // Each ISO standard has its own Statement: a clause and an Annex A control can
+  // share a reference, so they are summarised apart.
+  const soaByStandard = SOA_STANDARDS.map((standard) => {
+    const rows = soa.filter((entry) => (entry.framework || "iso27001") === standard.id);
     return {
-      theme: theme.label,
+      ...standard,
       total: rows.length,
-      applicable: rows.filter((r) => r.applicable === "applicable").length,
-      excluded: rows.filter((r) => r.applicable === "not_applicable").length,
-      undetermined: rows.filter((r) => !r.applicable || r.applicable === "undetermined").length,
+      decided: rows.filter((r) => r.applicable && r.applicable !== "undetermined").length,
+      themes: standard.themes
+        .map((theme) => {
+          const themeRows = rows.filter((entry) => entry.theme === theme.key);
+          return {
+            theme: theme.label,
+            total: themeRows.length,
+            applicable: themeRows.filter((r) => r.applicable === "applicable").length,
+            excluded: themeRows.filter((r) => r.applicable === "not_applicable").length,
+            undetermined: themeRows.filter(
+              (r) => !r.applicable || r.applicable === "undetermined"
+            ).length,
+          };
+        })
+        .filter((row) => row.total > 0),
+      excluded: rows.filter((r) => r.applicable === "not_applicable"),
     };
-  }).filter((row) => row.total > 0);
+  });
 
   return (
     <ComplianceShell
@@ -123,9 +137,9 @@ function PackageBody() {
 
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3 text-[12px] leading-relaxed text-amber-900">
           This package is working documentation prepared for readiness and auditor review. It is not a
-          SOC 2 report, an ISO/IEC 27001 certificate, or an audit opinion. Items marked unverified have
-          not been checked, and exclusions are decisions for the auditor and the organisation's
-          management to confirm.
+          SOC 2 report, an ISO/IEC 27001 or ISO/IEC 42001 certificate, or an audit opinion. Items
+          marked unverified have not been checked, and exclusions are decisions for the auditor and the
+          organisation's management to confirm.
         </div>
 
         <Section number="1" title="Readiness summary">
@@ -151,6 +165,10 @@ function PackageBody() {
             <p>
               ISO/IEC 27001 requirements covered: <strong>{readiness.iso.covered}</strong> of{" "}
               {readiness.iso.total}
+            </p>
+            <p>
+              ISO/IEC 42001 requirements covered: <strong>{readiness.iso42001.covered}</strong> of{" "}
+              {readiness.iso42001.total}
             </p>
             <p>
               Controls in register: <strong>{readiness.controls.total}</strong> ·{" "}
@@ -237,7 +255,7 @@ function PackageBody() {
 
         <Section number="3" title="Control index">
           <Table
-            head={["Ref", "Control", "Status", "SOC 2", "ISO/IEC 27001"]}
+            head={["Ref", "Control", "Status", "SOC 2", "ISO/IEC 27001", "ISO/IEC 42001"]}
             rows={controls.map((control) => {
               const mappings = control.framework_mappings || [];
               return [
@@ -246,13 +264,15 @@ function PackageBody() {
                 <StatusPill value={control.implementation_status} />,
                 mappings.filter((m) => m.framework === "soc2").map((m) => m.ref).join(", ") || "—",
                 mappings.filter((m) => m.framework === "iso27001").map((m) => m.ref).join(", ") || "—",
+                mappings.filter((m) => m.framework === "iso42001").map((m) => m.ref).join(", ") || "—",
               ];
             })}
             empty="The control register is empty"
           />
           <p className="mt-2 text-[11px] text-gray-500">
-            {SOC2_CRITERIA.length} SOC 2 criteria and {ISO_ANNEX_A.length} Annex A controls are in the
-            reference set used for coverage.
+            {SOC2_CRITERIA.length} SOC 2 criteria, {ISO_ANNEX_A.length} ISO/IEC 27001 Annex A controls
+            and {ISO42001_ANNEX_A.length} ISO/IEC 42001 AI controls are in the reference set used for
+            coverage.
           </p>
         </Section>
 
@@ -301,27 +321,39 @@ function PackageBody() {
         </Section>
 
         <Section number="7" title="Statement of Applicability (draft)">
-          <Table
-            head={["Part of the standard", "Lines", "Applicable", "Excluded", "Undetermined"]}
-            rows={soaByTheme.map((row) => [
-              row.theme,
-              row.total,
-              row.applicable,
-              row.excluded,
-              row.undetermined,
-            ])}
-            empty="The Statement has not been started"
-          />
-          <h3 className="mt-3 mb-1 text-[12px] font-semibold text-gray-900">Excluded controls</h3>
-          <Table
-            head={["Ref", "Control", "Justification"]}
-            rows={excluded.map((entry) => [
-              entry.annex_ref,
-              entry.title,
-              entry.justification || "no justification recorded",
-            ])}
-            empty="No exclusions recorded"
-          />
+          {soaByStandard.map((standard) => (
+            <div key={standard.id} className="mb-5 last:mb-0">
+              <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-[12px] font-semibold text-gray-900">{standard.label}</h3>
+                <span className="text-[11px] text-gray-500">
+                  {standard.decided} of {standard.total} lines decided
+                </span>
+              </div>
+              <Table
+                head={["Part of the standard", "Lines", "Applicable", "Excluded", "Undetermined"]}
+                rows={standard.themes.map((row) => [
+                  row.theme,
+                  row.total,
+                  row.applicable,
+                  row.excluded,
+                  row.undetermined,
+                ])}
+                empty="This Statement has not been started"
+              />
+              <h4 className="mt-3 mb-1 text-[11.5px] font-semibold text-gray-700">
+                Excluded controls
+              </h4>
+              <Table
+                head={["Ref", "Control", "Justification"]}
+                rows={standard.excluded.map((entry) => [
+                  entry.annex_ref,
+                  entry.title,
+                  entry.justification || "no justification recorded",
+                ])}
+                empty="No exclusions recorded"
+              />
+            </div>
+          ))}
         </Section>
 
         <Section number="8" title="Auditor requests">

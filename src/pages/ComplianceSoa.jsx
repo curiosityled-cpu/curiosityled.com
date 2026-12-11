@@ -7,11 +7,7 @@ import ComplianceShell from "@/components/compliance/ComplianceShell";
 import ComplianceGate from "@/components/compliance/ComplianceGate";
 import StatusPill from "@/components/compliance/StatusPill";
 import { TextInput, TextArea, SelectInput, RefPicker } from "@/components/compliance/fields";
-import { ISO_ANNEX_A, ISO_CLAUSES, ISO_THEMES } from "@/lib/compliance/frameworks";
-
-const ORDER = new Map(
-  [...ISO_CLAUSES.map((c, i) => [c.ref, i]), ...ISO_ANNEX_A.map((c, i) => [c.ref, ISO_CLAUSES.length + i])]
-);
+import { SOA_STANDARDS } from "@/lib/compliance/frameworks";
 
 const APPLICABLE_OPTIONS = [
   { value: "undetermined", label: "Undetermined" },
@@ -27,14 +23,19 @@ const IMPLEMENTATION_OPTIONS = [
   { value: "verified", label: "Verified" },
 ];
 
+const standardOf = (id) => SOA_STANDARDS.find((s) => s.id === id) || SOA_STANDARDS[0];
+
 function SoaBody() {
   const [entries, setEntries] = useState([]);
   const [controls, setControls] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [framework, setFramework] = useState("iso27001");
   const [search, setSearch] = useState("");
   const [theme, setTheme] = useState("");
   const [expanded, setExpanded] = useState(null);
+
+  const standard = standardOf(framework);
 
   const load = async () => {
     setLoading(true);
@@ -42,10 +43,7 @@ function SoaBody() {
       base44.entities.ComplianceSoaEntry.list({ sort: "display_order", limit: 500 }),
       base44.entities.ComplianceControl.list({ sort: "control_ref", limit: 500 }),
     ]);
-    const sorted = (soaResult?.items || []).slice().sort(
-      (a, b) => (ORDER.get(a.annex_ref) ?? 999) - (ORDER.get(b.annex_ref) ?? 999)
-    );
-    setEntries(sorted);
+    setEntries(soaResult?.items || []);
     setControls(controlResult?.items || []);
     setLoading(false);
   };
@@ -53,6 +51,12 @@ function SoaBody() {
   useEffect(() => {
     load();
   }, []);
+
+  // A line saved before the framework field existed belongs to ISO/IEC 27001.
+  const scoped = useMemo(
+    () => entries.filter((entry) => (entry.framework || "iso27001") === framework),
+    [entries, framework]
+  );
 
   const controlGroups = useMemo(
     () => [
@@ -70,19 +74,21 @@ function SoaBody() {
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return entries.filter((entry) => {
+    return scoped.filter((entry) => {
       if (theme && entry.theme !== theme) return false;
       if (!term) return true;
-      return `${entry.annex_ref} ${entry.title} ${entry.justification || ""}`.toLowerCase().includes(term);
+      return `${entry.annex_ref} ${entry.title} ${entry.justification || ""}`
+        .toLowerCase()
+        .includes(term);
     });
-  }, [entries, search, theme]);
+  }, [scoped, search, theme]);
 
   const counts = useMemo(() => {
-    const decided = entries.filter((e) => e.applicable && e.applicable !== "undetermined").length;
-    const applicable = entries.filter((e) => e.applicable === "applicable").length;
-    const excluded = entries.filter((e) => e.applicable === "not_applicable").length;
-    return { total: entries.length, decided, applicable, excluded };
-  }, [entries]);
+    const decided = scoped.filter((e) => e.applicable && e.applicable !== "undetermined").length;
+    const applicable = scoped.filter((e) => e.applicable === "applicable").length;
+    const excluded = scoped.filter((e) => e.applicable === "not_applicable").length;
+    return { total: scoped.length, decided, applicable, excluded };
+  }, [scoped]);
 
   const persist = async (entry, patch) => {
     const next = { ...entry, ...patch };
@@ -102,9 +108,10 @@ function SoaBody() {
   };
 
   const restoreMissing = async () => {
-    const existing = new Set(entries.map((entry) => entry.annex_ref));
+    const existing = new Set(scoped.map((entry) => entry.annex_ref));
     const missing = [
-      ...ISO_CLAUSES.map((clause, index) => ({
+      ...standard.clauses.map((clause, index) => ({
+        framework,
         annex_ref: clause.ref,
         theme: "management_system",
         title: clause.title,
@@ -112,18 +119,19 @@ function SoaBody() {
         implementation_status: "not_started",
         display_order: index,
       })),
-      ...ISO_ANNEX_A.map((control, index) => ({
+      ...standard.annex.map((control, index) => ({
+        framework,
         annex_ref: control.ref,
         theme: control.theme,
         title: control.title,
         applicable: "undetermined",
         implementation_status: "not_started",
-        display_order: ISO_CLAUSES.length + index,
+        display_order: standard.clauses.length + index,
       })),
     ].filter((entry) => !existing.has(entry.annex_ref));
 
     if (missing.length === 0) {
-      toast.success("Every Annex A control and clause already has a line");
+      toast.success("Every clause and Annex A control already has a line");
       return;
     }
     setBusy(true);
@@ -138,27 +146,59 @@ function SoaBody() {
     }
   };
 
+  const switchFramework = (id) => {
+    setFramework(id);
+    setTheme("");
+    setExpanded(null);
+  };
+
   const grouped = useMemo(() => {
     const map = new Map();
     filtered.forEach((entry) => {
-      const key = entry.theme || "organizational";
+      const key = entry.theme || standard.themes[0].key;
       if (!map.has(key)) map.set(key, []);
       map.get(key).push(entry);
     });
-    return ISO_THEMES.filter((t) => map.has(t.key)).map((t) => ({ ...t, rows: map.get(t.key) }));
-  }, [filtered]);
+    return standard.themes
+      .filter((t) => map.has(t.key))
+      .map((t) => ({ ...t, rows: map.get(t.key) }));
+  }, [filtered, standard]);
 
   return (
     <ComplianceShell
       title="Statement of Applicability"
-      subtitle="Every Annex A control and management-system clause, with a decision on whether it applies and why. An undetermined line is a decision not yet taken."
+      subtitle="Every Annex A control and management-system clause of the standard you are working on, with a decision on whether it applies and why. An undetermined line is a decision not yet taken."
       action={
         <Button variant="outline" onClick={restoreMissing} disabled={busy || loading}>
-          {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1.5 h-4 w-4" />}
+          {busy ? (
+            <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+          ) : (
+            <RefreshCw className="mr-1.5 h-4 w-4" />
+          )}
           Restore standard lines
         </Button>
       }
     >
+      <div className="flex flex-wrap items-center gap-1.5">
+        {SOA_STANDARDS.map((option) => {
+          const active = option.id === framework;
+          return (
+            <button
+              key={option.id}
+              type="button"
+              onClick={() => switchFramework(option.id)}
+              className={
+                active
+                  ? "rounded-lg border border-[#0202ff] bg-[#0202ff] px-3 py-1.5 text-[12px] font-semibold text-white"
+                  : "rounded-lg border border-gray-300 px-3 py-1.5 text-[12px] font-semibold text-gray-600 hover:border-gray-400"
+              }
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
@@ -172,7 +212,7 @@ function SoaBody() {
         <SelectInput
           value={theme}
           onChange={(event) => setTheme(event.target.value)}
-          options={ISO_THEMES.map((t) => ({ value: t.key, label: t.label }))}
+          options={standard.themes.map((t) => ({ value: t.key, label: t.label }))}
           placeholder="All parts of the standard"
           className="w-auto min-w-[190px]"
         />
@@ -187,15 +227,20 @@ function SoaBody() {
         <div className="flex items-center justify-center rounded-2xl border border-gray-200 bg-white py-16">
           <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
         </div>
-      ) : entries.length === 0 ? (
+      ) : scoped.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-12 text-center">
           <Table2 className="mx-auto mb-3 h-6 w-6 text-gray-400" />
-          <p className="text-[14px] font-semibold text-gray-900">The Statement has not been started</p>
-          <p className="mx-auto mt-1 max-w-md text-[12.5px] leading-relaxed text-gray-500">
-            Load the 93 Annex A controls and the 23 management-system clauses, then record a decision
-            on each one.
+          <p className="text-[14px] font-semibold text-gray-900">
+            The {standard.short} Statement has not been started
           </p>
-          <Button onClick={restoreMissing} disabled={busy} className="mt-4 bg-[#0202ff] hover:bg-[#0101dd]">
+          <p className="mx-auto mt-1 max-w-md text-[12.5px] leading-relaxed text-gray-500">
+            Load {standard.blurb} Then record a decision on each one.
+          </p>
+          <Button
+            onClick={restoreMissing}
+            disabled={busy}
+            className="mt-4 bg-[#0202ff] hover:bg-[#0101dd]"
+          >
             {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}
             Load the standard
           </Button>
@@ -203,7 +248,10 @@ function SoaBody() {
       ) : (
         <div className="space-y-4">
           {grouped.map((group) => (
-            <div key={group.key} className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+            <div
+              key={group.key}
+              className="overflow-hidden rounded-2xl border border-gray-200 bg-white"
+            >
               <div className="flex items-baseline justify-between gap-2 border-b border-gray-100 bg-gray-50/70 px-4 py-2">
                 <h3 className="text-[12.5px] font-bold text-gray-900">{group.label}</h3>
                 <span className="text-[11px] text-gray-500">{group.rows.length} lines</span>
@@ -239,7 +287,9 @@ function SoaBody() {
                       </span>
                       <StatusPill value={entry.applicable} />
                       <ChevronDown
-                        className={`mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                        className={`mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-gray-400 transition-transform ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
                       />
                     </button>
 
@@ -252,7 +302,9 @@ function SoaBody() {
                             </span>
                             <SelectInput
                               value={entry.applicable || "undetermined"}
-                              onChange={(event) => persist(entry, { applicable: event.target.value })}
+                              onChange={(event) =>
+                                persist(entry, { applicable: event.target.value })
+                              }
                               options={APPLICABLE_OPTIONS}
                             />
                           </label>
@@ -303,7 +355,9 @@ function SoaBody() {
                         </div>
 
                         <label className="block">
-                          <span className="mb-1 block text-[11.5px] font-semibold text-gray-700">Owner</span>
+                          <span className="mb-1 block text-[11.5px] font-semibold text-gray-700">
+                            Owner
+                          </span>
                           <TextInput
                             defaultValue={entry.owner_email || ""}
                             onBlur={(event) => {
