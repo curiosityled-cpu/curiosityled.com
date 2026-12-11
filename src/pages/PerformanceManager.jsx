@@ -11,8 +11,11 @@ import OneOnOnesTab from "@/components/performance-mgmt/OneOnOnesTab";
 import ReviewsTabContent from "@/components/performance-mgmt/ReviewsTabContent";
 import TeamCockpit from "@/components/performance-mgmt/TeamCockpit";
 import { useCoachCoacheeScope } from "@/hooks/useCoachCoacheeScope";
+import { getRoleRank } from "@/lib/provisioningRoles";
 
-const HR_ADMIN_ROLES = ["Admin Level 1", "Admin Level 2", "Super Administrator", "Partner Business Administrator", "Platform Admin"];
+// Check-Ins is an HR function, so it opens for HR Admin (Admin Level 2) and every
+// role above it — Program Admins (Admin Level 1) and below do not see the tab.
+const CHECK_INS_MIN_RANK = getRoleRank("Admin Level 2");
 
 const TABS = [
   { id: "expectations", label: "Expectations", icon: Target },
@@ -25,7 +28,7 @@ export default function PerformanceManager() {
   const { user, loading: authLoading } = useAuth();
   const { coacheeEmails } = useCoachCoacheeScope(user);
   const userRole = user?.app_role || user?.data?.app_role || user?.role || "";
-  const isHRAdmin = HR_ADMIN_ROLES.includes(userRole);
+  const isHRAdmin = getRoleRank(userRole) >= CHECK_INS_MIN_RANK;
   const visibleTabs = TABS.filter(t => !t.adminOnly || isHRAdmin);
   const urlParams = new URLSearchParams(window.location.search);
   const requestedSection = urlParams.get("section");
