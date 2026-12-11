@@ -46,11 +46,7 @@ import {
   ListChecks,
   Users,
 } from "lucide-react";
-import CheckInLookbackSetting from "@/components/performance-mgmt/CheckInLookbackSetting";
 import CheckInScheduleCard from "@/components/performance-mgmt/CheckInScheduleCard";
-import CheckInRhythmCard from "@/components/performance-mgmt/CheckInRhythmCard";
-import SendCheckInsCard from "@/components/performance-mgmt/SendCheckInsCard";
-import DefaultMeasuresCard from "@/components/performance-mgmt/DefaultMeasuresCard";
 import AudienceSelector from "@/components/checkin/AudienceSelector";
 import CheckInQuestionList from "@/components/performance-mgmt/checkin/CheckInQuestionList";
 
@@ -390,10 +386,6 @@ export default function CheckInSetupTab({ user }) {
   return (
     <div className="space-y-4">
       <CheckInScheduleCard />
-      <CheckInRhythmCard />
-      <CheckInLookbackSetting />
-      <DefaultMeasuresCard />
-      <SendCheckInsCard user={currentUser} />
       {/* Header */}
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
@@ -401,7 +393,8 @@ export default function CheckInSetupTab({ user }) {
           <p className="text-xs text-muted-foreground mt-0.5 max-w-xl">
             Add KPI or operational questions to your daily check-ins. Questions appear
             after the standard measures for everyone in your organization, optionally
-            filtered by role.
+            filtered by role. Staff check-in questions live here too — target them with
+            the Frontline staff role.
           </p>
         </div>
         <Button

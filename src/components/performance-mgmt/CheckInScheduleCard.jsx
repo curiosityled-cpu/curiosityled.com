@@ -1,20 +1,27 @@
 /**
  * CheckInScheduleCard — the one card that controls every check-in the platform
- * sends automatically for this organisation: the staff check-in cards and the
- * app-user reminders.
+ * runs for this organisation: the staff check-in cards and the app-user
+ * reminders, plus the standard measures, cadence, weekly reflection day and
+ * retroactive window.
+ *
+ * Everything on the card is saved together by a single "Save changes" button,
+ * and the scheduled functions read these same fields — so what is saved here is
+ * what actually runs.
  *
  * Stored on Client.settings.check_in_config:
- *   ic_automation_enabled   master switch
- *   ic_automation_type      morning | evening | both
- *   check_in_days           [0..6] — 0 = Sunday, default Mon–Fri
- *   morning_send_time       "HH:00" local to the organisation's timezone
- *   evening_send_time       "HH:00" local to the organisation's timezone
- *   use_custom_questions    whether custom questions join the standard measures
- *
- * The scheduled functions read these same fields, so what is saved here is what
- * actually runs.
+ *   ic_automation_enabled      master switch
+ *   ic_automation_type         morning | evening | both
+ *   check_in_days              [1..5] — Mon–Fri only
+ *   morning_send_time          "HH:00" local to the organisation's timezone
+ *   evening_send_time          "HH:00" local to the organisation's timezone
+ *   use_custom_questions       whether custom questions join the standard measures
+ *   default_cadence            daily | every_other_day | important_only | paused
+ *   weekly_reflection_day      monday … friday
+ *   retroactive_lookback_days  how far back a missed check-in can be completed
+ *   enabled_measures           which standard measures appear
  */
 import React, { useState, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useActiveClientId } from "@/components/contexts/ClientContext";
 import { Card, CardContent } from "@/components/ui/card";
@@ -29,8 +36,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CalendarClock, Clock, Loader2, Save, ClipboardList } from "lucide-react";
+import {
+  CalendarClock,
+  Clock,
+  Loader2,
+  Save,
+  ClipboardList,
+  AlertCircle,
+} from "lucide-react";
 import { toast } from "sonner";
+import {
+  getPreset,
+  getEnabledMeasureKeys,
+  DEFAULT_PRESET_ID,
+} from "@/lib/checkInPresets";
 
 const DAY_OPTIONS = [
   { value: 1, label: "Mon" },
@@ -38,8 +57,14 @@ const DAY_OPTIONS = [
   { value: 3, label: "Wed" },
   { value: 4, label: "Thu" },
   { value: 5, label: "Fri" },
-  { value: 6, label: "Sat" },
-  { value: 0, label: "Sun" },
+];
+
+const REFLECTION_DAYS = [
+  { value: "monday", label: "Monday" },
+  { value: "tuesday", label: "Tuesday" },
+  { value: "wednesday", label: "Wednesday" },
+  { value: "thursday", label: "Thursday" },
+  { value: "friday", label: "Friday" },
 ];
 
 export const DEFAULT_CHECK_IN_DAYS = [1, 2, 3, 4, 5];
@@ -53,10 +78,15 @@ const emptyDraft = {
   morning: DEFAULT_MORNING_TIME,
   evening: DEFAULT_EVENING_TIME,
   customQuestions: true,
+  cadence: "daily",
+  reflectionDay: "friday",
+  lookback: 7,
+  measures: [],
 };
 
 export default function CheckInScheduleCard() {
   const activeClientId = useActiveClientId();
+  const queryClient = useQueryClient();
   const [client, setClient] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -84,16 +114,28 @@ export default function CheckInScheduleCard() {
   }, [activeClientId]);
 
   const cfg = client?.settings?.check_in_config || {};
+  const presetId = cfg.preset_id || DEFAULT_PRESET_ID;
+  const measures = getPreset(presetId).measures;
+
+  // Weekends are not part of the rhythm any more: a stored Saturday/Sunday is
+  // dropped on load so the saved value matches what the card shows.
+  const storedDays = (Array.isArray(cfg.check_in_days) ? cfg.check_in_days : [])
+    .map(Number)
+    .filter((d) => DAY_OPTIONS.some((o) => o.value === d));
+
   const saved = {
     enabled: cfg.ic_automation_enabled === true,
     type: cfg.ic_automation_type || "morning",
-    days:
-      Array.isArray(cfg.check_in_days) && cfg.check_in_days.length
-        ? cfg.check_in_days.map(Number)
-        : DEFAULT_CHECK_IN_DAYS,
+    days: storedDays.length ? storedDays : DEFAULT_CHECK_IN_DAYS,
     morning: cfg.morning_send_time || DEFAULT_MORNING_TIME,
     evening: cfg.evening_send_time || DEFAULT_EVENING_TIME,
     customQuestions: cfg.use_custom_questions !== false,
+    cadence: cfg.default_cadence || "daily",
+    reflectionDay: REFLECTION_DAYS.some((d) => d.value === cfg.weekly_reflection_day)
+      ? cfg.weekly_reflection_day
+      : "friday",
+    lookback: cfg.retroactive_lookback_days ?? 7,
+    measures: getEnabledMeasureKeys(cfg),
   };
 
   // Re-sync the draft whenever the saved settings load or change.
@@ -107,6 +149,10 @@ export default function CheckInScheduleCard() {
     saved.morning,
     saved.evening,
     saved.customQuestions,
+    saved.cadence,
+    saved.reflectionDay,
+    String(saved.lookback),
+    saved.measures.join(","),
     saved.days.join(","),
   ]);
 
@@ -116,6 +162,10 @@ export default function CheckInScheduleCard() {
     draft.morning !== saved.morning ||
     draft.evening !== saved.evening ||
     draft.customQuestions !== saved.customQuestions ||
+    draft.cadence !== saved.cadence ||
+    draft.reflectionDay !== saved.reflectionDay ||
+    Number(draft.lookback) !== Number(saved.lookback) ||
+    draft.measures.slice().sort().join(",") !== saved.measures.slice().sort().join(",") ||
     draft.days.slice().sort().join(",") !== saved.days.slice().sort().join(",");
 
   const timezone = client?.business_timezone || "America/New_York";
@@ -129,10 +179,26 @@ export default function CheckInScheduleCard() {
     }));
   };
 
+  const toggleMeasure = (key) => {
+    setDraft((d) => ({
+      ...d,
+      measures: d.measures.includes(key)
+        ? d.measures.filter((k) => k !== key)
+        : [...d.measures, key],
+    }));
+  };
+
+  const orderedKeys = (keys) =>
+    measures.map((m) => m.key).filter((k) => keys.includes(k));
+
   const save = async () => {
     if (!client) return;
     if (draft.enabled && draft.days.length === 0) {
       toast.error("Choose at least one day to send check-ins.");
+      return;
+    }
+    if (draft.measures.length === 0) {
+      toast.error("Keep at least one standard measure switched on.");
       return;
     }
     setSaving(true);
@@ -146,10 +212,17 @@ export default function CheckInScheduleCard() {
         morning_send_time: draft.morning,
         evening_send_time: draft.evening,
         use_custom_questions: draft.customQuestions,
+        default_cadence: draft.cadence,
+        weekly_reflection_day: draft.reflectionDay,
+        retroactive_lookback_days: Number(draft.lookback) || 0,
+        enabled_measures: orderedKeys(draft.measures),
       };
       await base44.entities.Client.update(client.id, { settings });
       setClient({ ...client, settings });
-      toast.success("Check-in schedule saved");
+      // The check-in screens resolve their measures from this cache, so drop it
+      // and they pick the new settings up on the next check-in.
+      queryClient.invalidateQueries({ queryKey: ["manager-preferences"] });
+      toast.success("Check-in settings saved");
     } catch (e) {
       toast.error("Could not save: " + (e.message || ""));
     } finally {
@@ -298,6 +371,115 @@ export default function CheckInScheduleCard() {
               )}
             </div>
           </div>
+
+          {/* Cadence and weekly reflection */}
+          <div className="rounded-lg border border-border p-3 grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium">Default cadence</Label>
+              <Select
+                value={draft.cadence}
+                onValueChange={(v) => setDraft((d) => ({ ...d, cadence: v }))}
+                disabled={saving}
+              >
+                <SelectTrigger className="text-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="daily">Daily</SelectItem>
+                  <SelectItem value="every_other_day">Every other day</SelectItem>
+                  <SelectItem value="important_only">Only when it matters</SelectItem>
+                  <SelectItem value="paused">Paused</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-[11px] text-muted-foreground">
+                How often people are prompted to check in.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium">Weekly reflection day</Label>
+              <Select
+                value={draft.reflectionDay}
+                onValueChange={(v) => setDraft((d) => ({ ...d, reflectionDay: v }))}
+                disabled={saving}
+              >
+                <SelectTrigger className="text-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {REFLECTION_DAYS.map((d) => (
+                    <SelectItem key={d.value} value={d.value}>
+                      {d.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-[11px] text-muted-foreground">
+                Default day for the weekly rhythm reflection.
+              </p>
+            </div>
+          </div>
+
+          {/* Standard measures */}
+          <div className="rounded-lg border border-border p-3 space-y-2">
+            <div>
+              <p className="text-sm font-medium text-foreground">Standard measures</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                Choose any combination of the five measures for this organisation's check-ins.
+                Custom questions are controlled below.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {measures.map((m) => {
+                const on = draft.measures.includes(m.key);
+                return (
+                  <button
+                    key={m.key}
+                    type="button"
+                    onClick={() => toggleMeasure(m.key)}
+                    disabled={saving}
+                    aria-pressed={on}
+                    className={`flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm transition-colors disabled:opacity-60 ${
+                      on
+                        ? "border-[#0202ff] bg-[#0202ff]/5 text-foreground"
+                        : "border-border bg-card text-muted-foreground"
+                    }`}
+                  >
+                    <span className="text-base leading-none">{m.emoji}</span>
+                    <span className={on ? "font-medium" : ""}>{m.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {draft.measures.length === 0 && (
+              <div className="flex items-start gap-2 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                <span>Keep at least one measure switched on — a check-in needs something to answer.</span>
+              </div>
+            )}
+          </div>
+
+          {/* Retroactive window */}
+          <div className="rounded-lg border border-border p-3 flex items-end justify-between gap-3 flex-wrap">
+            <div>
+              <p className="text-sm font-medium text-foreground">Retroactive check-in window</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5 max-w-md">
+                How many days back users can complete a missed check-in. Set to 0 to disable
+                retroactive check-ins.
+              </p>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Days back</Label>
+              <Input
+                type="number"
+                min={0}
+                max={90}
+                value={draft.lookback}
+                onChange={(e) => setDraft((d) => ({ ...d, lookback: e.target.value }))}
+                disabled={saving}
+                className="w-28 text-sm"
+              />
+            </div>
+          </div>
         </div>
 
         {/* Custom questions */}
@@ -332,7 +514,7 @@ export default function CheckInScheduleCard() {
             ) : (
               <Save className="w-3.5 h-3.5 mr-1" />
             )}
-            Save schedule
+            Save changes
           </Button>
         </div>
       </CardContent>
