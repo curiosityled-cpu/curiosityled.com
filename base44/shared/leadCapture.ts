@@ -8,6 +8,7 @@
  * is opened, which proves the recipient controls the inbox.
  */
 import { signToken, verifyToken } from "./publicRequestToken.ts";
+import { escapeHtml } from "./safeResponses.ts";
 
 const LINK_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -74,7 +75,10 @@ export function buildLeadConfirmEmail(
   guideLabel: string,
   confirmUrl: string,
 ) {
-  const name = firstName || "there";
+  // The first name comes from an anonymous public form: it is rendered inside a
+  // branded email, so it is escaped here and never trusted as markup.
+  const rawName = firstName || "there";
+  const name = escapeHtml(rawName);
   const html = `<!doctype html><html><body style="margin:0;padding:0;background:#121317;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#121317;padding:24px 12px;">
 <tr><td align="center">
@@ -96,6 +100,6 @@ export function buildLeadConfirmEmail(
 </table>
 </td></tr></table>
 </body></html>`;
-  const text = `Confirm your email, ${name}.\n\nOpen this link and we will send your ${guideLabel} straight away:\n${confirmUrl}\n\nIf you did not ask for this, ignore this email. The link expires in 24 hours.`;
+  const text = `Confirm your email, ${rawName}.\n\nOpen this link and we will send your ${guideLabel} straight away:\n${confirmUrl}\n\nIf you did not ask for this, ignore this email. The link expires in 24 hours.`;
   return { html, text };
 }

@@ -14,6 +14,14 @@ import { Progress } from "@/components/ui/progress";
 const POLLING_INTERVAL = 3000;
 const MAX_POLLING_TIME = 45000;
 const TYPEFORM_FORM_ID = "01KPER4JBCGJ85PG55KACC0K85";
+// Exact origins the Typeform embed may post from. A substring test would accept
+// lookalikes such as https://evil-typeform.com or https://typeform.com.attacker.net.
+const TYPEFORM_ORIGINS = new Set([
+  "https://form.typeform.com",
+  "https://embed.typeform.com",
+  "https://typeform.com",
+  "https://www.typeform.com",
+]);
 
 // Typeform embed component using the official embed.js script
 function TypeformEmbed({ formId, email, onSubmit }) {
@@ -24,7 +32,7 @@ function TypeformEmbed({ formId, email, onSubmit }) {
 
     // Listen for Typeform submit message — catch all event types from Typeform
     const handleMessage = (event) => {
-      if (!event.origin.includes('typeform.com')) return;
+      if (!TYPEFORM_ORIGINS.has(event.origin)) return;
       const type = event.data?.type || event.data;
       if (type === 'form-submit' || type === 'typeform:submit' || (typeof type === 'string' && type.includes('submit'))) {
         if (onSubmit) onSubmit();
