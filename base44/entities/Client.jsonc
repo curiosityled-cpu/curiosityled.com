@@ -350,6 +350,28 @@
               "default": "morning",
               "description": "Which check-in type the automated IC send uses (morning, evening, or both)"
             },
+            "check_in_days": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "enum": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              },
+              "description": "Weekdays this organisation sends check-ins on, 1 = Monday to 5 = Friday. Absent means Monday to Friday. Set from Performance Manager > Check-In Settings."
+            },
+            "morning_send_time": {
+              "type": "string",
+              "description": "Hour the morning check-in is sent, in 24h HH:MM format (e.g. '08:00'), on the tenant's business_timezone clock. Absent means 08:00. Set from Performance Manager > Check-In Settings."
+            },
+            "evening_send_time": {
+              "type": "string",
+              "description": "Hour the evening check-in is sent, in 24h HH:MM format (e.g. '17:00'), on the tenant's business_timezone clock. Absent means 17:00. Set from Performance Manager > Check-In Settings."
+            },
             "ic_skip_measures": {
               "type": "boolean",
               "default": false,
