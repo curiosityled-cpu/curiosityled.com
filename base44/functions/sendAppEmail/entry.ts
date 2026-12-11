@@ -276,6 +276,35 @@ export default async function (req: Request): Promise<Response> {
       if (!rows.length) {
         return Response.json({ error: 'Recipient is not a member of this app' }, { status: 403 });
       }
+
+      // These two templates assert authority ("A Message from Your Manager",
+      // "Performance Alert"). Membership alone is not enough: the sender must
+      // actually be that person's manager, themselves, or an administrator of
+      // their organisation, or Platform Admin. The relationship is read from
+      // the recipient's own manager_email, never a self-editable list.
+      if (task === 'manager_nudge' || task === 'escalation_notice') {
+        const recipient = rows[0];
+        const senderRole = String(user.app_role || user.data?.app_role || '');
+        const recipientClient = recipient.client_id ?? recipient.data?.client_id ?? null;
+        const senderClient = user.data?.client_id ?? user.client_id ?? null;
+        const sameEmail = (a: unknown, b: unknown) =>
+          String(a || '').toLowerCase().trim() === String(b || '').toLowerCase().trim();
+
+        const allowed =
+          senderRole === 'Platform Admin' ||
+          (['Admin Level 1', 'Admin Level 2', 'Super Administrator'].includes(senderRole) &&
+            !!recipientClient &&
+            recipientClient === senderClient) ||
+          sameEmail(recipient.manager_email, user.email) ||
+          sameEmail(recipient.email, user.email);
+
+        if (!allowed) {
+          return Response.json(
+            { error: 'This message can only be sent to your own team member' },
+            { status: 403 }
+          );
+        }
+      }
     }
 
     await svc.integrations.Core.SendEmail({

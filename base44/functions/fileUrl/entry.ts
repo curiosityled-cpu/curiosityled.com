@@ -13,7 +13,8 @@ import { getTenantScope } from '../../shared/orgScope.ts';
  * never enough, so knowing a private URI does not grant access to it.
  *
  * A file that is not attached to a record yet (an author previewing an upload
- * before saving it) can only be signed by an administrator or content author.
+ * before saving it) can only be signed by Platform Admin, because nothing
+ * records which organisation it belongs to.
  */
 
 const ADMIN_ROLES = [
@@ -136,10 +137,11 @@ export default async function (req: Request): Promise<Response> {
       rows(external).some((r: any) => readable(r)) ||
       rows(reports).some((r: any) => readableReport(r));
 
-    // The administrator allowance covers a file nothing references yet (an
-    // author previewing an upload before saving it). Once a record does point at
-    // the file, only that record's own rule decides, so an administrator of one
-    // tenant cannot sign another tenant's referenced file.
+    // A file nothing references yet (an author previewing an upload before
+    // saving it) carries no record that says who may read it, so only Platform
+    // Admin may sign it — a tenant administrator could otherwise sign an
+    // unreferenced upload that belongs to another organisation. Once a record
+    // points at the file, only that record's own rule decides.
     const referenced =
       rows(resourcesByFile).length +
       rows(resourcesByDoc).length +
@@ -148,7 +150,7 @@ export default async function (req: Request): Promise<Response> {
       rows(external).length +
       rows(reports).length > 0;
 
-    if (!authorized && (referenced || !isAdmin)) {
+    if (!authorized && (referenced || !scope.isPlatform)) {
       return Response.json({ error: 'You do not have access to this file' }, { status: 403 });
     }
 

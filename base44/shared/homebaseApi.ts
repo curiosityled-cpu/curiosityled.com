@@ -11,6 +11,7 @@
  * Nothing in this file logs, returns or embeds a credential beyond the
  * Authorization header of the request it belongs to.
  */
+import { validateExternalUrlResolved } from "./urlValidation.ts";
 
 export const HOMEBASE_DEFAULTS = {
   api_base_url: "https://api.joinhomebase.com",
@@ -100,6 +101,19 @@ export async function homebaseGet({
   authStyle?: string;
 }) {
   const target = new URL(url);
+
+  // The address and paths come from a client's own connection, so they are
+  // caller-supplied: refuse anything that is not a public http(s) host before
+  // the server fetches it (internal services, loopback, cloud metadata).
+  const addressCheck = await validateExternalUrlResolved(target.toString());
+  if (!addressCheck.valid) {
+    const error: any = new Error(
+      `That Homebase API address is not allowed: ${addressCheck.error}`
+    );
+    error.status = 400;
+    throw error;
+  }
+
   Object.entries(query || {}).forEach(([key, value]) => {
     if (value) target.searchParams.set(key, value);
   });

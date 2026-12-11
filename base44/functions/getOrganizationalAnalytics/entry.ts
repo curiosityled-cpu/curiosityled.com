@@ -2,6 +2,16 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
 import { resolveActiveClient } from '../../shared/tenantContext.ts';
 import { enforceModule } from '../../shared/moduleGate.ts';
 
+// Credential and session fields must never leave the server: a temporary
+// password lets an onboarding-stage account be taken over.
+const SENSITIVE_USER_FIELDS = ['temporary_password', 'must_reset_password', 'password_hash', 'reset_token'];
+
+const withoutCredentials = (record: any) => {
+  const safe = { ...record };
+  for (const field of SENSITIVE_USER_FIELDS) delete safe[field];
+  return safe;
+};
+
 // Helper to recursively get subordinate emails
 const getAllSubordinateEmails = async (managerEmail, allUsers, depth = 0, maxDepth = 10, visited = new Set()) => {
   if (depth >= maxDepth || visited.has(managerEmail)) return [];
@@ -64,10 +74,17 @@ Deno.serve(async (req) => {
     let scopeLabel = 'Platform';
 
     if (user.app_role === 'User Level 2') {
-      // Manager: scope to their team
-      const teamEmails = await getAllSubordinateEmails(user.email, allUsers);
+      // Manager: scope to their team. The tree is walked inside the caller's own
+      // tenant only, so a cross-tenant manager_email edge cannot pull another
+      // organisation's people into scope.
+      const tenantUsers = allUsers.filter(u =>
+        callerClientId
+          ? (u.client_id ?? u?.data?.client_id ?? null) === callerClientId
+          : u.email === user.email
+      );
+      const teamEmails = await getAllSubordinateEmails(user.email, tenantUsers);
       const teamEmailSet = new Set([user.email, ...teamEmails.map(u => u.email)]);
-      scopedUsers = allUsers.filter(u => teamEmailSet.has(u.email));
+      scopedUsers = tenantUsers.filter(u => teamEmailSet.has(u.email));
       scopeLabel = `${user.full_name}'s Team`;
     } else if ((user.app_role === 'User Level 3' || user.app_role === 'Analyst') && callerClientId) {
       // Org Leader or Analyst: scope to their organization
@@ -197,7 +214,7 @@ Deno.serve(async (req) => {
       });
       
       return {
-        ...leader,
+        ...withoutCredentials(leader),
         assessment,
         readiness,
         si_score: assessment?.si_pct || 0,

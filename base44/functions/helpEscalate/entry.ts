@@ -9,6 +9,7 @@
  */
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { appRoleOf, redactSecrets } from '../../shared/helpAccess.ts';
+import { escapeHtml } from '../../shared/safeResponses.ts';
 
 const REFERENCE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -22,7 +23,9 @@ function makeReference(): string {
 
 function firstLine(text: string): string {
   const line = String(text || '').split('\n').map((l) => l.trim()).filter(Boolean)[0] || 'Support request';
-  return line.slice(0, 180);
+  // The first line becomes an email subject and a stored heading, so markup
+  // characters are dropped rather than carried into either.
+  return line.replace(/[<>]/g, '').slice(0, 180);
 }
 
 export default async function (req: Request): Promise<Response> {
@@ -103,6 +106,14 @@ export default async function (req: Request): Promise<Response> {
       );
 
       if (admins.length) {
+        // Everything below is written by the person who escalated, so it is
+        // escaped before it enters the email: markup in a summary must never
+        // render inside an official support notification.
+        const safeName = escapeHtml(user.full_name || user.email);
+        const safePage = escapeHtml(pageContext.page_label || pageContext.path || 'unknown');
+        const safeRole = escapeHtml(role || 'unknown');
+        const safeSummary = escapeHtml(summary);
+
         await base44.asServiceRole.entities.Notification.bulkCreate(
           admins.map((admin: any) => ({
             user_email: admin.email,
@@ -124,12 +135,12 @@ export default async function (req: Request): Promise<Response> {
               to: admin.email,
               subject: `Support case ${caseReference} needs review`,
               body: [
-                `${user.full_name || user.email} sent a help request.`,
+                `${safeName} sent a help request.`,
                 '',
-                `Page: ${pageContext.page_label || pageContext.path || 'unknown'}`,
-                `Role: ${role || 'unknown'}`,
+                `Page: ${safePage}`,
+                `Role: ${safeRole}`,
                 '',
-                summary,
+                safeSummary,
                 '',
                 `Open the support inbox to review it: https://curiosityled.ai/support-inbox`,
               ].join('\n'),
