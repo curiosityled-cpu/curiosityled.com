@@ -221,6 +221,13 @@ Deno.serve(async (req) => {
         updateData.midday_loop_completed_at = now;
       }
 
+      // The organisation the day belongs to, resolved on the server, so the org's
+      // own check-in reporting can see the record even though the record itself
+      // stays owner-only.
+      const recordTenant = await resolveActiveClient(base44, user).catch(() => null);
+      const recordClientId =
+        recordTenant?.client_id || membershipClientId(user) || undefined;
+
       let record;
       if (existing) {
         console.log('[saveDailyCheckIn] updating existing record:', existing.id);
@@ -230,6 +237,7 @@ Deno.serve(async (req) => {
         console.log('[saveDailyCheckIn] creating new record for date:', today);
         record = await writer.create({
           user_email: user.email,
+          client_id: recordClientId,
           check_in_date: today,
           check_in_type: check_in_type || 'morning',
           ...updateData,

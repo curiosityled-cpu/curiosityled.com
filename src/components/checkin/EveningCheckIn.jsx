@@ -14,6 +14,7 @@ import { useCustomCheckInQuestions } from "@/hooks/useCustomCheckInQuestions";
 import CustomQuestionsCard from "@/components/checkin/CustomQuestionsCard";
 import RetroactiveCheckInCard from "@/components/checkin/RetroactiveCheckInCard";
 import { actingAsPayload, impersonatedEmail } from "@/lib/impersonation";
+import { useActiveClientId } from "@/components/contexts/ClientContext";
 
 const DEFAULT_MEASURES = CHECK_IN_PRESETS.balance.measures;
 
@@ -232,6 +233,9 @@ function clearDraft(userEmail) {
 
 export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goals = [], isActiveWindow = true, measures = DEFAULT_MEASURES }) {
   const MEASURES = measures;
+  // The organisation the day belongs to, stamped on the record so the org's own
+  // check-in reporting can see it. The record itself stays owner-only.
+  const activeClientId = useActiveClientId();
   const completedCache = wasEveningCompletedToday(userEmail);
   const alreadyDoneFromCache = !!completedCache;
 
@@ -396,7 +400,7 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
         })
       : todayRecord?.id
         ? base44.entities.DailyCheckIn.update(todayRecord.id, entityPayload)
-        : base44.entities.DailyCheckIn.create({ user_email: userEmail, check_in_date: today, check_in_type: 'evening', ...entityPayload });
+        : base44.entities.DailyCheckIn.create({ user_email: userEmail, client_id: activeClientId || undefined, check_in_date: today, check_in_type: 'evening', ...entityPayload });
 
     directSave.catch(err => {
       console.error("Failed to save evening check-in:", err);
@@ -429,7 +433,7 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
       } else if (todayRecord?.id) {
         await base44.entities.DailyCheckIn.update(todayRecord.id, scorePayload);
       } else {
-        await base44.entities.DailyCheckIn.create({ user_email: userEmail, check_in_date: getTodayET(), check_in_type: 'evening', ...scorePayload });
+        await base44.entities.DailyCheckIn.create({ user_email: userEmail, client_id: activeClientId || undefined, check_in_date: getTodayET(), check_in_type: 'evening', ...scorePayload });
       }
       if (isMountedRef.current) {
         setLocalBig3(big3Priorities);

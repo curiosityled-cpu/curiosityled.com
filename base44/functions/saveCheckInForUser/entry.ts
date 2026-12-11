@@ -180,6 +180,9 @@ Deno.serve(async (req) => {
     } else {
       record = await serviceBase44.entities.DailyCheckIn.create({
         user_email: target_email,
+        // Stamped so the organisation's own reporting can see the day, even
+        // though the record itself stays readable only by its owner.
+        client_id: membershipClientId(acting.user) || undefined,
         check_in_date,
         check_in_type,
         ...scorePayload,

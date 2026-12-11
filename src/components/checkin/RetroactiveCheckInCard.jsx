@@ -375,6 +375,7 @@ export default function RetroactiveCheckInCard({ initialDate, initialType, editM
       } else {
         await base44.entities.DailyCheckIn.create({
           user_email: userEmail,
+          client_id: clientId || undefined,
           check_in_date: selectedDate,
           check_in_type: checkInType,
           ...scorePayload,

@@ -15,6 +15,7 @@ import { useCustomCheckInQuestions } from "@/hooks/useCustomCheckInQuestions";
 import CustomQuestionsCard from "@/components/checkin/CustomQuestionsCard";
 import RetroactiveCheckInCard from "@/components/checkin/RetroactiveCheckInCard";
 import { actingAsPayload, impersonatedEmail } from "@/lib/impersonation";
+import { useActiveClientId } from "@/components/contexts/ClientContext";
 
 const DEFAULT_MEASURES = CHECK_IN_PRESETS.balance.measures;
 
@@ -94,6 +95,9 @@ function markCompletedToday(userEmail, scores) {
 
 export default function MorningCheckIn({ onComplete, todayRecord, userEmail, measures = DEFAULT_MEASURES }) {
   const MEASURES = measures;
+  // The organisation the day belongs to, stamped on the record so the org's own
+  // check-in reporting can see it. The record itself stays owner-only.
+  const activeClientId = useActiveClientId();
 
   // DB truth takes priority once loaded, but localStorage completion is a floor:
   // if the user just completed (localStorage says done) but the DB hasn't persisted yet
@@ -288,7 +292,7 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
         })
       : todayRecord?.id
         ? base44.entities.DailyCheckIn.update(todayRecord.id, completedPayload)
-        : base44.entities.DailyCheckIn.create({ user_email: userEmail, check_in_date: today, check_in_type: 'morning', ...completedPayload });
+        : base44.entities.DailyCheckIn.create({ user_email: userEmail, client_id: activeClientId || undefined, check_in_date: today, check_in_type: 'morning', ...completedPayload });
 
     directSave.catch(err => {
       // Fallback: try backend function if direct save fails
@@ -348,7 +352,7 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
       } else if (todayRecord?.id) {
         await base44.entities.DailyCheckIn.update(todayRecord.id, { ...scorePayload, morning_completed: true });
       } else {
-        await base44.entities.DailyCheckIn.create({ user_email: userEmail, check_in_date: getTodayET(), check_in_type: 'morning', morning_completed: true, ...scorePayload });
+        await base44.entities.DailyCheckIn.create({ user_email: userEmail, client_id: activeClientId || undefined, check_in_date: getTodayET(), check_in_type: 'morning', morning_completed: true, ...scorePayload });
       }
       setEditMode(false); setExpanded(false);
       onComplete?.(null, 'morning', scores);
