@@ -18,6 +18,7 @@ import {
 import {
   HOMEBASE_DEFAULTS,
   homebaseGet,
+  isHomebaseUrl,
   resolveUrl,
   rowsFrom,
   text,
@@ -129,10 +130,34 @@ export default async function (req: Request) {
         );
       }
 
+      const storedBaseUrl =
+        text(existing?.config?.api_base_url) || HOMEBASE_DEFAULTS.api_base_url;
       const baseUrl =
-        text(body.api_base_url) ||
-        text(existing?.config?.api_base_url) ||
-        HOMEBASE_DEFAULTS.api_base_url;
+        text(body.api_base_url) || storedBaseUrl || HOMEBASE_DEFAULTS.api_base_url;
+
+      // The address is caller-supplied: keep it on Homebase's official API host,
+      // and require the key again whenever it changes, so a saved credential can
+      // never be redirected to another server.
+      if (!isHomebaseUrl(baseUrl)) {
+        return Response.json(
+          {
+            error: "INVALID_BASE_URL",
+            message:
+              "The Homebase API address must be the official address, https://api.joinhomebase.com.",
+          },
+          { status: 400 }
+        );
+      }
+      if (!apiKey && baseUrl !== storedBaseUrl) {
+        return Response.json(
+          {
+            error: "KEY_REQUIRED",
+            message: "Re-enter the Homebase API key when the API address changes.",
+          },
+          { status: 400 }
+        );
+      }
+
       const authStyle =
         text(body.auth_style) ||
         text(existing?.config?.auth_style) ||

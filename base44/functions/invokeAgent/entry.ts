@@ -975,7 +975,7 @@ async function executeBulkAssignLearning(base44, user, params) {
   const adminOnly = ['Admin Level 1','Admin Level 2','Super Administrator','Partner Business Administrator','Platform Admin'];
   if (targetType === 'all_users' && !adminOnly.includes(user.app_role)) return { message: 'Only admins may assign learning to all users.' };
   if (targetType === 'team') { const dr = await getDirectReportEmails(base44, user); targetEmails = Array.from(dr); }
-  else if (targetType === 'specific_users') targetEmails = userEmails;
+  else if (targetType === 'specific_users') { const orgEmails = await getOrgEmails(base44, user); targetEmails = (Array.isArray(userEmails) ? userEmails : []).filter(e => orgEmails.has(e)); }
   else if (targetType === 'all_users') { const all = await base44.asServiceRole.entities.User.filter({ client_id: user.client_id }); targetEmails = all.map(u => u.email); }
   else if (targetType === 'division') { const div = await base44.asServiceRole.entities.User.filter({ client_id: user.client_id, division: user.division }); targetEmails = div.map(u => u.email); }
 

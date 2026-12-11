@@ -79,5 +79,15 @@ export async function resolveActingUser(
   }
   if (!target) return null;
 
+  // A proxy session is only trusted inside the caller's own client: a Super
+  // Administrator may not act as a person in another tenant, even when a stale
+  // or out-of-scope session row exists for them. Fail closed when either side
+  // has no client_id.
+  if (role !== "Platform Admin") {
+    const callerClient = caller?.client_id || caller?.data?.client_id || null;
+    const targetClient = target?.client_id || target?.data?.client_id || null;
+    if (!callerClient || callerClient !== targetClient) return null;
+  }
+
   return { user: target, email: target.email, impersonated: true };
 }

@@ -29,6 +29,19 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Target user not found' }, { status: 404 });
     }
 
+    // Tenant scope: a Super Administrator may only open a proxy session for a
+    // person in their own client — the same rule impersonateUser applies. Fail
+    // closed when either side has no client_id, so a session created here can
+    // never authorize acting as another organization's user.
+    if (user.app_role === 'Super Administrator') {
+      if (!user.client_id || targetUser.client_id !== user.client_id) {
+        return Response.json(
+          { error: 'Cannot impersonate user from different organization' },
+          { status: 403 }
+        );
+      }
+    }
+
     if (eventType === 'started') {
       // Create new impersonation log
       const log = await base44.asServiceRole.entities.ImpersonationLog.create({

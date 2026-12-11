@@ -25,6 +25,25 @@ export const HOMEBASE_DEFAULTS = {
   },
 };
 
+/**
+ * Homebase's own API host. The address is stored on a client's own connection,
+ * so it is caller-supplied: pinning it here means the tenant credential is only
+ * ever sent to Homebase itself, never to an address an administrator typed in.
+ */
+const HOMEBASE_HOST = "api.joinhomebase.com";
+
+export function isHomebaseUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return (
+      parsed.protocol === "https:" &&
+      parsed.hostname.toLowerCase() === HOMEBASE_HOST
+    );
+  } catch {
+    return false;
+  }
+}
+
 export const AUTH_STYLES = [
   { value: "bearer", label: "Authorization: Bearer <key>" },
   { value: "header", label: "x-api-key: <key>" },
@@ -102,9 +121,19 @@ export async function homebaseGet({
 }) {
   const target = new URL(url);
 
-  // The address and paths come from a client's own connection, so they are
-  // caller-supplied: refuse anything that is not a public http(s) host before
-  // the server fetches it (internal services, loopback, cloud metadata).
+  // The address comes from a client's own connection, so it is caller-supplied.
+  // Pin it to Homebase's official API host so a stored address can never carry
+  // the tenant's credential (or the server's request) anywhere else.
+  if (!isHomebaseUrl(target.toString())) {
+    const error: any = new Error(
+      "Homebase requests are limited to the official Homebase API address."
+    );
+    error.status = 400;
+    throw error;
+  }
+
+  // Then refuse anything that is not a public http(s) host before the server
+  // fetches it (internal services, loopback, cloud metadata).
   const addressCheck = await validateExternalUrlResolved(target.toString());
   if (!addressCheck.valid) {
     const error: any = new Error(

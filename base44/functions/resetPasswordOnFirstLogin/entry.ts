@@ -80,13 +80,27 @@ Deno.serve(async (req) => {
 
         const user = users[0];
 
-        // Verify temporary password: supports both hashed storage (new) and
-        // plaintext storage (legacy), using constant-time comparison.
+        // Verify the temporary password against a SHA-256 hash only. A stored
+        // value that is not a hash is legacy plaintext credential material: it is
+        // expired here on sight and never compared, so it can never be used to
+        // sign in.
+        const storedValue = String(user.temporary_password || '');
+        const isHashed = /^[0-9a-f]{64}$/i.test(storedValue);
+
+        if (!isHashed) {
+            if (storedValue) {
+                await base44.asServiceRole.entities.User
+                    .update(user.id, { temporary_password: null, must_reset_password: true })
+                    .catch(() => {});
+            }
+            return Response.json({
+                success: false,
+                error: 'Set your password with the secure reset link, or use "Forgot password" on the sign-in page.'
+            }, { status: 401 });
+        }
+
         const inputHash = await sha256(temporaryPassword);
-        const storedValue = user.temporary_password || '';
-        const hashMatches = constantTimeCompare(inputHash, storedValue);
-        const plaintextMatches = constantTimeCompare(temporaryPassword, storedValue);
-        if (!hashMatches && !plaintextMatches) {
+        if (!constantTimeCompare(inputHash, storedValue)) {
             return Response.json({ 
                 success: false, 
                 error: 'Invalid temporary password' 
