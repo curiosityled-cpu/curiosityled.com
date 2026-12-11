@@ -19,6 +19,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import {
   getICQuestions,
   questionsForIC,
+  withStandardMeasures,
   saveICCheckIn,
 } from '../../shared/icCheckIn.ts';
 import { loadTaxonomy } from '../../shared/roleTargeting.ts';
@@ -62,13 +63,16 @@ export default async function (req: Request): Promise<Response> {
       // The organisation's role list, so a roster title worded differently from
       // it still resolves to the role it belongs to.
       const taxonomy = ic.client_id ? await loadTaxonomy(serviceBase44, ic.client_id) : null;
+      // Only the questions aimed at this person's role reach them.
+      const icQuestions = questionsForIC(customQuestions, ic, taxonomy);
       return Response.json({
         ic_name: ic.name,
         team: ic.team || '',
         check_in_type: type,
-        measures,
-        // Only the questions aimed at this person's role reach them.
-        custom_questions: questionsForIC(customQuestions, ic, taxonomy),
+        // Nothing standard switched on and no questions for this role: the
+        // standard measures come back so the check-in is never empty.
+        measures: withStandardMeasures(client, measures, icQuestions),
+        custom_questions: icQuestions,
         questions_used: questionsUsed,
       });
     }

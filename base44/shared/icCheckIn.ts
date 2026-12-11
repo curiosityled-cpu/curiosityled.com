@@ -28,6 +28,22 @@ import { matchesAudience, resolveRoleProfile } from './roleTargeting.ts';
 
 const MEASURE_KEYS = ['energy', 'confidence', 'focus', 'load', 'growth'];
 
+/**
+ * The measures a staff check-in actually shows. With every standard measure
+ * switched off, the custom questions carry the check-in — but only for people
+ * whose role has questions. Where there are none, the preset's standard measures
+ * come back, so switching measures off never leaves someone with nothing to answer.
+ */
+export function withStandardMeasures(
+  client: any,
+  measures: any[],
+  customQuestions: any[]
+): any[] {
+  if (measures.length > 0 || (customQuestions || []).length > 0) return measures;
+  const presetId = client?.settings?.check_in_config?.preset_id || 'balance';
+  return (getPreset(presetId) || CHECK_IN_PRESETS.balance).measures;
+}
+
 export function getMeasuresForClient(client: any): any[] {
   const presetId = client?.settings?.check_in_config?.preset_id || 'balance';
   const preset = getPreset(presetId) || CHECK_IN_PRESETS.balance;

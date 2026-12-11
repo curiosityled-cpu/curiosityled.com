@@ -197,10 +197,6 @@ export default function CheckInScheduleCard() {
       toast.error("Choose at least one day to send check-ins.");
       return;
     }
-    if (draft.measures.length === 0) {
-      toast.error("Keep at least one standard measure switched on.");
-      return;
-    }
     setSaving(true);
     try {
       const settings = { ...(client.settings || {}) };
@@ -424,8 +420,8 @@ export default function CheckInScheduleCard() {
             <div>
               <p className="text-sm font-medium text-foreground">Standard measures</p>
               <p className="text-[11px] text-muted-foreground mt-0.5">
-                Choose any combination of the five measures for this organisation's check-ins.
-                Custom questions are controlled below.
+                Choose any combination of the five measures, or none at all when your custom
+                questions replace them. Custom questions are controlled below.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -453,7 +449,11 @@ export default function CheckInScheduleCard() {
             {draft.measures.length === 0 && (
               <div className="flex items-start gap-2 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
                 <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
-                <span>Keep at least one measure switched on — a check-in needs something to answer.</span>
+                <span>
+                  No standard measures — check-ins show only the custom questions. Anyone whose role
+                  has no custom questions still gets the standard measures, so no one is left with
+                  an empty check-in.
+                </span>
               </div>
             )}
           </div>

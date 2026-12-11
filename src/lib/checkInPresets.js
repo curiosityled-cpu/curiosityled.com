@@ -77,13 +77,32 @@ export const MEASURE_KEYS = ["energy", "confidence", "focus", "load", "growth"];
  */
 export function getEnabledMeasureKeys(checkInConfig) {
   const list = checkInConfig?.enabled_measures;
-  // An empty selection is not "no measures": a check-in with nothing to answer
-  // is not a check-in. It falls back to the preset's standard measures, so an
-  // organisation that saved an empty list still gets a usable check-in.
-  if (Array.isArray(list) && list.length > 0) return list;
+  // An explicit selection is respected exactly as saved, including an empty one:
+  // the organisation may have replaced the standard measures with its own custom
+  // questions. Only an organisation that never saved a selection gets them all.
+  if (Array.isArray(list)) return list;
   // A user's own daily check-in always keeps the standard measures; the legacy
   // "custom questions only" flag applies to frontline (IC) check-ins only.
   return MEASURE_KEYS;
+}
+
+/**
+ * The measures a check-in actually shows.
+ *
+ * With every standard measure switched off, the custom questions carry the
+ * check-in — but only for people whose role has questions. Where there are none,
+ * the standard measures come back, so turning measures off never leaves someone
+ * with an empty check-in.
+ *
+ * `customQuestions` is null while the applicable questions are still loading: the
+ * decision waits rather than guessing.
+ */
+export function withStandardMeasuresFallback(measures, standardMeasures, customQuestions) {
+  const enabled = measures || [];
+  if (enabled.length > 0) return enabled;
+  if (!Array.isArray(customQuestions)) return enabled;
+  if (customQuestions.length > 0) return enabled;
+  return standardMeasures?.length ? standardMeasures : enabled;
 }
 
 /** Whether the organization includes its custom questions in a check-in. */

@@ -126,13 +126,9 @@ export default function RetroactiveCheckInCard({ initialDate, initialType, editM
       }
       if (cancelled) return;
       setLookback(lb);
-      const presetMeasures = (CHECK_IN_PRESETS[presetId] || CHECK_IN_PRESETS.balance).measures;
-      setMeasures(
-        enabledKeys ? presetMeasures.filter((m) => enabledKeys.includes(m.key)) : presetMeasures
-      );
-      setLoading(false);
 
       // Custom questions for this tenant only (active; role + applies_to filtered client-side)
+      let applicable = [];
       try {
         const all = clientId
           ? await base44.entities.CheckInCustomQuestion.filter(
@@ -142,10 +138,21 @@ export default function RetroactiveCheckInCard({ initialDate, initialType, editM
             )
           : [];
         if (cancelled) return;
-        setCustomQs(all?.items || all || []);
+        applicable = all?.items || all || [];
       } catch {
-        if (!cancelled) setCustomQs([]);
+        if (cancelled) return;
+        applicable = [];
       }
+      setCustomQs(applicable);
+
+      const presetMeasures = (CHECK_IN_PRESETS[presetId] || CHECK_IN_PRESETS.balance).measures;
+      const selected = enabledKeys
+        ? presetMeasures.filter((m) => enabledKeys.includes(m.key))
+        : presetMeasures;
+      // Nothing standard selected and no custom questions to replace them: the
+      // standard measures come back, so a missed check-in is never empty.
+      setMeasures(selected.length === 0 && applicable.length === 0 ? presetMeasures : selected);
+      setLoading(false);
     };
     run();
     return () => {

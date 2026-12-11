@@ -9,7 +9,7 @@ import { saveCheckInToHistory } from "@/lib/checkInStore";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, Moon, ChevronRight, CheckCircle2, ChevronDown, ChevronUp, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CHECK_IN_PRESETS, SCALE_LABELS } from "@/lib/checkInPresets";
+import { CHECK_IN_PRESETS, SCALE_LABELS, withStandardMeasuresFallback } from "@/lib/checkInPresets";
 import { useCustomCheckInQuestions } from "@/hooks/useCustomCheckInQuestions";
 import CustomQuestionsCard from "@/components/checkin/CustomQuestionsCard";
 import RetroactiveCheckInCard from "@/components/checkin/RetroactiveCheckInCard";
@@ -231,8 +231,7 @@ function clearDraft(userEmail) {
   try { localStorage.removeItem(getDraftKey(userEmail)); } catch {}
 }
 
-export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goals = [], isActiveWindow = true, measures = DEFAULT_MEASURES }) {
-  const MEASURES = measures;
+export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goals = [], isActiveWindow = true, measures = DEFAULT_MEASURES, fallbackMeasures = DEFAULT_MEASURES }) {
   // The organisation the day belongs to, stamped on the record so the org's own
   // check-in reporting can see it. The record itself stays owner-only.
   const activeClientId = useActiveClientId();
@@ -254,7 +253,15 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
   const [editMode, setEditMode] = useState(false);
   const [editStep, setEditStep] = useState(1);
   const [showRetroactive, setShowRetroactive] = useState(false);
-  const { questions: customQs } = useCustomCheckInQuestions("evening");
+  const { questions: customQs, loading: customLoading } = useCustomCheckInQuestions("evening");
+  // With every standard measure switched off the custom questions carry the
+  // check-in; where this person's role has none, the standard measures come back
+  // so the check-in is never empty.
+  const MEASURES = withStandardMeasuresFallback(
+    measures,
+    fallbackMeasures,
+    customLoading ? null : customQs
+  );
   // AI-generated custom question texts (keyed by question_key) to persist in
   // questions_used so history shows the exact text shown that day.
   const aiQuestionTexts = Object.fromEntries(
@@ -309,11 +316,18 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
     if (stepRef.current >= 6) return;
 
     // An organization can switch every standard measure off (custom-questions-only
-    // check-ins). There are no measures to step through, so go straight to planning
-    // tomorrow rather than waiting on prompts that will never arrive.
+    // check-ins). With nothing standard to answer, the person's own questions are
+    // asked before planning tomorrow — and where their role has none, the standard
+    // measures are back in play and the normal flow runs.
     if (MEASURES.length === 0) {
+      if (customLoading) return;
       fetchInitiatedRef.current = true;
-      setStep(6);
+      if (isActiveWindow && customQs.length > 0) {
+        setStep(1);
+        setCustomPending(true);
+      } else {
+        setStep(6);
+      }
       return;
     }
 
@@ -343,7 +357,7 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
       .then(res => { clearTimeout(timeout); if (!cancelled) { setQuestions(res.data?.questions || null); setStep(1); } })
       .catch(() => { clearTimeout(timeout); if (!cancelled) setStep(1); });
     return () => { cancelled = true; clearTimeout(timeout); };
-  }, [alreadyDone, isActiveWindow, editMode, userEmail]);
+  }, [alreadyDone, isActiveWindow, editMode, userEmail, customLoading]);
 
   const handleMeasureNext = () => {
     if (step < MEASURES.length) { setStep(s => s + 1); return; }

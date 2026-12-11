@@ -10,7 +10,7 @@ import { saveCheckInToHistory } from "@/lib/checkInStore";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, Sun, ChevronRight, CheckCircle2, ChevronDown, ChevronUp, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CHECK_IN_PRESETS, SCALE_LABELS } from "@/lib/checkInPresets";
+import { CHECK_IN_PRESETS, SCALE_LABELS, withStandardMeasuresFallback } from "@/lib/checkInPresets";
 import { useCustomCheckInQuestions } from "@/hooks/useCustomCheckInQuestions";
 import CustomQuestionsCard from "@/components/checkin/CustomQuestionsCard";
 import RetroactiveCheckInCard from "@/components/checkin/RetroactiveCheckInCard";
@@ -93,8 +93,7 @@ function markCompletedToday(userEmail, scores) {
   } catch {}
 }
 
-export default function MorningCheckIn({ onComplete, todayRecord, userEmail, measures = DEFAULT_MEASURES }) {
-  const MEASURES = measures;
+export default function MorningCheckIn({ onComplete, todayRecord, userEmail, measures = DEFAULT_MEASURES, fallbackMeasures = DEFAULT_MEASURES }) {
   // The organisation the day belongs to, stamped on the record so the org's own
   // check-in reporting can see it. The record itself stays owner-only.
   const activeClientId = useActiveClientId();
@@ -126,7 +125,15 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
   const [editMode, setEditMode] = useState(false);
   const [editStep, setEditStep] = useState(1);
   const [showRetroactive, setShowRetroactive] = useState(false);
-  const { questions: customQs } = useCustomCheckInQuestions("morning");
+  const { questions: customQs, loading: customLoading } = useCustomCheckInQuestions("morning");
+  // With every standard measure switched off the custom questions carry the
+  // check-in; where this person's role has none, the standard measures come back
+  // so the check-in is never empty.
+  const MEASURES = withStandardMeasuresFallback(
+    measures,
+    fallbackMeasures,
+    customLoading ? null : customQs
+  );
   // AI-generated custom question texts (keyed by question_key) to persist in
   // questions_used so history shows the exact text shown that day.
   const aiQuestionTexts = Object.fromEntries(
@@ -189,6 +196,9 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
     // check-ins). With no measures to step through there is nothing to load, so the
     // card moves straight on instead of waiting on prompts it will never show.
     if (MEASURES.length === 0) {
+      // Nothing standard to answer. Wait for this person's questions before
+      // committing, since their absence puts the standard measures back.
+      if (customLoading) return;
       setStep(1);
       return;
     }
@@ -227,7 +237,7 @@ export default function MorningCheckIn({ onComplete, todayRecord, userEmail, mea
       });
 
     return () => { cancelled = true; clearTimeout(timeout); };
-  }, [alreadyDone, userEmail, todayRecord, editMode]);
+  }, [alreadyDone, userEmail, todayRecord, editMode, customLoading]);
 
   const currentMeasure = MEASURES[step - 1];
 

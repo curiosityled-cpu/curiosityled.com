@@ -66,7 +66,7 @@ export default function ManagerToday() {
   const activeClientId = useActiveClientId();
   const queryClient = useQueryClient();
   const { openWithContext } = useAtreusChat();
-  const { preset, presetId, client: clientOrg } = useManagerPreferences();
+  const { preset, standardMeasures, presetId, client: clientOrg } = useManagerPreferences();
   const [showSettings, setShowSettings] = useState(false);
   const [showWeeklyReflection, setShowWeeklyReflection] = useState(false);
 
@@ -425,6 +425,7 @@ export default function ManagerToday() {
           todayRecord={todayRecord}
           userEmail={user?.email}
           measures={preset.measures}
+          fallbackMeasures={standardMeasures}
           onComplete={handleCheckInComplete}
         />
       )}
@@ -451,6 +452,7 @@ export default function ManagerToday() {
           userEmail={user?.email}
           goals={goals}
           measures={preset.measures}
+          fallbackMeasures={standardMeasures}
           onComplete={handleCheckInComplete}
           isActiveWindow={isEveningWindow}
         />

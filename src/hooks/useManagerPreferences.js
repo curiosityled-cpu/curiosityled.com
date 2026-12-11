@@ -99,6 +99,9 @@ export function useManagerPreferences() {
 
   return {
     preset,
+    // The preset's full measure list, before the organisation's selection is
+    // applied — the fallback a check-in uses when nothing else is left to show.
+    standardMeasures: basePreset.measures,
     presetId: preset.id,
     orgPresetId,
     userPresetOverride,

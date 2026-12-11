@@ -15,6 +15,7 @@ import { resolveActiveClient } from '../../shared/tenantContext.ts';
 import {
   getICQuestions,
   questionsForIC,
+  withStandardMeasures,
   buildICCheckInCard,
   buildICCheckInEmailHTML,
   getGraphToken,
@@ -91,6 +92,9 @@ Deno.serve(async (req) => {
       for (const ic of all) {
         // Each person receives only the questions aimed at their own role.
         const icQuestions = questionsForIC(customQuestions, ic, taxonomy);
+        // Nothing standard switched on and no questions for this role: the
+        // standard measures come back so the card is never empty.
+        const icMeasures = withStandardMeasures(client, measures, icQuestions);
         const channel = ic.preferred_channel || 'both';
         const hasTeams = !!ic.teams_conversation_id;
         const wantsTeams = (channel === 'teams' || channel === 'both') && hasTeams;
@@ -101,7 +105,7 @@ Deno.serve(async (req) => {
         if (wantsTeams) {
           try {
             if (!graphToken) graphToken = await getGraphToken();
-            const card = buildICCheckInCard(ic, measures, icQuestions, type, questionsUsed);
+            const card = buildICCheckInCard(ic, icMeasures, icQuestions, type, questionsUsed);
             await sendCardToTeams(ic.teams_conversation_id, card, graphToken);
             entry.teams = 'sent';
           } catch (e: any) {
@@ -114,7 +118,7 @@ Deno.serve(async (req) => {
         if (wantsEmail && ic.email && ic.web_access_token) {
           const link = `${APP_URL}/ic-checkin?token=${ic.web_access_token}`;
           try {
-            const html = buildICCheckInEmailHTML(ic, measures, icQuestions, type, link);
+            const html = buildICCheckInEmailHTML(ic, icMeasures, icQuestions, type, link);
             await serviceBase44.integrations.Core.SendEmail({
               to: ic.email,
               subject: `Your daily check-in`,
