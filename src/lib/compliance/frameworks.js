@@ -8,6 +8,7 @@
  *
  * SOC 2: 2017 Trust Services Criteria (with the 2022 points of focus).
  * ISO/IEC 27001:2022: management system clauses 4–10 and Annex A (93 controls).
+ * ISO/IEC 42001:2023: AI management system clauses 4–10 and Annex A (38 controls).
  */
 
 export const FRAMEWORKS = [
@@ -26,6 +27,14 @@ export const FRAMEWORKS = [
     basis: "Clauses 4–10 and Annex A",
     unit: "requirements",
     note: "Certification covers the management system, not a checklist of controls. Annex A applicability is recorded in the Statement of Applicability.",
+  },
+  {
+    id: "iso42001",
+    label: "ISO/IEC 42001",
+    full: "ISO/IEC 42001:2023",
+    basis: "Clauses 4–10 and Annex A",
+    unit: "requirements",
+    note: "The AI management system. Annex A is a reference set of 38 AI controls selected through AI risk and impact assessment, and recorded in its own Statement of Applicability.",
   },
 ];
 
@@ -229,6 +238,90 @@ export const ISO_ANNEX_A = [
   { ref: "A.8.34", theme: "technological", title: "Protection of information systems during audit testing" },
 ];
 
+export const ISO42001_THEMES = [
+  { key: "management_system", label: "Management system", note: "Clauses 4–10 — how the AIMS itself is run" },
+  { key: "ai_policies", label: "Policies related to AI", note: "Annex A.2 — 3 controls" },
+  { key: "ai_organization", label: "Internal organisation", note: "Annex A.3 — 2 controls" },
+  { key: "ai_resources", label: "Resources for AI systems", note: "Annex A.4 — 5 controls" },
+  { key: "ai_impact", label: "Assessing impacts of AI systems", note: "Annex A.5 — 4 controls" },
+  { key: "ai_lifecycle", label: "AI system life cycle", note: "Annex A.6 — 9 controls" },
+  { key: "ai_data", label: "Data for AI systems", note: "Annex A.7 — 5 controls" },
+  { key: "ai_information", label: "Information for interested parties", note: "Annex A.8 — 4 controls" },
+  { key: "ai_use", label: "Use of AI systems", note: "Annex A.9 — 3 controls" },
+  { key: "ai_third_party", label: "Third-party and customer relationships", note: "Annex A.10 — 3 controls" },
+];
+
+export const ISO42001_CLAUSES = [
+  { ref: "4.1", title: "Understanding the organisation and its context" },
+  { ref: "4.2", title: "Understanding the needs and expectations of interested parties" },
+  { ref: "4.3", title: "Determining the scope of the AI management system" },
+  { ref: "4.4", title: "AI management system" },
+  { ref: "5.1", title: "Leadership and commitment" },
+  { ref: "5.2", title: "AI policy" },
+  { ref: "5.3", title: "Roles, responsibilities and authorities" },
+  { ref: "6.1", title: "Actions to address risks and opportunities" },
+  { ref: "6.1.2", title: "AI risk assessment" },
+  { ref: "6.1.3", title: "AI risk treatment" },
+  { ref: "6.1.4", title: "AI system impact assessment" },
+  { ref: "6.2", title: "AI objectives and planning to achieve them" },
+  { ref: "6.3", title: "Planning of changes" },
+  { ref: "7.1", title: "Resources" },
+  { ref: "7.2", title: "Competence" },
+  { ref: "7.3", title: "Awareness" },
+  { ref: "7.4", title: "Communication" },
+  { ref: "7.5", title: "Documented information" },
+  { ref: "8.1", title: "Operational planning and control" },
+  { ref: "8.2", title: "AI risk assessment" },
+  { ref: "8.3", title: "AI risk treatment" },
+  { ref: "8.4", title: "AI system impact assessment" },
+  { ref: "9.1", title: "Monitoring, measurement, analysis and evaluation" },
+  { ref: "9.2", title: "Internal audit" },
+  { ref: "9.3", title: "Management review" },
+  { ref: "10.1", title: "Continual improvement" },
+  { ref: "10.2", title: "Nonconformity and corrective action" },
+];
+
+export const ISO42001_ANNEX_A = [
+  { ref: "A.2.2", theme: "ai_policies", title: "AI policy" },
+  { ref: "A.2.3", theme: "ai_policies", title: "Alignment with other organisational policies" },
+  { ref: "A.2.4", theme: "ai_policies", title: "Review of the AI policy" },
+  { ref: "A.3.2", theme: "ai_organization", title: "AI roles and responsibilities" },
+  { ref: "A.3.3", theme: "ai_organization", title: "Reporting of concerns" },
+  { ref: "A.4.2", theme: "ai_resources", title: "Resource documentation" },
+  { ref: "A.4.3", theme: "ai_resources", title: "Data resources" },
+  { ref: "A.4.4", theme: "ai_resources", title: "Tooling resources" },
+  { ref: "A.4.5", theme: "ai_resources", title: "System and computing resources" },
+  { ref: "A.4.6", theme: "ai_resources", title: "Human resources" },
+  { ref: "A.5.2", theme: "ai_impact", title: "AI system impact assessment process" },
+  { ref: "A.5.3", theme: "ai_impact", title: "Documentation of AI system impact assessments" },
+  { ref: "A.5.4", theme: "ai_impact", title: "Assessing AI system impact on individuals or groups" },
+  { ref: "A.5.5", theme: "ai_impact", title: "Assessing societal impacts of AI systems" },
+  { ref: "A.6.1.2", theme: "ai_lifecycle", title: "Objectives for responsible development of AI systems" },
+  { ref: "A.6.1.3", theme: "ai_lifecycle", title: "Processes for responsible AI system design and development" },
+  { ref: "A.6.2.2", theme: "ai_lifecycle", title: "AI system requirements and specification" },
+  { ref: "A.6.2.3", theme: "ai_lifecycle", title: "Documentation of AI system design and development" },
+  { ref: "A.6.2.4", theme: "ai_lifecycle", title: "AI system verification and validation" },
+  { ref: "A.6.2.5", theme: "ai_lifecycle", title: "AI system deployment" },
+  { ref: "A.6.2.6", theme: "ai_lifecycle", title: "AI system operation and monitoring" },
+  { ref: "A.6.2.7", theme: "ai_lifecycle", title: "AI system technical documentation" },
+  { ref: "A.6.2.8", theme: "ai_lifecycle", title: "AI system recording of event logs" },
+  { ref: "A.7.2", theme: "ai_data", title: "Data for development and enhancement of AI systems" },
+  { ref: "A.7.3", theme: "ai_data", title: "Acquisition of data" },
+  { ref: "A.7.4", theme: "ai_data", title: "Quality of data for AI systems" },
+  { ref: "A.7.5", theme: "ai_data", title: "Data provenance" },
+  { ref: "A.7.6", theme: "ai_data", title: "Data preparation" },
+  { ref: "A.8.2", theme: "ai_information", title: "System documentation and information for users" },
+  { ref: "A.8.3", theme: "ai_information", title: "External reporting" },
+  { ref: "A.8.4", theme: "ai_information", title: "Communication of incidents" },
+  { ref: "A.8.5", theme: "ai_information", title: "Information for interested parties" },
+  { ref: "A.9.2", theme: "ai_use", title: "Processes for responsible use of AI systems" },
+  { ref: "A.9.3", theme: "ai_use", title: "Objectives for responsible use of AI systems" },
+  { ref: "A.9.4", theme: "ai_use", title: "Intended use of the AI system" },
+  { ref: "A.10.2", theme: "ai_third_party", title: "Allocating responsibilities" },
+  { ref: "A.10.3", theme: "ai_third_party", title: "Suppliers" },
+  { ref: "A.10.4", theme: "ai_third_party", title: "Customers" },
+];
+
 export const CONTROL_DOMAINS = [
   { value: "governance", label: "Governance and risk" },
   { value: "access", label: "Access control" },
@@ -313,3 +406,37 @@ export function soc2Criterion(ref) {
 export function isoEntry(ref) {
   return ISO_ANNEX_A.find((c) => c.ref === ref) || ISO_CLAUSES.find((c) => c.ref === ref) || null;
 }
+
+export function iso42001Entry(ref) {
+  return (
+    ISO42001_ANNEX_A.find((c) => c.ref === ref) ||
+    ISO42001_CLAUSES.find((c) => c.ref === ref) ||
+    null
+  );
+}
+
+/**
+ * The two ISO standards each carry their own Statement of Applicability: a
+ * clause and an Annex A control can share a reference, so the two lists are
+ * kept apart and every line records which standard it belongs to.
+ */
+export const SOA_STANDARDS = [
+  {
+    id: "iso27001",
+    label: "ISO/IEC 27001:2022",
+    short: "ISO/IEC 27001",
+    clauses: ISO_CLAUSES,
+    annex: ISO_ANNEX_A,
+    themes: ISO_THEMES,
+    blurb: "93 Annex A controls and 23 management-system clauses.",
+  },
+  {
+    id: "iso42001",
+    label: "ISO/IEC 42001:2023",
+    short: "ISO/IEC 42001",
+    clauses: ISO42001_CLAUSES,
+    annex: ISO42001_ANNEX_A,
+    themes: ISO42001_THEMES,
+    blurb: "38 AI controls and 27 management-system clauses.",
+  },
+];

@@ -6,7 +6,13 @@
  * reviewed it. A framework requirement is "covered" only when a control in the
  * register maps to it. Nothing in this file asserts compliance.
  */
-import { SOC2_CRITERIA, ISO_ANNEX_A, ISO_CLAUSES } from "./frameworks";
+import {
+  SOC2_CRITERIA,
+  ISO_ANNEX_A,
+  ISO_CLAUSES,
+  ISO42001_ANNEX_A,
+  ISO42001_CLAUSES,
+} from "./frameworks";
 
 const IMPLEMENTED = new Set(["implemented", "operating", "verified"]);
 const CLOSED_GAP = new Set(["resolved", "accepted"]);
@@ -71,6 +77,21 @@ export function isoCoverage(controls) {
   };
 }
 
+export function iso42001Coverage(controls) {
+  const refs = mappedRefs(controls, "iso42001");
+  const annex = ISO42001_ANNEX_A.filter((c) => refs.has(c.ref));
+  const clauses = ISO42001_CLAUSES.filter((c) => refs.has(c.ref));
+  return {
+    annexCovered: annex.length,
+    annexTotal: ISO42001_ANNEX_A.length,
+    clauseCovered: clauses.length,
+    clauseTotal: ISO42001_CLAUSES.length,
+    covered: annex.length + clauses.length,
+    total: ISO42001_ANNEX_A.length + ISO42001_CLAUSES.length,
+    coveredRefs: new Set([...annex, ...clauses].map((c) => c.ref)),
+  };
+}
+
 function pct(part, total) {
   if (!total) return 0;
   return Math.round((part / total) * 100);
@@ -110,6 +131,7 @@ export function computeReadiness({
 
   const soc2 = soc2Coverage(controls);
   const iso = isoCoverage(controls);
+  const iso42001 = iso42001Coverage(controls);
 
   const openGaps = gaps.filter((g) => !CLOSED_GAP.has(g?.status));
   const bySeverity = { critical: 0, high: 0, medium: 0, low: 0 };
@@ -119,6 +141,19 @@ export function computeReadiness({
   const resolvedGaps = gaps.length - openGaps.length;
 
   const approvedPolicies = policies.filter((p) => p?.status === "approved").length;
+
+  // Each standard has its own Statement of Applicability. Lines saved before the
+  // framework field existed belong to ISO/IEC 27001, which is what they were.
+  const soaFor = (framework) => {
+    const rows = soa.filter((s) => (s?.framework || "iso27001") === framework);
+    return {
+      total: rows.length,
+      decided: rows.filter((s) => s?.applicable && s.applicable !== "undetermined").length,
+      applicable: rows.filter((s) => s?.applicable === "applicable").length,
+    };
+  };
+  const soaByFramework = { iso27001: soaFor("iso27001"), iso42001: soaFor("iso42001") };
+
   const soaDecided = soa.filter((s) => s?.applicable && s.applicable !== "undetermined").length;
   const soaApplicable = soa.filter((s) => s?.applicable === "applicable").length;
 
@@ -138,8 +173,13 @@ export function computeReadiness({
     {
       key: "mapped",
       label: "Requirements mapped",
-      value: pct(soc2.covered + iso.covered, soc2.total + iso.total),
-      detail: `${soc2.covered + iso.covered} of ${soc2.total + iso.total} requirements have a mapped control`,
+      value: pct(
+        soc2.covered + iso.covered + iso42001.covered,
+        soc2.total + iso.total + iso42001.total
+      ),
+      detail: `${soc2.covered + iso.covered + iso42001.covered} of ${
+        soc2.total + iso.total + iso42001.total
+      } requirements have a mapped control`,
     },
     {
       key: "remediated",
@@ -191,11 +231,13 @@ export function computeReadiness({
     },
     soc2,
     iso,
+    iso42001,
     soa: {
       decided: soaDecided,
       total: soa.length,
       applicable: soaApplicable,
     },
+    soaByFramework,
   };
 }
 
@@ -217,12 +259,34 @@ export function auditorQuestions(readiness) {
       path: "/compliance/controls",
     },
     {
-      question: "Which Annex A controls do you exclude, and why?",
-      state: readiness.soa.decided === readiness.soa.total ? "ready" : "attention",
+      question: "Which ISO/IEC 42001 requirements does a control cover?",
+      state:
+        readiness.iso42001.covered === readiness.iso42001.total ? "ready" : "attention",
+      answer: `${readiness.iso42001.covered} of ${readiness.iso42001.total} AI management system requirements have at least one mapped control.`,
+      path: "/compliance/controls",
+    },
+    {
+      question: "Which ISO/IEC 27001 Annex A controls do you exclude, and why?",
+      state:
+        readiness.soaByFramework.iso27001.decided === readiness.soaByFramework.iso27001.total
+          ? "ready"
+          : "attention",
       answer:
-        readiness.soa.total === 0
-          ? "No Statement of Applicability started."
-          : `${readiness.soa.decided} of ${readiness.soa.total} entries decided.`,
+        readiness.soaByFramework.iso27001.total === 0
+          ? "No ISO/IEC 27001 Statement of Applicability started."
+          : `${readiness.soaByFramework.iso27001.decided} of ${readiness.soaByFramework.iso27001.total} entries decided.`,
+      path: "/compliance/soa",
+    },
+    {
+      question: "Which AI controls do you exclude, and why?",
+      state:
+        readiness.soaByFramework.iso42001.decided === readiness.soaByFramework.iso42001.total
+          ? "ready"
+          : "attention",
+      answer:
+        readiness.soaByFramework.iso42001.total === 0
+          ? "No ISO/IEC 42001 Statement of Applicability started."
+          : `${readiness.soaByFramework.iso42001.decided} of ${readiness.soaByFramework.iso42001.total} entries decided.`,
       path: "/compliance/soa",
     },
     {

@@ -15,7 +15,7 @@ const BLANK = {
   boundary_summary: "",
   audit_period_start: "",
   audit_period_end: "",
-  framework_targets: ["soc2", "iso27001"],
+  framework_targets: ["soc2", "iso27001", "iso42001"],
   in_scope_systems: [],
   out_of_scope: [],
   data_categories: [],
@@ -240,6 +240,7 @@ function ScopeBody() {
               {[
                 { id: "soc2", label: "SOC 2" },
                 { id: "iso27001", label: "ISO/IEC 27001" },
+                { id: "iso42001", label: "ISO/IEC 42001" },
               ].map((framework) => {
                 const active = (form.framework_targets || []).includes(framework.id);
                 return (

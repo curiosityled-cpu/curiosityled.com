@@ -1,7 +1,7 @@
 {
   "name": "ComplianceControl",
   "type": "object",
-  "description": "One control in the shared register, mapped to the SOC 2 criteria and ISO/IEC 27001 requirements it addresses. The register records what the control is meant to achieve, how it is operated, who owns it, and how confident the documentation is in it. A control is only 'verified' when operating evidence exists and an owner or auditor has confirmed it.",
+  "description": "One control in the shared register, mapped to the SOC 2 criteria and the ISO/IEC 27001 and ISO/IEC 42001 requirements it addresses. The register records what the control is meant to achieve, how it is operated, who owns it, and how confident the documentation is in it. A control is only 'verified' when operating evidence exists and an owner or auditor has confirmed it.",
   "properties": {
     "control_ref": {
       "type": "string",
@@ -65,7 +65,7 @@
     },
     "framework_mappings": {
       "type": "array",
-      "description": "Working mappings to the two frameworks. Each entry names the framework and the requirement reference it addresses.",
+      "description": "Working mappings to the three frameworks. Each entry names the framework and the requirement reference it addresses.",
       "items": {
         "type": "object",
         "properties": {
@@ -73,12 +73,13 @@
             "type": "string",
             "enum": [
               "soc2",
-              "iso27001"
+              "iso27001",
+              "iso42001"
             ]
           },
           "ref": {
             "type": "string",
-            "description": "Criterion or control reference, e.g. 'CC6.1', 'A.8.3' or '6.1'."
+            "description": "Criterion or control reference, e.g. 'CC6.1', 'A.8.3', '6.1' or 'A.6.2.4'."
           },
           "note": {
             "type": "string"

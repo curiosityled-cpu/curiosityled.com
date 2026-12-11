@@ -20,14 +20,19 @@
       "enum": [
         "soc2",
         "iso27001",
-        "both"
+        "iso42001",
+        "both",
+        "all"
       ],
       "enumColors": [
         "blue",
         "violet",
+        "purple",
+        "gray",
         "gray"
       ],
-      "default": "both"
+      "default": "both",
+      "description": "Which framework the request belongs to. 'both' means SOC 2 and ISO/IEC 27001; 'all' covers every framework documented in the scope."
     },
     "requested_by": {
       "type": "string",

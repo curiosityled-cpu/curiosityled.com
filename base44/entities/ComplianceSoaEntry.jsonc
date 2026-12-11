@@ -1,11 +1,24 @@
 {
   "name": "ComplianceSoaEntry",
   "type": "object",
-  "description": "One line of the ISO/IEC 27001:2022 Statement of Applicability. Every Annex A control and every management-system clause has a line, and each line records whether it applies and why. An entry left 'undetermined' is a decision not yet taken, which is exactly what the Statement exists to expose.",
+  "description": "One line of a Statement of Applicability, for ISO/IEC 27001:2022 or ISO/IEC 42001:2023. Every Annex A control and every management-system clause of the chosen standard has a line, and each line records whether it applies and why. An entry left 'undetermined' is a decision not yet taken, which is exactly what the Statement exists to expose.",
   "properties": {
+    "framework": {
+      "type": "string",
+      "enum": [
+        "iso27001",
+        "iso42001"
+      ],
+      "enumColors": [
+        "teal",
+        "violet"
+      ],
+      "default": "iso27001",
+      "description": "Which standard this line belongs to. A clause and an Annex A control can share a reference across the two standards, so every line names its own."
+    },
     "annex_ref": {
       "type": "string",
-      "description": "Reference in the standard, e.g. 'A.5.15' or '6.1'."
+      "description": "Reference in the standard, e.g. 'A.5.15', '6.1' or 'A.6.2.4'."
     },
     "theme": {
       "type": "string",
@@ -14,14 +27,32 @@
         "organizational",
         "people",
         "physical",
-        "technological"
+        "technological",
+        "ai_policies",
+        "ai_organization",
+        "ai_resources",
+        "ai_impact",
+        "ai_lifecycle",
+        "ai_data",
+        "ai_information",
+        "ai_use",
+        "ai_third_party"
       ],
       "enumColors": [
         "gray",
         "blue",
         "pink",
         "amber",
-        "teal"
+        "teal",
+        "violet",
+        "indigo",
+        "blue",
+        "purple",
+        "cyan",
+        "green",
+        "sky",
+        "yellow",
+        "orange"
       ],
       "description": "Which part of the standard the line belongs to."
     },

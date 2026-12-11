@@ -90,7 +90,7 @@ function HubBody() {
       icon: Table2,
       label: "Statement of Applicability",
       value: `${readiness.soa.decided} of ${readiness.soa.total}`,
-      detail: `${readiness.soa.applicable} marked applicable`,
+      detail: `${readiness.soaByFramework.iso27001.decided}/${readiness.soaByFramework.iso27001.total} ISO 27001 · ${readiness.soaByFramework.iso42001.decided}/${readiness.soaByFramework.iso42001.total} ISO 42001`,
       path: "/compliance/soa",
       tone: readiness.soa.total && readiness.soa.decided === readiness.soa.total ? "ready" : "gray",
     },
@@ -107,7 +107,7 @@ function HubBody() {
   return (
     <ComplianceShell
       title="Compliance readiness"
-      subtitle="SOC 2 and ISO/IEC 27001:2022 documentation for the Curiosity Led application scope."
+      subtitle="SOC 2, ISO/IEC 27001:2022 and ISO/IEC 42001:2023 documentation for the Curiosity Led application scope."
     >
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-[13px] text-rose-700">
@@ -117,9 +117,10 @@ function HubBody() {
 
       <ReadinessIndexCard readiness={readiness} />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-3">
         <FrameworkCoverageCard framework="soc2" coverage={readiness.soc2} />
         <FrameworkCoverageCard framework="iso27001" coverage={readiness.iso} />
+        <FrameworkCoverageCard framework="iso42001" coverage={readiness.iso42001} />
       </div>
 
       <div>

@@ -13,7 +13,9 @@ import { Field, TextInput, TextArea, SelectInput, RefPicker } from "@/components
 const FRAMEWORKS = [
   { value: "soc2", label: "SOC 2" },
   { value: "iso27001", label: "ISO/IEC 27001" },
-  { value: "both", label: "Both" },
+  { value: "iso42001", label: "ISO/IEC 42001" },
+  { value: "both", label: "SOC 2 and ISO/IEC 27001" },
+  { value: "all", label: "All frameworks" },
 ];
 
 const STATUSES = [

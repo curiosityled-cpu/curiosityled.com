@@ -12,6 +12,7 @@ import { Field, TextInput, TextArea, SelectInput, RefPicker } from "@/components
 import {
   CONTROL_DOMAINS, IMPLEMENTATION_STATUSES, VERIFICATION_STATUSES, REVIEW_CADENCES,
   SOC2_CRITERIA, SOC2_GROUPS, ISO_ANNEX_A, ISO_CLAUSES, ISO_THEMES,
+  ISO42001_ANNEX_A, ISO42001_CLAUSES, ISO42001_THEMES,
 } from "@/lib/compliance/frameworks";
 
 const SOC2_PICKER = SOC2_GROUPS.map((group) => ({
@@ -31,6 +32,21 @@ const ISO_PICKER = [
   ...ISO_THEMES.filter((t) => t.key !== "management_system").map((theme) => ({
     label: `${theme.label} (${theme.note})`,
     options: ISO_ANNEX_A.filter((c) => c.theme === theme.key).map((c) => ({
+      value: c.ref,
+      label: `${c.ref} — ${c.title}`,
+      chipLabel: c.ref,
+    })),
+  })),
+];
+
+const ISO42001_PICKER = [
+  {
+    label: "AI management system clauses",
+    options: ISO42001_CLAUSES.map((c) => ({ value: c.ref, label: `${c.ref} — ${c.title}`, chipLabel: c.ref })),
+  },
+  ...ISO42001_THEMES.filter((t) => t.key !== "management_system").map((theme) => ({
+    label: `${theme.label} (${theme.note})`,
+    options: ISO42001_ANNEX_A.filter((c) => c.theme === theme.key).map((c) => ({
       value: c.ref,
       label: `${c.ref} — ${c.title}`,
       chipLabel: c.ref,
@@ -70,6 +86,7 @@ function ControlsBody() {
   const [form, setForm] = useState(BLANK);
   const [soc2Refs, setSoc2Refs] = useState([]);
   const [isoRefs, setIsoRefs] = useState([]);
+  const [iso42001Refs, setIso42001Refs] = useState([]);
   const [formError, setFormError] = useState("");
 
   const load = async () => {
@@ -110,6 +127,7 @@ function ControlsBody() {
     setForm(BLANK);
     setSoc2Refs([]);
     setIsoRefs([]);
+    setIso42001Refs([]);
     setFormError("");
     setOpen(true);
   };
@@ -120,6 +138,7 @@ function ControlsBody() {
     const mappings = control.framework_mappings || [];
     setSoc2Refs(mappings.filter((m) => m.framework === "soc2").map((m) => m.ref));
     setIsoRefs(mappings.filter((m) => m.framework === "iso27001").map((m) => m.ref));
+    setIso42001Refs(mappings.filter((m) => m.framework === "iso42001").map((m) => m.ref));
     setFormError("");
     setOpen(true);
   };
@@ -151,6 +170,7 @@ function ControlsBody() {
       framework_mappings: [
         ...soc2Refs.map((ref) => ({ framework: "soc2", ref })),
         ...isoRefs.map((ref) => ({ framework: "iso27001", ref })),
+        ...iso42001Refs.map((ref) => ({ framework: "iso42001", ref })),
       ],
     };
     try {
@@ -189,7 +209,7 @@ function ControlsBody() {
   return (
     <ComplianceShell
       title="Control register"
-      subtitle="One register, mapped to both frameworks. A control is only verified when evidence exists and someone has confirmed it."
+      subtitle="One register, mapped to all three frameworks. A control is only verified when evidence exists and someone has confirmed it."
       action={
         <Button onClick={openNew} className="bg-[#0202ff] hover:bg-[#0101dd]">
           <Plus className="mr-1.5 h-4 w-4" />
@@ -255,6 +275,7 @@ function ControlsBody() {
             const mappings = control.framework_mappings || [];
             const soc2 = mappings.filter((m) => m.framework === "soc2").map((m) => m.ref);
             const iso = mappings.filter((m) => m.framework === "iso27001").map((m) => m.ref);
+            const iso42001 = mappings.filter((m) => m.framework === "iso42001").map((m) => m.ref);
             return (
               <button
                 key={control.id}
@@ -274,7 +295,7 @@ function ControlsBody() {
                       {control.owner_email ? ` · ${control.owner_email}` : " · no owner named"}
                       {mappings.length === 0 ? " · not mapped" : ` · ${mappings.length} mappings`}
                     </p>
-                    {(soc2.length > 0 || iso.length > 0) && (
+                    {(soc2.length > 0 || iso.length > 0 || iso42001.length > 0) && (
                       <div className="mt-1.5 flex flex-wrap gap-1">
                         {soc2.slice(0, 8).map((ref) => (
                           <span key={`s-${ref}`} className="rounded bg-blue-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-blue-700">
@@ -286,9 +307,14 @@ function ControlsBody() {
                             {ref}
                           </span>
                         ))}
-                        {soc2.length + iso.length > 16 && (
+                        {iso42001.slice(0, 8).map((ref) => (
+                          <span key={`a-${ref}`} className="rounded bg-violet-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-violet-700">
+                            {ref}
+                          </span>
+                        ))}
+                        {soc2.length + iso.length + iso42001.length > 16 && (
                           <span className="px-1 text-[10.5px] font-semibold text-gray-400">
-                            +{soc2.length + iso.length - 16}
+                            +{soc2.length + iso.length + iso42001.length - 16}
                           </span>
                         )}
                       </div>
@@ -442,6 +468,14 @@ function ControlsBody() {
                 onChange={setIsoRefs}
                 groups={ISO_PICKER}
                 placeholder="Map an Annex A control or clause…"
+              />
+            </Field>
+            <Field label="ISO/IEC 42001 requirements" className="sm:col-span-2">
+              <RefPicker
+                value={iso42001Refs}
+                onChange={setIso42001Refs}
+                groups={ISO42001_PICKER}
+                placeholder="Map an AI control or clause…"
               />
             </Field>
 
