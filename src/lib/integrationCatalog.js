@@ -20,11 +20,11 @@ export const INTEGRATION_CATALOG = [
   },
   {
     key: "teams",
-    name: "Atreus in Teams",
+    name: "Microsoft Tenant",
     category: "Collaboration",
     icon: "bot",
     description:
-      "Atreus answers and acts inside your Microsoft tenant, governed per client.",
+      "The Microsoft tenant Atreus answers and acts inside: identity links, permitted actions and context sources, governed per client.",
     dataTypes: ["Identity", "Actions"],
     credentialModel: "Tenant connection",
     path: "/teams-integration",

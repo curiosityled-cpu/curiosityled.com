@@ -244,29 +244,17 @@ function MVPLayoutInner({ children }) {
   // appended rather than living in NAV_CONFIG, and the filter below strips them
   // defensively for anyone not entitled to them.
   const blogNavItem = { label: 'Blog', path: '/BlogManager', icon: PenLine };
-  const teamsNavItem = { label: 'Atreus in Teams', path: '/teams-integration', icon: Bot };
   // Help is for everyone: it is the way back to an answer when a screen surprises you.
   const helpNavItem = { label: 'Help', path: '/help', icon: LifeBuoy };
-  // The support inbox is a Platform Admin surface until a delegated support role exists.
-  const supportNavItem = { label: 'Support Inbox', path: '/support-inbox', icon: LifeBuoy };
-  // Compliance documentation is the Platform Admin's own working file.
-  const complianceNavItem = { label: 'Compliance', path: '/compliance', icon: ShieldCheck };
-  // The integration library is where a client administrator connects its own
-  // systems. Each client keeps its own credentials, so the entry belongs to the
-  // administration group rather than to the platform console.
-  const isTenantAdminRole = ['Admin Level 1', 'Admin Level 2', 'Super Administrator', 'Platform Admin']
-    .includes(user?.app_role || user?.data?.app_role || user?.role);
-  const integrationsNavItem = { label: 'Integration library', path: '/integrations', icon: Plug };
+  // The support inbox, the compliance file and the integration library are one
+  // Platform Admin surface, reached through this single entry. The Microsoft
+  // tenant (Teams) console lives inside the integration library, not here.
+  const supportHubNavItem = { label: 'Support Hub', path: '/support-hub', icon: LifeBuoy };
   const extraNavItems = [
-    ...(isPlatformAdminRole ? [blogNavItem, supportNavItem, complianceNavItem] : []),
-    ...(isTenantAdminRole ? [integrationsNavItem] : []),
+    ...(isPlatformAdminRole ? [blogNavItem, supportHubNavItem] : []),
     helpNavItem,
-    ...(isPlatformAdminRole ? [teamsNavItem] : []),
   ];
-  const hiddenNavPaths = [
-    ...(isPlatformAdminRole ? [] : [blogNavItem.path, teamsNavItem.path]),
-    ...(isTenantAdminRole ? [] : [integrationsNavItem.path]),
-  ];
+  const hiddenNavPaths = isPlatformAdminRole ? [] : [blogNavItem.path, supportHubNavItem.path];
   const hasNavGroup = rawNavItems.some(item => item.group);
   const navItems = rawNavItems
     .map(item => item.group

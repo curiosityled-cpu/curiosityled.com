@@ -3,7 +3,9 @@
  * cards to frontline ICs for every client that has IC check-in automation
  * enabled in Client.settings.check_in_config.ic_automation_enabled.
  *
- * Called by the "IC Daily Check-In Automation" workflow (Mon–Fri, 3pm ET).
+ * Called hourly by the "IC Daily Check-In Automation" workflow. Each client's
+ * own check_in_config decides the days and the send times: the run only sends
+ * when the client's local hour matches the hour the administrator chose.
  * Uses the INTERNAL_FUNCTION_SECRET for auth (automation-to-automation).
  *
  * For each enabled client, reuses the same delivery logic as sendICCheckInCards:
@@ -14,6 +16,11 @@
  */
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { authorizeScheduledTask } from '../../shared/scheduledTaskAuth.ts';
+import {
+  checkInDayAllowed,
+  checkInDueNow,
+  tenantTimeZone,
+} from '../../shared/orgNotificationSettings.ts';
 import {
   getICQuestions,
   questionsForIC,
@@ -54,6 +61,23 @@ Deno.serve(async (req) => {
     for (const client of enabledClients) {
       const clientId = client.id;
       const checkInType = client?.settings?.check_in_config?.ic_automation_type || 'morning';
+      const timeZone = tenantTimeZone(client);
+
+      // The workflow runs hourly. The organisation's own days and send times
+      // decide whether this is the run that sends anything, so the schedule an
+      // administrator saved is the schedule that actually runs.
+      if (!checkInDayAllowed(client.settings, timeZone)) {
+        summary.push({ client_id: clientId, client_name: client.name, skipped: 'not_a_check_in_day' });
+        continue;
+      }
+
+      // "both" sends a morning card and an evening card, each at its own time.
+      const wanted = checkInType === 'both' ? ['morning', 'evening'] : [checkInType];
+      const types = wanted.filter((type) => checkInDueNow(client.settings, type, timeZone));
+      if (types.length === 0) {
+        summary.push({ client_id: clientId, client_name: client.name, skipped: 'outside_send_time' });
+        continue;
+      }
 
       try {
         const icRows = await serviceBase44.entities.ICRoster.filter({
@@ -61,9 +85,6 @@ Deno.serve(async (req) => {
           is_active: true,
           check_in_enabled: true,
         }).catch(() => []);
-
-        // "both" sends a morning card and an evening card to each IC.
-        const types = checkInType === 'both' ? ['morning', 'evening'] : [checkInType];
 
         // The organisation's role list, so a roster title worded differently from
         // it still resolves to the role it belongs to.

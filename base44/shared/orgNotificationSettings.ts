@@ -88,6 +88,64 @@ export function checkInCadenceAllowsToday(cadence, date = new Date()) {
   return true; // daily
 }
 
+// ── Check-in days and send times ────────────────────────────────────────────
+
+export const DEFAULT_CHECK_IN_DAYS = [1, 2, 3, 4, 5]; // Monday–Friday
+export const DEFAULT_MORNING_SEND_TIME = "08:00";
+export const DEFAULT_EVENING_SEND_TIME = "17:00";
+
+const WEEKDAY_SHORT = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+
+/** The tenant's own timezone, with the app's operating timezone as the fallback. */
+export function tenantTimeZone(client) {
+  return client?.business_timezone || "America/New_York";
+}
+
+/** Weekday index (0 = Sunday) on the tenant's own clock. */
+export function localWeekdayIndex(timeZone, date = new Date()) {
+  const short = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short" })
+    .format(date)
+    .toLowerCase();
+  return Math.max(0, WEEKDAY_SHORT.indexOf(short));
+}
+
+/** Hour of day (0–23) on the tenant's own clock. */
+export function localHour(timeZone, date = new Date()) {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-US", { timeZone, hour: "2-digit", hour12: false }).format(date)
+  );
+  return Number.isFinite(hour) ? hour % 24 : 0;
+}
+
+/** Days the organisation sends check-ins on. Unset means Monday–Friday. */
+export function checkInDays(settings) {
+  const days = settings?.check_in_config?.check_in_days;
+  return Array.isArray(days) && days.length ? days.map(Number) : DEFAULT_CHECK_IN_DAYS;
+}
+
+export function checkInDayAllowed(settings, timeZone, date = new Date()) {
+  return checkInDays(settings).includes(localWeekdayIndex(timeZone, date));
+}
+
+/** The hour a check-in type is sent at, on the organisation's own clock. */
+export function checkInSendHour(settings, type) {
+  const cfg = settings?.check_in_config || {};
+  const fallback = type === "evening" ? DEFAULT_EVENING_SEND_TIME : DEFAULT_MORNING_SEND_TIME;
+  const stored = type === "evening" ? cfg.evening_send_time : cfg.morning_send_time;
+  const hour = Number(String(stored || fallback).split(":")[0]);
+  return Number.isFinite(hour) ? hour : Number(fallback.split(":")[0]);
+}
+
+/**
+ * Whether this run is the one that should send this check-in type for this
+ * tenant. The reminder functions run hourly, so the tenant's local hour has to
+ * match the hour the administrator chose.
+ */
+export function checkInDueNow(settings, type, timeZone, date = new Date()) {
+  if (type !== "morning" && type !== "evening") return false;
+  return localHour(timeZone, date) === checkInSendHour(settings, type);
+}
+
 /** Weekday name in the app's operating timezone, matching the other automations. */
 export function weekdayName(date = new Date()) {
   return new Intl.DateTimeFormat("en-US", {

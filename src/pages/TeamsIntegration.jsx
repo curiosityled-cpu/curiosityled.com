@@ -114,7 +114,7 @@ export default function TeamsIntegration() {
 
   if (loading && !data) {
     return (
-      <MVPPageLayout title="Atreus in Teams" subtitle="Loading the tenant connection…">
+      <MVPPageLayout title="Microsoft Tenant" subtitle="Loading the tenant connection…">
         <LeadCard className="flex items-center justify-center py-16">
           <Loader2 className="h-5 w-5 animate-spin text-[var(--ld-muted)]" />
         </LeadCard>
@@ -124,7 +124,7 @@ export default function TeamsIntegration() {
 
   if (error) {
     return (
-      <MVPPageLayout title="Atreus in Teams">
+      <MVPPageLayout title="Microsoft Tenant">
         <LeadCard className="py-10 text-center">
           <ShieldAlert className="mx-auto h-6 w-6 text-rose-600" />
           <p className="mt-3 text-sm font-semibold text-[var(--ld-text)]">{error}</p>
@@ -141,7 +141,7 @@ export default function TeamsIntegration() {
 
   return (
     <MVPPageLayout
-      title="Atreus in Teams"
+      title="Microsoft Tenant"
       subtitle="Who Atreus is speaking to, what it may do, and what it is allowed to read."
       action={headerAction}
     >

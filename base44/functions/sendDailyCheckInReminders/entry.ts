@@ -1,6 +1,7 @@
 /**
  * sendDailyCheckInReminders
- * Runs twice daily: ~8am ET for morning check-in, ~5pm ET for evening check-in.
+ * Runs hourly; each organisation's check-in_config decides the days and the
+ * morning/evening send times (defaults: Mon–Fri, 8am and 5pm local).
  * For each manager user who hasn't completed that session today, sends reminders via:
  *   1. In-app Notification (bell icon with red dot)
  *   2. Email
@@ -16,6 +17,9 @@ import {
   settingsForUser,
   channelEnabled,
   checkInCadenceAllowsToday,
+  checkInDayAllowed,
+  checkInDueNow,
+  tenantTimeZone,
 } from '../../shared/orgNotificationSettings.ts';
 
 // Canonical app URL — the reminder lands on the Lead page when signed in, and on
@@ -76,6 +80,15 @@ Deno.serve(async (req) => {
       const cadence = org.check_in_config.default_cadence || 'daily';
 
       if (!checkInCadenceAllowsToday(cadence)) { skipped++; continue; }
+
+      // The reminder workflows run hourly. The organisation's own check-in days
+      // and send times decide whether this run reaches this person, so the
+      // schedule saved in Check-In Settings is the schedule that runs.
+      if (!body.ignore_schedule) {
+        const timeZone = tenantTimeZone(clientsById.get(user.client_id));
+        if (!checkInDayAllowed(org, timeZone)) { skipped++; continue; }
+        if (!checkInDueNow(org, checkInType, timeZone)) { skipped++; continue; }
+      }
 
       // ── Read user's notification preferences ──────────────────────────────────
       const notifPrefs = user.notification_preferences || {};

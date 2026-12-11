@@ -69,6 +69,7 @@ import IntegrationLibrary from './pages/IntegrationLibrary';
 import HomebaseIntegration from './pages/HomebaseIntegration';
 import HelpRequestDetail from './pages/HelpRequestDetail';
 import SupportInbox from './pages/SupportInbox';
+import SupportHub from './pages/SupportHub';
 import Reviews from './pages/Reviews';
 import MyPerformance from './pages/MyPerformance';
 import ComplianceHub from './pages/ComplianceHub';
@@ -298,6 +299,7 @@ const AuthenticatedApp = () => {
       <Route path="/help" element={<MVPPage><HelpCenter /></MVPPage>} />
       <Route path="/help/request/:id" element={<MVPPage><HelpRequestDetail /></MVPPage>} />
       <Route path="/support-inbox" element={<PlatformAdminOnly><MVPPage><SupportInbox /></MVPPage></PlatformAdminOnly>} />
+      <Route path="/support-hub" element={<PlatformAdminOnly><MVPPage><SupportHub /></MVPPage></PlatformAdminOnly>} />
       <Route path="/my-performance" element={<MVPPage><MyPerformance /></MVPPage>} />
       <Route path="/compliance" element={<MVPLayout><ComplianceHub /></MVPLayout>} />
       <Route path="/compliance/scope" element={<MVPLayout><ComplianceScope /></MVPLayout>} />

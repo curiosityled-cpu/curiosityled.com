@@ -1,13 +1,11 @@
 {
-  "name": "Morning Check-In Reminder",
-  "description": "Sends morning check-in reminders via email, Teams, Atreus nudge, and in-app notification to users who haven't completed their morning check-in yet.",
   "trigger": {
     "condition": null,
     "config": {
       "trigger_type": "scheduled",
       "events": [],
       "schedule_mode": "recurring",
-      "cron_expression": "0 13 * * 1-5",
+      "cron_expression": "0 * * * *",
       "one_time_date": null,
       "timezone": "UTC",
       "interval_value": null,
@@ -18,11 +16,13 @@
       "ends_after_count": null
     }
   },
+  "description": "Sends morning check-in reminders via email, Teams, Atreus nudge, and in-app notification to users who haven't completed their morning check-in yet. Runs hourly; each organisation's check-in days and morning send time decide when it actually reaches people.",
+  "name": "Morning Check-In Reminder",
   "definition": {
     "document": {
       "dsl": "1.0.0",
       "name": "morning_check_in_reminder",
-      "version": "1.0",
+      "version": "1.1",
       "namespace": "base44"
     },
     "do": [
@@ -35,7 +35,11 @@
               "check_in_type": "morning"
             }
           },
-          "then": "end"
+          "then": "end",
+          "x-base44": {
+            "title": "Send morning check-in reminders",
+            "description": "Reaches people at their organisation's morning send time"
+          }
         }
       }
     ]
