@@ -48,6 +48,7 @@ import {
 } from "lucide-react";
 import CheckInLookbackSetting from "@/components/performance-mgmt/CheckInLookbackSetting";
 import CheckInScheduleCard from "@/components/performance-mgmt/CheckInScheduleCard";
+import CheckInRhythmCard from "@/components/performance-mgmt/CheckInRhythmCard";
 import SendCheckInsCard from "@/components/performance-mgmt/SendCheckInsCard";
 import DefaultMeasuresCard from "@/components/performance-mgmt/DefaultMeasuresCard";
 import AudienceSelector from "@/components/checkin/AudienceSelector";
@@ -389,6 +390,7 @@ export default function CheckInSetupTab({ user }) {
   return (
     <div className="space-y-4">
       <CheckInScheduleCard />
+      <CheckInRhythmCard />
       <CheckInLookbackSetting />
       <DefaultMeasuresCard />
       <SendCheckInsCard user={currentUser} />

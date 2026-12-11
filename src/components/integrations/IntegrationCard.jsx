@@ -7,6 +7,7 @@ import {
   Clock,
   Database,
   Lock,
+  MessageSquare,
   Plug,
 } from "lucide-react";
 import { integrationStatusStyle } from "@/lib/integrationCatalog";
@@ -16,6 +17,7 @@ const ICONS = {
   bot: Bot,
   calendar: CalendarDays,
   database: Database,
+  message: MessageSquare,
 };
 
 /**

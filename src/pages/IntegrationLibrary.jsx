@@ -28,6 +28,8 @@ export default function IntegrationLibrary() {
   };
 
   const noteFor = (key) => {
+    if (key === "calendars") return "Connected in each person's account";
+    if (key === "slack") return "Ask us to enable";
     if (key !== "homebase") return null;
     if (loading && !data) return "Loading";
     return homebaseStatus === "idle" ? "Connect" : "Manage";

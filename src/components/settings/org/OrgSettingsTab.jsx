@@ -11,9 +11,7 @@ import { toast } from "sonner";
 import GoalsSection from "./GoalsSection";
 import AssessmentSection from "./AssessmentSection";
 import CoachingSection from "./CoachingSection";
-import CheckInRhythmSection from "./CheckInRhythmSection";
 import NotificationsSection from "./NotificationsSection";
-import IntegrationsSection from "./IntegrationsSection";
 import PrivacySection from "./PrivacySection";
 import GamificationSection from "./GamificationSection";
 import ReportingSection from "./ReportingSection";
@@ -148,14 +146,8 @@ export default function OrgSettingsTab() {
       <SuperAdminSection label="coaching settings">
         <CoachingSection {...sharedProps} />
       </SuperAdminSection>
-      <SuperAdminSection label="check-in rhythm settings">
-        <CheckInRhythmSection {...sharedProps} />
-      </SuperAdminSection>
       <SuperAdminSection label="notification settings">
         <NotificationsSection {...sharedProps} />
-      </SuperAdminSection>
-      <SuperAdminSection label="integration settings">
-        <IntegrationsSection {...sharedProps} />
       </SuperAdminSection>
       <SuperAdminSection label="privacy & visibility settings">
         <PrivacySection {...sharedProps} />

@@ -31,16 +31,28 @@ export const INTEGRATION_CATALOG = [
     status: "elsewhere",
   },
   {
-    key: "microsoft365",
-    name: "Microsoft 365 calendars",
+    key: "calendars",
+    name: "Calendars",
     category: "Calendar",
     icon: "calendar",
     description:
-      "Per-person Outlook calendar context, connected by each person in their own account.",
+      "Google Calendar and the other calendar providers your people use, each connected in that person's own account so meetings and availability stay current.",
     dataTypes: ["Meetings", "Availability"],
     credentialModel: "Per-person sign-in",
-    path: "/teams-integration",
-    status: "elsewhere",
+    path: null,
+    status: "personal",
+  },
+  {
+    key: "slack",
+    name: "Slack",
+    category: "Collaboration",
+    icon: "message",
+    description:
+      "Send check-in nudges, reminders and Atreus prompts into the Slack channels your teams already work in.",
+    dataTypes: ["Nudges", "Channels"],
+    credentialModel: "Workspace connection",
+    path: null,
+    status: "available",
   },
   {
     key: "sftp",
@@ -62,6 +74,8 @@ export const STATUS_STYLES = {
   idle: { label: "Not connected", className: "bg-gray-500/10 text-gray-600 border-gray-500/20" },
   elsewhere: { label: "Set up in its console", className: "bg-gray-500/10 text-gray-600 border-gray-500/20" },
   managed: { label: "Platform-managed", className: "bg-gray-500/10 text-gray-600 border-gray-500/20" },
+  personal: { label: "Per person", className: "bg-blue-500/10 text-blue-700 border-blue-500/20" },
+  available: { label: "Available", className: "bg-violet-500/10 text-violet-700 border-violet-500/20" },
 };
 
 export function integrationStatusStyle(key) {
