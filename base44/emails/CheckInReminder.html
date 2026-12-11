@@ -1,0 +1,66 @@
+<mjml>
+  <mj-head>
+    <mj-title>Your {{check_in_label}} check-in is ready</mj-title>
+    <mj-preview>Two minutes to set your day, or to capture what actually happened.</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Arial, Helvetica, sans-serif" />
+      <mj-section background-color="#ffffff" padding="0 36px" />
+      <mj-text color="#0a0a0a" font-size="15px" line-height="1.6" padding="0" />
+      <mj-button background-color="#0202ff" color="#ffffff" border-radius="12px" font-weight="700" inner-padding="14px 28px" align="left" />
+      <mj-class name="h" font-weight="700" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#121317">
+    <!-- Header band -->
+    <mj-section background-color="#0202ff" padding="20px 36px">
+      <mj-column>
+        <mj-table>
+          <tr>
+            <td style="width:40px; vertical-align:middle;">
+              <img src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/69b887847_CuriosityLedIcon_20241030_085533_0000.png" alt="Curiosity Led" width="32" height="32" style="display:block; border-radius:8px;" />
+            </td>
+            <td style="vertical-align:middle; padding-left:12px; color:#ffffff; font-family:Arial, Helvetica, sans-serif; font-size:16px; font-weight:700;">
+              Curiosity Led
+            </td>
+          </tr>
+        </mj-table>
+      </mj-column>
+    </mj-section>
+
+    <!-- Headline -->
+    <mj-section padding="40px 36px 8px">
+      <mj-column>
+        <mj-text mj-class="h" font-size="30px" line-height="1.2" color="#0a0a0a">
+          Your {{check_in_label}} check-in is ready, {{first_name}}.
+        </mj-text>
+        <mj-text color="#6b7280" font-size="16px" padding="12px 0 0">
+          Two minutes to set your day, or to capture what actually happened.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <!-- Body -->
+    <mj-section padding="12px 36px 0">
+      <mj-column>
+        <mj-text>
+          Your daily check-in is waiting. The questions you answer today are the ones tied to your role, so Atreus can follow your priorities and spot patterns worth talking about.
+        </mj-text>
+        <mj-button href="{{check_in_url}}" padding="24px 0 8px">
+          Start your {{check_in_label}} check-in
+        </mj-button>
+      </mj-column>
+    </mj-section>
+
+    <!-- Footer band -->
+    <mj-section background-color="#121317" padding="32px 36px">
+      <mj-column>
+        <mj-text color="#9ca3af" font-size="13px" line-height="1.6">
+          You are receiving this because you are a member of Curiosity Led. Manage your reminder preferences in Settings, then Notifications.
+        </mj-text>
+        <mj-text color="#6b7280" font-size="13px" padding="8px 0 0">
+          <a href="https://curiosityled.ai/Settings" style="color:#9ca3af; text-decoration:underline;">Manage notification preferences</a>
+        </mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

@@ -77,7 +77,10 @@ export const MEASURE_KEYS = ["energy", "confidence", "focus", "load", "growth"];
  */
 export function getEnabledMeasureKeys(checkInConfig) {
   const list = checkInConfig?.enabled_measures;
-  if (Array.isArray(list)) return list;
+  // An empty selection is not "no measures": a check-in with nothing to answer
+  // is not a check-in. It falls back to the preset's standard measures, so an
+  // organisation that saved an empty list still gets a usable check-in.
+  if (Array.isArray(list) && list.length > 0) return list;
   // A user's own daily check-in always keeps the standard measures; the legacy
   // "custom questions only" flag applies to frontline (IC) check-ins only.
   return MEASURE_KEYS;

@@ -57,7 +57,6 @@ Deno.serve(async (req) => {
     const reminderMessage = isMorning
       ? "Start your day with intention. Your morning check-in takes 2 minutes and helps Atreus support you better today."
       : "Wrap up your day. Your evening check-in captures what actually happened — Big 3 priorities + reflection scores.";
-    const reminderCta = isMorning ? 'Complete morning check-in' : 'Complete evening check-in';
 
     // Fetch all manager-role users (those who use the daily rhythm feature)
     const allUsers = await base44.asServiceRole.entities.User.list('-created_date', 500).catch(() => []);
@@ -155,31 +154,23 @@ Deno.serve(async (req) => {
       }
 
       // ── 2. Email ─────────────────────────────────────────────────────────────
+      // Sent as the app's own designed template rather than hand-written HTML:
+      // the platform renders it inbox-safe, the subject carries no emoji, and it
+      // goes out as a transactional message so a reminder is never treated as
+      // marketing. A failed send is logged as an error, not a quiet warning.
       if (emailEnabled) {
         dispatches.push(
           base44.asServiceRole.integrations.Core.SendEmail({
             to: email,
-            subject: reminderTitle,
-            body: `
-              <div style="font-family: -apple-system, BlinkMacSystemFont, 'Inter', Arial, sans-serif; max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e5e7eb;">
-                <div style="background: #0202ff; padding: 24px 32px;">
-                  <h1 style="color: #ffffff; margin: 0; font-size: 20px; font-weight: 700;">${reminderTitle}</h1>
-                </div>
-                <div style="padding: 28px 32px;">
-                  <p style="color: #374151; font-size: 15px; line-height: 1.6; margin: 0 0 20px;">${reminderMessage}</p>
-                  <a href="${APP_URL}/today"
-                     style="display: inline-block; background: #0202ff; color: #ffffff; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px;">
-                    ${reminderCta} →
-                  </a>
-                  <p style="color: #9ca3af; font-size: 13px; margin: 24px 0 0;">
-                    You're receiving this because you're a member of Curiosity Led. Check-ins take about 2 minutes.<br/>
-                    <a href="${APP_URL}/Settings" style="color: #6b7280;">Manage notification preferences</a>
-                  </p>
-                </div>
-              </div>
-            `,
-            from_name: 'Atreus · Curiosity Led',
-          }).catch(err => console.warn(`[reminder] Email failed for ${email}:`, err.message))
+            template_name: 'CheckInReminder',
+            variables: {
+              first_name: String(user.full_name || '').trim().split(' ')[0] || 'there',
+              check_in_label: isMorning ? 'morning' : 'evening',
+              check_in_url: `${APP_URL}/today`,
+            },
+            category: 'transactional',
+            from_name: 'Curiosity Led',
+          }).catch(err => console.error(`[reminder] Email failed for ${email}:`, err.message))
         );
       }
 
