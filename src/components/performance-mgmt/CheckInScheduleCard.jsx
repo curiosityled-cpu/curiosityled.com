@@ -111,6 +111,28 @@ export default function CheckInScheduleCard() {
     (async () => {
       try {
         const row = await base44.entities.Client.get(activeClientId);
+
+        // This card is the source of truth for the organisation's check-in
+        // schedule, so the stored value is kept equal to what it shows: a time
+        // saved with minutes (before the card rounded to the hour) is written
+        // back as the whole hour it actually sends on.
+        const cfgNow = row?.settings?.check_in_config || {};
+        const fixes = {};
+        for (const key of ["morning_send_time", "evening_send_time"]) {
+          const stored = cfgNow[key];
+          if (stored && toWholeHour(stored) !== stored) fixes[key] = toWholeHour(stored);
+        }
+        if (Object.keys(fixes).length) {
+          const settings = { ...(row.settings || {}) };
+          settings.check_in_config = { ...cfgNow, ...fixes };
+          try {
+            await base44.entities.Client.update(row.id, { settings });
+            row.settings = settings;
+          } catch {
+            // Display still rounds to the hour; the next save writes it back.
+          }
+        }
+
         if (active) setClient(row);
       } catch {
         if (active) setClient(null);
