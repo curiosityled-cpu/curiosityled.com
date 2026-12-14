@@ -2,9 +2,10 @@ import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
-import { RefreshCw, CheckCircle, AlertCircle } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { useActiveClientId } from "@/components/contexts/ClientContext";
+import ProfileRecoveryScreen from "@/components/ProfileRecoveryScreen";
 
 /**
  * FirstLoginLinker
@@ -27,10 +28,13 @@ export default function FirstLoginLinker() {
     }
   }, [user?.email, user?.id]);
 
-  const attemptLink = async () => {
-    // Skip if already checked in this session
+  const attemptLink = async ({ force = false } = {}) => {
+    // Skip if already checked in this session — unless the person asked to retry,
+    // which must look again rather than replay the stored outcome.
     const linkCheckKey = `link_checked_${user.id}`;
-    if (sessionStorage.getItem(linkCheckKey)) {
+    if (force) {
+      sessionStorage.removeItem(linkCheckKey);
+    } else if (sessionStorage.getItem(linkCheckKey)) {
       return;
     }
 
@@ -92,27 +96,29 @@ export default function FirstLoginLinker() {
     return null;
   }
 
+  // A failed link is a recovery state, not a dead end: the person can look
+  // again or sign out instead of being stuck behind the message.
+  if (error) {
+    return (
+      <ProfileRecoveryScreen
+        title="Profile not available"
+        message={error}
+        onRetry={() => attemptLink({ force: true })}
+      />
+    );
+  }
+
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <Card className="max-w-md w-full mx-4">
         <CardContent className="pt-6">
-          {linking && (
-            <div className="text-center py-8">
-              <RefreshCw className="w-12 h-12 animate-spin text-blue-600 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold mb-2">Finalizing Setup</h3>
-              <p className="text-gray-600">
-                Linking your profile...
-              </p>
-            </div>
-          )}
-
-          {error && (
-            <div className="text-center py-8">
-              <AlertCircle className="w-12 h-12 text-red-600 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold mb-2">Profile Not Available</h3>
-              <p className="text-gray-600">{error}</p>
-            </div>
-          )}
+          <div className="text-center py-8">
+            <RefreshCw className="w-12 h-12 animate-spin text-blue-600 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold mb-2">Finalizing Setup</h3>
+            <p className="text-gray-600">
+              Linking your profile...
+            </p>
+          </div>
         </CardContent>
       </Card>
     </div>

@@ -1,6 +1,7 @@
 import React from 'react';
-import { Building2, Loader2, ArrowRight, ShieldAlert } from 'lucide-react';
+import { Building2, Loader2, ArrowRight } from 'lucide-react';
 import { useClient } from '@/components/contexts/ClientContext';
+import ProfileRecoveryScreen from '@/components/ProfileRecoveryScreen';
 
 /**
  * Holds back a partner administrator's screens until they have chosen which
@@ -8,9 +9,19 @@ import { useClient } from '@/components/contexts/ClientContext';
  * the server returns `needs_selection` and no active client for exactly this case.
  */
 export default function ClientSelectionGate({ children }) {
-  const { needsSelection, blockedReason, authorizedClients, selectClient, switching } = useClient();
+  const {
+    needsSelection,
+    blockedReason,
+    authorizedClients,
+    selectClient,
+    switching,
+    refreshContext,
+  } = useClient();
 
-  if (needsSelection) {
+  // Nothing to choose from is the same dead end as no organisation at all.
+  const hasPortfolio = (authorizedClients || []).length > 0;
+
+  if (needsSelection && hasPortfolio) {
     return (
       <div className="mx-auto flex max-w-2xl flex-col items-center px-6 py-20">
         <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-[#0202ff]/10">
@@ -52,20 +63,15 @@ export default function ClientSelectionGate({ children }) {
     );
   }
 
-  // A partner whose portfolio resolved to nothing is not shown an empty app.
-  if (blockedReason === 'TENANT_NOT_ASSIGNED' && !needsSelection) {
+  // No organisation — or a portfolio that resolved to nothing — is a recovery
+  // state with two ways out, never an empty app with an unresponsive shell.
+  if (blockedReason === 'TENANT_NOT_ASSIGNED' || (needsSelection && !hasPortfolio)) {
     return (
-      <div className="mx-auto flex max-w-md flex-col items-center px-6 py-20 text-center">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50">
-          <ShieldAlert className="h-6 w-6 text-amber-600" />
-        </div>
-        <h1 className="mb-2 text-xl font-bold text-gray-900 dark:text-gray-100">
-          No organisation assigned
-        </h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          Your account is not yet linked to an organisation. Ask your administrator to assign one.
-        </p>
-      </div>
+      <ProfileRecoveryScreen
+        title="No organisation assigned"
+        message="Your account is not linked to an organisation yet. Ask your administrator to assign one, then retry — or sign out and use another account."
+        onRetry={refreshContext}
+      />
     );
   }
 
