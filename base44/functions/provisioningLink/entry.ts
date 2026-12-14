@@ -16,17 +16,25 @@ import { crypto } from "https://deno.land/std@0.224.0/crypto/mod.ts";
  */
 Deno.serve(async (req) => {
   const requestId = crypto.randomUUID();
+  let user = null;
   
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    user = await base44.auth.me();
 
-    // Tenant comes from the resolver, never from the browser's membership copy.
-    const callerClientId = (await resolveActiveClient(base44, user)).client_id;
-    
     if (!user) {
       console.error(`[${requestId}] No authenticated user`);
       return Response.json({ error: 'Unauthorized', requestId }, { status: 401 });
+    }
+
+    // Tenant comes from the resolver, never from the browser's membership copy.
+    // A resolver failure means "no tenant", not a broken link request — the
+    // profile lookup below falls back to the address instead.
+    let callerClientId = null;
+    try {
+      callerClientId = (await resolveActiveClient(base44, user)).client_id;
+    } catch (resolveError) {
+      console.error(`[${requestId}] Tenant resolution failed:`, resolveError.message);
     }
 
     const body = await req.json();
