@@ -144,7 +144,21 @@
     },
     "client_id": {
       "type": "string",
-      "description": "ID of the client organization this user belongs to",
+      "description": "ID of the client organization this user belongs to \u2014 their primary client, the one the rest of the app reads.",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "Platform Admin"
+          }
+        }
+      }
+    },
+    "client_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Every client organization this person belongs to, held as shared membership rather than a switch. The first entry is their primary client_id; a person with only a client_id and no list is a single-client member as before.",
       "rls": {
         "update": {
           "user_condition": {

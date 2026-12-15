@@ -1,7 +1,7 @@
 {
   "name": "EmployeeAssignment",
   "type": "object",
-  "description": "Effective-dated assignment of a staff member (employee) to a customer account. Supports many-to-many: one employee can be assigned to multiple accounts, and one account can have multiple employees. The reporting hierarchy is preserved independently via the User entity and ICRoster.manager_email. This entity records who works on which account, not who reports to whom.",
+  "description": "Effective-dated assignment of a staff member (employee) to a customer account. Supports many-to-many: one employee can be assigned to multiple accounts, and one account can have multiple employees. The reporting hierarchy is preserved independently via the User entity and ICRoster.manager_email. This entity records who works on which account, not who reports to whom. Membership of the client itself (administrative staff who work across every customer) is held on the person's client_ids, not here.",
   "properties": {
     "client_id": {
       "type": "string",
@@ -35,6 +35,10 @@
     "customer_account_name": {
       "type": "string",
       "description": "Name of the customer account (denormalized for display)"
+    },
+    "assignment_email": {
+      "type": "string",
+      "description": "Optional email this person uses at this customer. Tied to this one customer assignment and never replaces the person's account email, which remains their login identity."
     },
     "role_on_account": {
       "type": "string",

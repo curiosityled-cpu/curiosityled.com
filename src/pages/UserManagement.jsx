@@ -121,6 +121,7 @@ function UserManagement({ embedded = false }) {
   const [editingUser, setEditingUser] = useState(null);
   const [originalEditingUser, setOriginalEditingUser] = useState(null);
   const [clients, setClients] = useState([]);
+  const [customerAccounts, setCustomerAccounts] = useState([]);
   const [partners, setPartners] = useState([]);
   const [addonRoles, setAddonRoles] = useState([]);
   const [allCertifications, setAllCertifications] = useState([]);
@@ -175,14 +176,16 @@ function UserManagement({ embedded = false }) {
       if (response.data?.success) setUsers(response.data.users);
       reloadStaff();
 
-      const [clientsList, partnersList, addonRolesList, certsList, extAssessmentsList] = await Promise.all([
+      const [clientsList, partnersList, addonRolesList, certsList, extAssessmentsList, accountsList] = await Promise.all([
         base44.entities.Client.list('-created_date'),
         base44.entities.Partner.list('-created_date'),
         base44.entities.CustomRole.filter({ is_addon: true, is_active: true }),
         base44.entities.Certification.filter({ status: 'verified' }),
-        base44.entities.ExternalAssessmentResult.filter({ status: 'verified' })
+        base44.entities.ExternalAssessmentResult.filter({ status: 'verified' }),
+        base44.entities.CustomerAccount.list('-created_date')
       ]);
       setClients(clientsList || []);
+      setCustomerAccounts(accountsList || []);
       setPartners(partnersList || []);
       setAddonRoles(addonRolesList || []);
       setAllCertifications(certsList || []);
@@ -230,9 +233,15 @@ function UserManagement({ embedded = false }) {
     try {
       const response = await base44.functions.invoke('getUserById', { userId: user.id });
       if (response.data?.success) {
-        const u = response.data.user;
+        const assignments = (response.data.assignments || []).map((a) => ({
+          client_id: a.client_id,
+          customer_account_id: a.customer_account_id,
+          customer_name: a.customer_account_name || '',
+          email: a.assignment_email || '',
+        }));
+        const u = { ...response.data.user, customer_assignments: assignments };
         setEditingUser(u);
-        setOriginalEditingUser({ ...u });
+        setOriginalEditingUser({ ...u, customer_assignments: assignments.map((a) => ({ ...a })) });
         setShowEditUserModal(true);
       }
       else toast.error(response.data?.error || 'User not found');
@@ -244,7 +253,7 @@ function UserManagement({ embedded = false }) {
       // Separate privileged fields (routed to dedicated functions) from
       // regular editable fields (sent to updateUserById).
       const { full_name, email, created_date, updated_date, id,
-              app_role, client_id, partner_id, custom_role_id,
+              app_role, client_id, client_ids, customer_assignments, partner_id, custom_role_id,
               ...editableData } = userData;
 
       const errors = [];
@@ -291,14 +300,29 @@ function UserManagement({ embedded = false }) {
         } catch (e) { errors.push(`Role: ${e.message || 'failed'}`); }
       }
 
-      // 3. Route client_id change through assignUserToClient
-      if (client_id !== undefined && originalEditingUser?.client_id !== client_id) {
-        if (client_id) {
-          try {
-            const clientResp = await base44.functions.invoke('assignUserToClient', { user_id: userId, client_id });
-            if (clientResp.data?.error) errors.push(`Client: ${clientResp.data.error}`);
-          } catch (e) { errors.push(`Client: ${e.message || 'failed'}`); }
-        }
+      // 3. Save the editable name and the client / customer memberships together.
+      const assignmentKey = (list) => JSON.stringify((list || [])
+        .map(a => [a.customer_account_id, a.client_id, (a.email || '').trim().toLowerCase()])
+        .sort());
+      const originalClientIds = originalEditingUser?.client_ids
+        || (originalEditingUser?.client_id ? [originalEditingUser.client_id] : []);
+      const assignmentsChanged =
+        (userData.full_name || '') !== (originalEditingUser?.full_name || '') ||
+        JSON.stringify([...(userData.client_ids || [])].sort()) !== JSON.stringify([...originalClientIds].sort()) ||
+        assignmentKey(userData.customer_assignments) !== assignmentKey(originalEditingUser?.customer_assignments);
+
+      if (assignmentsChanged) {
+        try {
+          const assignResp = await base44.functions.invoke('userClientAssignments', {
+            userId,
+            full_name: userData.full_name,
+            client_ids: userData.client_ids || originalClientIds,
+            customer_assignments: userData.customer_assignments || [],
+          });
+          if (!assignResp.data?.success) {
+            errors.push(assignResp.data?.error || 'Failed to save client assignments');
+          }
+        } catch (e) { errors.push(`Client assignments: ${e.message || 'failed'}`); }
       }
 
       // 4. Route custom_role_id change through assignAddonRole
@@ -976,6 +1000,11 @@ function UserManagement({ embedded = false }) {
         editingUser={editingUser} setEditingUser={setEditingUser}
         onSave={handleUpdateUser} clients={clients} partners={partners}
         addonRoles={addonRoles} isPlatformAdmin={isPlatformAdmin} allUsers={users}
+        customerAccounts={customerAccounts}
+        onCustomerCreated={async () => {
+          const accounts = await base44.entities.CustomerAccount.list('-created_date');
+          setCustomerAccounts(accounts || []);
+        }}
       />
 
       <Dialog open={showAssignRoleModal} onOpenChange={setShowAssignRoleModal}>

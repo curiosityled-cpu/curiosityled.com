@@ -39,7 +39,12 @@ Deno.serve(async (req) => {
     // A person is aligned to their canonical tenant id, falling back to the
     // legacy field so a half-written account is still found (or still hidden).
     const tenantOf = (u) => u?.data?.client_id || u?.client_id || null;
-    users = users.filter(u => tenantOf(u) === callerClientId);
+    // A person can belong to several clients at once, so they appear in each of
+    // the organizations they were assigned to, not only their primary one.
+    const belongsTo = (u) =>
+      tenantOf(u) === callerClientId ||
+      (Array.isArray(u?.client_ids) && u.client_ids.includes(callerClientId));
+    users = users.filter(belongsTo);
 
     // Platform Admin accounts are never shown in the user management of a
     // client or partner client: only a Platform Admin may see them at all.

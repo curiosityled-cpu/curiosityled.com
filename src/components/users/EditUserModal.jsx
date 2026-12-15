@@ -6,8 +6,9 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import RoleAlignmentFields from "@/components/users/RoleAlignmentFields";
+import ClientCustomerAssignments from "@/components/users/ClientCustomerAssignments";
 
-export default function EditUserModal({ open, onOpenChange, editingUser, setEditingUser, onSave, clients, partners, addonRoles, isPlatformAdmin, allUsers = [] }) {
+export default function EditUserModal({ open, onOpenChange, editingUser, setEditingUser, onSave, clients, partners, addonRoles, isPlatformAdmin, allUsers = [], customerAccounts = [], onCustomerCreated }) {
   if (!editingUser) return null;
 
   // Users eligible to be a manager: same client, different person
@@ -23,8 +24,12 @@ export default function EditUserModal({ open, onOpenChange, editingUser, setEdit
           <div className="grid md:grid-cols-2 gap-4">
             <div>
               <Label>Full Name</Label>
-              <Input value={editingUser.full_name || ''} disabled className="bg-gray-50 text-gray-500" />
-              <p className="text-xs text-gray-400 mt-1">Managed by the auth system — cannot be edited here</p>
+              <Input
+                value={editingUser.full_name || ''}
+                onChange={(e) => setEditingUser({ ...editingUser, full_name: e.target.value })}
+                placeholder="Full name"
+              />
+              <p className="text-xs text-gray-400 mt-1">Shown across the app. Their sign-in email is unchanged.</p>
             </div>
 
             <div>
@@ -61,16 +66,21 @@ export default function EditUserModal({ open, onOpenChange, editingUser, setEdit
               </Select>
             </div>
 
-            <div>
-              <Label>Client Organization</Label>
-              <Select value={editingUser.client_id || 'none'} onValueChange={(value) => setEditingUser({ ...editingUser, client_id: value === 'none' ? null : value })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No Client</SelectItem>
-                  {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
+            <ClientCustomerAssignments
+              clients={clients}
+              customerAccounts={customerAccounts}
+              clientIds={editingUser.client_ids || (editingUser.client_id ? [editingUser.client_id] : [])}
+              assignments={editingUser.customer_assignments || []}
+              onCustomerCreated={onCustomerCreated}
+              onChange={(next) => setEditingUser({
+                ...editingUser,
+                client_ids: next.clientIds,
+                client_id: next.clientIds.includes(editingUser.client_id)
+                  ? editingUser.client_id
+                  : (next.clientIds[0] || null),
+                customer_assignments: next.assignments,
+              })}
+            />
 
             <div>
               <Label>Partner Organization</Label>

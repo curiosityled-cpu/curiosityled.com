@@ -63,9 +63,16 @@ Deno.serve(async (req) => {
     const safeUser = { ...targetUser };
     for (const field of SENSITIVE_FIELDS) delete safeUser[field];
 
+    // Their customer assignments, so the editor can show what is already saved.
+    const assignments = await base44.asServiceRole.entities.EmployeeAssignment.filter({
+      employee_email: targetUser.email,
+      employee_type: 'app_user'
+    });
+
     return Response.json({
       success: true,
-      user: safeUser
+      user: safeUser,
+      assignments: assignments || []
     });
 
   } catch (error) {
