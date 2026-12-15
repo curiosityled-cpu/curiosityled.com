@@ -4,6 +4,7 @@ import html2canvas from "html2canvas";
 import { useAuth } from "@/components/useAuth";
 import { base44 } from "@/api/base44Client";
 import { useActiveClientId } from "@/components/contexts/ClientContext";
+import useHubDataSources from "@/hooks/useHubDataSources";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -66,6 +67,7 @@ import WellbeingContextHeader from "@/components/intelligence/WellbeingContextHe
 import OrgHealthStates from "@/components/intelligence/OrgHealthStates";
 import OrgFollowThroughCard from "@/components/intelligence/OrgFollowThroughCard";
 import AccountEffectivenessSection from "@/components/intelligence/AccountEffectivenessSection";
+import HubSourcesSection from "@/components/intelligence/HubSourcesSection";
 
 // ── DEMO SNAPSHOT MODE ─────────────────────────────────────────────────────
 // DISABLED — demo data was being injected into decision-facing views (the
@@ -98,6 +100,14 @@ const PRIORITY_COLORS = {
 export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
   const { isPlatformAdmin, isSuperAdmin } = useAuth();
   const activeClientId = useActiveClientId();
+  // The Hub's source list is read from the server, never assembled here: a
+  // figure cannot be shown without the source that produced it.
+  const {
+    data: dataSources,
+    loading: dataSourcesLoading,
+    error: dataSourcesError,
+    refresh: refreshDataSources,
+  } = useHubDataSources(activeClientId);
   const clientId = activeClientId;
   const navigate = useNavigate();
   const { openWithContext } = useAtreusChat();
@@ -936,6 +946,7 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
     if (id === 'talent-pipeline' || id === 'leader-profiles') return 'talent';
     if (id === 'workforce' || id === 'engagement') return 'workforce';
     if (id === 'account-effectiveness') return 'account';
+    if (id === 'data-sources') return 'enterprise';
     return null;
   };
   const scrollToSection = (id) => {
@@ -952,15 +963,10 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  // Data confidence calculation
-  const dataConfidenceParts = [
-    filteredData.assessments.length > 0,
-    metrics.totalGoals > 0,
-    metrics.totalJourneys > 0,
-    rawData.workforceMetrics?.length > 0,
-    rawData.workforceMetrics?.[0]?.enps_score != null,
-  ].filter(Boolean).length;
-  const dataConfidencePct = Math.round((dataConfidenceParts / 5) * 100);
+  // Data confidence is the server's read of what is actually connected for this
+  // tenant — platform-native record sets plus external connections. It is no
+  // longer inferred from which internal lists happen to be non-empty.
+  const dataConfidencePct = dataSources?.summary?.confidence_pct ?? 0;
 
   const hasWorkforceData = rawData.workforceMetrics?.length > 0;
   const hasEngagementData = hasWorkforceData && rawData.workforceMetrics[0]?.enps_score != null;
@@ -991,6 +997,8 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
           assessments={filteredData.assessments}
           workforceMetrics={rawData.workforceMetrics}
           onScrollTo={scrollToSection}
+          dataSources={dataSources}
+          dataSourcesLoading={dataSourcesLoading}
         />
       </motion.div>
 
@@ -1238,7 +1246,19 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
 
         const lensSections = {
           'hrbp': [<HRBPLensContent appRole={appRole} />],
-          'enterprise': [EnterpriseSummarySection, OrgHealthSection, WellbeingSection, FollowThroughSection],
+          'enterprise': [
+            EnterpriseSummarySection,
+            OrgHealthSection,
+            WellbeingSection,
+            FollowThroughSection,
+            <HubSourcesSection
+              key="data-sources"
+              dataSources={dataSources}
+              loading={dataSourcesLoading}
+              error={dataSourcesError}
+              onRefresh={refreshDataSources}
+            />,
+          ],
           talent: [TalentSection],
           workforce: [WorkforceEngagementSection],
           account: [<AccountEffectivenessSection key="account-effectiveness" />],

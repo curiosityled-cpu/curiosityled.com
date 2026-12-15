@@ -9,7 +9,7 @@ import { managerEffectivenessIndex } from "@/lib/managerEffectiveness";
  * Each card has a one-line interpretation and a clear trend delta.
  * Priority chips are active controls: clicking them scrolls AND highlights.
  */
-export default function HubExecutivePulse({ metrics, assessments = [], workforceMetrics = [], onScrollTo }) {
+export default function HubExecutivePulse({ metrics, assessments = [], workforceMetrics = [], onScrollTo, dataSources = null, dataSourcesLoading = false }) {
   const [expandedAlert, setExpandedAlert] = useState(null);
   const [openHowMeasuredTop, setOpenHowMeasuredTop] = useState(null);
 
@@ -24,15 +24,16 @@ export default function HubExecutivePulse({ metrics, assessments = [], workforce
     ? Math.round(((readyNowCount + readySoonCount * 0.5) / assessments.length) * 100)
     : null;
 
-  const dataConnected = [
-    assessments.length > 0,
-    metrics.totalGoals > 0,
-    metrics.totalJourneys > 0,
-    hasWorkforceData,
-    hasEngagementData,
-  ];
-  const dataConfidencePct = Math.round((dataConnected.filter(Boolean).length / 5) * 100);
-  const connectedSignals = ["Capability", "Execution", "Development", "Workforce", "Engagement"].filter((_, i) => dataConnected[i]);
+  // Real connected sources only. The Hub does not score its own coverage from an
+  // assumption: the list comes from this tenant's own records and its own stored
+  // connections, and any source flagged as simulated is discarded on sight.
+  const allSources = (dataSources?.sources || []).filter((s) => s && s.simulated !== true);
+  const connectedSources = allSources.filter((s) => s.connected);
+  const externalSources = allSources.filter((s) => s.kind === "integration");
+  const externalConnected = externalSources.filter((s) => s.connected);
+  const missingSources = allSources.filter((s) => !s.connected).map((s) => s.label);
+  const dataConfidencePct = dataSources?.summary?.confidence_pct ?? 0;
+  const platformOnly = allSources.length === 0 || externalConnected.length === 0;
 
   // One-line interpretations
   const meInterpretation =
@@ -52,9 +53,11 @@ export default function HubExecutivePulse({ metrics, assessments = [], workforce
                           "Thin bench — prioritise succession slate review";
 
   const confidenceInterpretation =
-    dataConfidencePct >= 80 ? "Full platform signals connected" :
-    dataConfidencePct >= 40 ? `Platform-native only — ${5 - connectedSignals.length} signal${5 - connectedSignals.length > 1 ? "s" : ""} not connected` :
-                               "Limited data — connect HRIS and engagement for full picture";
+    dataSourcesLoading ? "Reading connected sources…" :
+    allSources.length === 0 ? "No sources connected — nothing above is backed by data" :
+    platformOnly ? "Platform-native only — no external system connected" :
+    dataConfidencePct >= 80 ? "Full picture — platform and external sources connected" :
+                               `${externalConnected.length} of ${externalSources.length} external sources connected`;
 
   const scorecards = [
     {
@@ -112,13 +115,17 @@ export default function HubExecutivePulse({ metrics, assessments = [], workforce
       bg: "bg-slate-50 border-slate-200",
       valueBg: dataConfidencePct >= 60 ? "text-slate-600" : "text-slate-500",
       label: "Data Confidence",
-      value: `${dataConfidencePct}%`,
-      sub: `${connectedSignals.length} of 5 signals active`,
+      value: dataSourcesLoading ? "…" : `${dataConfidencePct}%`,
+      sub: allSources.length === 0
+        ? "no sources read"
+        : `${connectedSources.length} of ${allSources.length} sources connected`,
       interpretation: confidenceInterpretation,
-      howMeasured: `Hub-wide signal coverage: ${connectedSignals.length > 0 ? connectedSignals.join(", ") + " connected." : "No signals connected yet."} Missing: ${["Capability","Execution","Development","Workforce","Engagement"].filter((_,i) => !dataConnected[i]).join(", ") || "none"}. Low confidence means all metrics should be treated as directional only.`,
-      trend: dataConfidencePct >= 60 ? "up" : "neutral",
+      howMeasured: allSources.length > 0
+        ? `Read from this organisation's own records and connections. Connected: ${connectedSources.map((s) => s.label).join(", ") || "none"}. Not connected: ${missingSources.join(", ") || "none"}. Teams and Slack report adoption and cadence only — never message content.`
+        : "No source has been read for this organisation, so no confidence can be stated.",
+      trend: platformOnly ? "neutral" : "up",
       trendColor: "text-slate-400",
-      scrollTo: "workforce",
+      scrollTo: "data-sources",
       size: "quiet",
     },
   ];
@@ -209,6 +216,15 @@ export default function HubExecutivePulse({ metrics, assessments = [], workforce
                 <div className="text-[11px] text-gray-500 mt-0.5 leading-snug">{card.interpretation}</div>
                 <div className="text-[11px] text-gray-400 mt-1 leading-snug">{card.sub}</div>
               </button>
+              {/* Provenance — every figure states what it is built from */}
+              <div className="mt-1.5 text-[10px] text-gray-400 flex items-center gap-1">
+                <Database className="w-2.5 h-2.5" />
+                {allSources.length === 0
+                  ? "No source connected"
+                  : platformOnly
+                    ? "Platform-native records only"
+                    : `Platform-native + ${externalConnected.length} external`}
+              </div>
               {/* How measured */}
               <button
                 onClick={(e) => { e.stopPropagation(); setOpenHowMeasuredTop(prev => prev === card.id ? null : card.id); }}
