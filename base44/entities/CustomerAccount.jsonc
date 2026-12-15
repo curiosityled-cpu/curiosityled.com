@@ -1,7 +1,7 @@
 {
   "name": "CustomerAccount",
   "type": "object",
-  "description": "A customer account served by a BPO tenant (e.g. Flat Bridge LTD). Each BPO tenant (Client) can serve multiple customer accounts. Staff are assigned to accounts via EmployeeAssignment, and managers are assigned portfolio visibility via ManagerPortfolio. This entity sits beneath the Client (tenant) level and is distinct from the Client entity itself.",
+  "description": "A customer account served by a BPO tenant (e.g. Flat Bridge LTD). Each BPO tenant (Client) can serve multiple customer accounts. Staff are assigned to accounts via EmployeeAssignment, and managers are assigned portfolio visibility via ManagerPortfolio. This entity sits beneath the Client (tenant) level and is distinct from the Client entity itself. It also carries the account's contractual people terms, so attrition can be read against the ceiling the client actually signed, per account rather than as a blended company average.",
   "properties": {
     "client_id": {
       "type": "string",
@@ -62,6 +62,22 @@
       "type": "string",
       "format": "date",
       "description": "When the account engagement ends (if known)"
+    },
+    "contract_headcount": {
+      "type": "number",
+      "description": "Headcount the client is contracted for on this account. Used as the denominator for this account's attrition rate; when empty, assigned headcount is used instead."
+    },
+    "contract_attrition_threshold_pct": {
+      "type": "number",
+      "description": "Attrition ceiling written into this account's contract, in percent. Empty means the tenant-wide default applies. Compared with voluntary_leavers_12m, never guessed."
+    },
+    "voluntary_leavers_12m": {
+      "type": "number",
+      "description": "People who left this account voluntarily in the last 12 months, as counted by the operator. Empty means attrition is unknown for this account, not zero."
+    },
+    "replacement_cost_override": {
+      "type": "number",
+      "description": "Cost of replacing one person on this account, when it differs from the tenant's default (for example a higher-skilled or certified role)."
     },
     "notes": {
       "type": "string",

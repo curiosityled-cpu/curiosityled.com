@@ -1,0 +1,184 @@
+{
+  "name": "WorkforceAssumption",
+  "type": "object",
+  "description": "The tenant's own seat-economics assumptions, entered once and used by every exposure figure the Hub shows. One record per client. Kept as a record rather than a hidden constant so an executive can see, change and challenge the number behind a dollar figure: an unexplained cost destroys trust faster than no cost at all.",
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "description": "ID of the client (tenant) these assumptions belong to. Canonical tenant partition key."
+    },
+    "currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "CAD",
+        "AUD"
+      ],
+      "default": "USD",
+      "description": "Currency every cost figure is shown in."
+    },
+    "replacement_cost": {
+      "type": "number",
+      "default": 15000,
+      "description": "Fully loaded cost of replacing one frontline person: recruitment, onboarding, training and ramp-up. The published range is roughly 10,000 to 20,000 direct, closer to 46,000 once lost productivity is included."
+    },
+    "baseline_annual_attrition_pct": {
+      "type": "number",
+      "default": 30,
+      "description": "This tenant's own annualised attrition before any risk adjustment. Industry agent attrition runs 30 to 45 percent, so the default sits at the low end and must be replaced with the tenant's real number."
+    },
+    "ramp_months": {
+      "type": "number",
+      "default": 3,
+      "description": "Months before a new hire reaches full productivity. Used to explain replacement cost, never to score a person."
+    },
+    "productivity_loss_pct": {
+      "type": "number",
+      "default": 40,
+      "description": "Share of full productivity lost during ramp. Shown as context beside the replacement cost."
+    },
+    "contract_attrition_threshold_pct": {
+      "type": "number",
+      "description": "Tenant-wide default attrition ceiling written into customer contracts, used for any account that does not set its own."
+    },
+    "updated_by_email": {
+      "type": "string",
+      "description": "Administrator who last changed the assumptions."
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the assumptions were last changed, so a figure can always be traced to the model that produced it."
+    }
+  },
+  "required": [
+    "client_id"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 1"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.client_id": "{{user.data.client_id}}"
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 1"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    }
+  }
+}

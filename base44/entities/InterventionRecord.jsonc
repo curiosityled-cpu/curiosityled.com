@@ -1,0 +1,324 @@
+{
+  "name": "InterventionRecord",
+  "type": "object",
+  "description": "One leadership intervention, recorded when it is decided rather than after it works, so its effect can be measured rather than claimed. This is the Hub's decision layer: what was done, on which account or team, by whom, what change was expected, and what actually moved. Records are kept rather than overwritten because the recurring history is the evidence.",
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "description": "ID of the client (tenant) this intervention belongs to. Canonical tenant partition key."
+    },
+    "title": {
+      "type": "string",
+      "description": "What was done, in one line (e.g. 'Weekly 1:1 cadence reset with Shift A team leads')."
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "account",
+        "team",
+        "org"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "gray"
+      ],
+      "default": "account",
+      "description": "What the intervention was applied to. The measured effect is computed against exactly this population."
+    },
+    "account_id": {
+      "type": "string",
+      "description": "Customer account the intervention targets, when scope is account."
+    },
+    "account_name": {
+      "type": "string",
+      "description": "Account name as it was at the time, so the ledger still reads correctly after a rename."
+    },
+    "manager_email": {
+      "type": "string",
+      "description": "Manager whose team the intervention targets, when scope is team."
+    },
+    "intervention_type": {
+      "type": "string",
+      "enum": [
+        "one_on_one_cadence",
+        "manager_coaching",
+        "manager_training",
+        "schedule_change",
+        "workload_rebalance",
+        "recognition",
+        "career_conversation",
+        "hiring",
+        "other"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "indigo",
+        "teal",
+        "amber",
+        "pink",
+        "green",
+        "gray",
+        "gray"
+      ],
+      "default": "one_on_one_cadence",
+      "description": "The kind of intervention, so interventions of the same kind can be compared with each other over time."
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "First day the intervention was in place. The 'before' window ends the day before."
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Last day it ran. Empty means it is still running, and the 'after' window is the most recent 14 days."
+    },
+    "owner_email": {
+      "type": "string",
+      "description": "Person accountable for the intervention. A decision with no owner is not a decision."
+    },
+    "hypothesis": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "What was expected to change and why, written before the result is known."
+    },
+    "metric_key": {
+      "type": "string",
+      "enum": [
+        "participation",
+        "high_load"
+      ],
+      "enumColors": [
+        "blue",
+        "amber"
+      ],
+      "default": "participation",
+      "description": "Which scoped measure the effect is read against. Participation is a behaviour, high-load is a gated group share; neither is ever a score of a person."
+    },
+    "expected_effect_pct": {
+      "type": "number",
+      "description": "Expected change in percentage points. Compared with the measured change so an unmet expectation stays visible instead of being quietly reframed."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "planned",
+        "active",
+        "completed",
+        "abandoned"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "green",
+        "red"
+      ],
+      "default": "active",
+      "description": "planned - agreed but not started; active - running; completed - finished and measurable; abandoned - stopped, kept in the record with its reason."
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Who logged the intervention."
+    }
+  },
+  "required": [
+    "client_id",
+    "title",
+    "start_date",
+    "owner_email"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 1"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "data.owner_email": "{{user.email}}"
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 1"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "data.owner_email": "{{user.email}}"
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 1"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "data.owner_email": "{{user.email}}"
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Admin Level 2"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    }
+  }
+}

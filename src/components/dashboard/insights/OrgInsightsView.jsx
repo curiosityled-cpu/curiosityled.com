@@ -67,6 +67,8 @@ import WellbeingContextHeader from "@/components/intelligence/WellbeingContextHe
 import OrgHealthStates from "@/components/intelligence/OrgHealthStates";
 import OrgFollowThroughCard from "@/components/intelligence/OrgFollowThroughCard";
 import AccountEffectivenessSection from "@/components/intelligence/AccountEffectivenessSection";
+import WorkforceExposureSection from "@/components/intelligence/WorkforceExposureSection";
+import InterventionLedgerSection from "@/components/intelligence/InterventionLedgerSection";
 import HubSourcesSection from "@/components/intelligence/HubSourcesSection";
 
 // ── DEMO SNAPSHOT MODE ─────────────────────────────────────────────────────
@@ -1261,7 +1263,11 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
           ],
           talent: [TalentSection],
           workforce: [WorkforceEngagementSection],
-          account: [<AccountEffectivenessSection key="account-effectiveness" />],
+          account: [
+            <WorkforceExposureSection key="workforce-exposure" />,
+            <AccountEffectivenessSection key="account-effectiveness" />,
+            <InterventionLedgerSection key="intervention-ledger" />,
+          ],
         };
 
         return (

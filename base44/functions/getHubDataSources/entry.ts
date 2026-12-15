@@ -110,6 +110,8 @@ export default async function (req: Request): Promise<Response> {
       teamsAuditRaw,
       syncRecordsRaw,
       connectionsRaw,
+      assumptionRaw,
+      interventionsRaw,
     ] = await Promise.all([
       svc.entities.DailyCheckIn
         .filter({ client_id: clientId, check_in_date: { $gte: checkInSince } }, '-check_in_date', 5000)
@@ -125,6 +127,8 @@ export default async function (req: Request): Promise<Response> {
       svc.entities.AtreusActionAudit.filter({ client_id: clientId }, '-created_date', 1000).catch(() => []),
       svc.entities.IntegrationSyncRecord.filter({ client_id: clientId }, '-created_date', 500).catch(() => []),
       svc.entities.TenantIntegrationConnection.filter({ client_id: clientId }, '-created_date', 50).catch(() => []),
+      svc.entities.WorkforceAssumption.filter({ client_id: clientId }, '-updated_at', 5).catch(() => []),
+      svc.entities.InterventionRecord.filter({ client_id: clientId }, '-start_date', 500).catch(() => []),
     ]);
 
     const checkIns = rowsOf(checkInsRaw);
@@ -314,6 +318,41 @@ export default async function (req: Request): Promise<Response> {
       content_policy: 'Event times and titles only, for meeting-load context. Never message bodies.',
     });
 
+    // The seat-economics model is a source in its own right: a dollar figure is
+    // only as trustworthy as the assumptions behind it, and those are entered by
+    // this tenant rather than shipped by us.
+    const assumption = rowsOf(assumptionRaw)[0] || null;
+    const attritionModelSource = makeSource({
+      key: 'attrition_model',
+      label: 'Seat-economics model',
+      kind: 'platform',
+      status: assumption ? 'connected' : 'not_connected',
+      detail: assumption
+        ? `Your own assumptions, last set ${String(assumption.updated_at || '').slice(0, 10) || 'recently'}: replacement cost, baseline attrition and ramp.`
+        : 'No assumptions entered yet, so exposure is shown against stated defaults and labelled as such.',
+      metrics: assumption
+        ? [
+            { label: 'Replacement cost', value: String(assumption.replacement_cost ?? '—') },
+            { label: 'Baseline attrition', value: assumption.baseline_annual_attrition_pct == null ? '—' : `${assumption.baseline_annual_attrition_pct}%` },
+          ]
+        : [],
+      content_policy: 'Tenant-entered assumptions only. Never inferred from another tenant or from a benchmark.',
+    });
+
+    const interventionRows = rowsOf(interventionsRaw);
+    const interventionSource = makeSource({
+      key: 'interventions',
+      label: 'Intervention ledger',
+      kind: 'platform',
+      status: interventionRows.length > 0 ? 'connected' : 'not_connected',
+      detail:
+        interventionRows.length > 0
+          ? `${interventionRows.length} interventions recorded, so their effect can be measured rather than claimed.`
+          : 'No interventions logged yet — the Hub can show what changed but not yet what you did about it.',
+      metrics: [{ label: 'Recorded', value: String(interventionRows.length) }],
+      content_policy: 'Decisions, owners and measured effect only. Never a person\u2019s answer or score.',
+    });
+
     const sources = [
       checkInSource,
       assessmentSource,
@@ -323,6 +362,8 @@ export default async function (req: Request): Promise<Response> {
       slackSource,
       homebaseSource,
       calendarSource,
+      attritionModelSource,
+      interventionSource,
     ];
 
     const connected = sources.filter((s) => s.connected);
