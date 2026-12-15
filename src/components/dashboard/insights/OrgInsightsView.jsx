@@ -69,7 +69,7 @@ import OrgFollowThroughCard from "@/components/intelligence/OrgFollowThroughCard
 import AccountEffectivenessSection from "@/components/intelligence/AccountEffectivenessSection";
 import WorkforceExposureSection from "@/components/intelligence/WorkforceExposureSection";
 import InterventionLedgerSection from "@/components/intelligence/InterventionLedgerSection";
-import HubSourcesSection from "@/components/intelligence/HubSourcesSection";
+import DataConfidenceDialog from "@/components/intelligence/DataConfidenceDialog";
 
 // Map AI-generated dashboard names to actual MVP routes
 const DASHBOARD_ROUTES = {
@@ -151,6 +151,8 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
   });
 
   const [lastRefreshed, setLastRefreshed] = useState(new Date());
+  // Provenance behind the Data Confidence figure is a popup, opened from its card.
+  const [confidenceOpen, setConfidenceOpen] = useState(false);
   const [showCustomDateDialog, setShowCustomDateDialog] = useState(false);
   const [customDateRange, setCustomDateRange] = useState({ from: null, to: null });
   const [appliedCustomDateRange, setAppliedCustomDateRange] = useState({ from: null, to: null });
@@ -1036,6 +1038,7 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
           assessments={filteredData.assessments}
           workforceMetrics={rawData.workforceMetrics}
           onScrollTo={scrollToSection}
+          onOpenDataConfidence={() => setConfidenceOpen(true)}
           dataSources={dataSources}
           dataSourcesLoading={dataSourcesLoading}
         />
@@ -1294,13 +1297,6 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
             OrgHealthSection,
             WellbeingSection,
             FollowThroughSection,
-            <HubSourcesSection
-              key="data-sources"
-              dataSources={dataSources}
-              loading={dataSourcesLoading}
-              error={dataSourcesError}
-              onRefresh={refreshDataSources}
-            />,
           ],
           talent: [TalentSection],
           workforce: [WorkforceEngagementSection],
@@ -1669,7 +1665,14 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
         </Card>
       </motion.div>}
 
-
+      <DataConfidenceDialog
+        open={confidenceOpen}
+        onOpenChange={setConfidenceOpen}
+        dataSources={dataSources}
+        loading={dataSourcesLoading}
+        error={dataSourcesError}
+        onRefresh={refreshDataSources}
+      />
     </div>
   );
 }

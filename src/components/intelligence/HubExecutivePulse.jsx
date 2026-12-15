@@ -9,7 +9,7 @@ import { managerEffectivenessIndex } from "@/lib/managerEffectiveness";
  * Each card has a one-line interpretation and a clear trend delta.
  * Priority chips are active controls: clicking them scrolls AND highlights.
  */
-export default function HubExecutivePulse({ metrics, assessments = [], workforceMetrics = [], onScrollTo, dataSources = null, dataSourcesLoading = false }) {
+export default function HubExecutivePulse({ metrics, assessments = [], workforceMetrics = [], onScrollTo, onOpenDataConfidence, dataSources = null, dataSourcesLoading = false }) {
   const [expandedAlert, setExpandedAlert] = useState(null);
   const [openHowMeasuredTop, setOpenHowMeasuredTop] = useState(null);
 
@@ -204,7 +204,11 @@ export default function HubExecutivePulse({ metrics, assessments = [], workforce
               className={`rounded-xl border p-4 text-left transition-all relative group ${card.bg} ${isQuiet ? "opacity-80" : ""}`}
             >
               <button
-                onClick={() => onScrollTo?.(card.scrollTo)}
+                onClick={() =>
+                  card.id === "confidence" && onOpenDataConfidence
+                    ? onOpenDataConfidence()
+                    : onScrollTo?.(card.scrollTo)
+                }
                 className="w-full text-left"
               >
                 <div className="flex items-center justify-between mb-2">

@@ -1,6 +1,12 @@
 import React from "react";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   CheckCircle2,
   XCircle,
@@ -13,7 +19,8 @@ import {
 } from "lucide-react";
 
 /**
- * HubSourcesSection — the provenance list behind every Hub figure.
+ * DataConfidenceDialog — the provenance list behind every Hub figure, opened
+ * from the Data Confidence scorecard.
  *
  * Rendered only from the server's own read of this tenant's records and stored
  * connections. There is no demo path: a source marked simulated is dropped
@@ -92,7 +99,14 @@ function SourceRow({ source }) {
   );
 }
 
-export default function HubSourcesSection({ dataSources, loading, error, onRefresh }) {
+export default function DataConfidenceDialog({
+  open,
+  onOpenChange,
+  dataSources,
+  loading,
+  error,
+  onRefresh,
+}) {
   // Belt and braces: a simulated source can never be displayed in the Hub.
   const sources = (dataSources?.sources || []).filter((s) => s && s.simulated !== true);
   const platformSources = sources.filter((s) => s.kind === "platform");
@@ -100,20 +114,20 @@ export default function HubSourcesSection({ dataSources, loading, error, onRefre
   const summary = dataSources?.summary || null;
 
   return (
-    <div id="data-sources">
-      <Card className="border-0 shadow-lg">
-        <CardHeader className="pb-3">
-          <div className="flex items-start justify-between gap-3">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <div className="flex items-start justify-between gap-3 pr-6">
             <div>
-              <CardTitle className="text-base flex items-center gap-2">
+              <DialogTitle className="text-base flex items-center gap-2">
                 <Database className="w-4 h-4 text-slate-500" />
                 Data confidence — where these numbers come from
-              </CardTitle>
-              <p className="text-xs text-gray-500 mt-1">
+              </DialogTitle>
+              <DialogDescription className="text-xs text-gray-500 mt-1">
                 Every figure in the Hub rests on one of these sources. A source counts
                 as connected only when this organisation&apos;s own records or its own
                 stored connection say so.
-              </p>
+              </DialogDescription>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               {summary && (
@@ -141,9 +155,9 @@ export default function HubSourcesSection({ dataSources, loading, error, onRefre
               )}
             </div>
           </div>
-        </CardHeader>
+        </DialogHeader>
 
-        <CardContent className="space-y-4">
+        <div className="space-y-4">
           {loading && sources.length === 0 && (
             <div className="space-y-2">
               {[0, 1, 2].map((i) => (
@@ -155,7 +169,7 @@ export default function HubSourcesSection({ dataSources, loading, error, onRefre
           {!loading && error && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
               <p className="text-xs text-amber-800">
-                Connected sources could not be read ({error}). No figure above is
+                Connected sources could not be read ({error}). No figure in the Hub is
                 backed by a source until this loads.
               </p>
             </div>
@@ -198,15 +212,15 @@ export default function HubSourcesSection({ dataSources, loading, error, onRefre
           )}
 
           <p className="text-[11px] text-gray-400 leading-relaxed border-t border-gray-100 pt-3">
-            Simulated or demonstration data cannot appear on this page: every source
+            Simulated or demonstration data cannot appear in the Hub: every source
             above is read from this organisation&apos;s own records and connections,
             and anything flagged as simulated is discarded before it is shown.
             {dataSources?.generated_at && (
               <> Read at {new Date(dataSources.generated_at).toLocaleString()}.</>
             )}
           </p>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
