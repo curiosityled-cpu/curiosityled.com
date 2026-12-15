@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, Users, Layers, Shield, Database, ChevronDown, ChevronRight, TrendingUp, TrendingDown, ArrowRight, Info } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { managerEffectivenessIndex } from "@/lib/managerEffectiveness";
 
 /**
  * Top Executive Pulse — 4 headline scorecards + priority alert rail
@@ -12,12 +13,7 @@ export default function HubExecutivePulse({ metrics, assessments = [], workforce
   const [expandedAlert, setExpandedAlert] = useState(null);
   const [openHowMeasuredTop, setOpenHowMeasuredTop] = useState(null);
 
-  const meIndex = Math.round(
-    metrics.competencyAverages.dm * 0.35 +
-    metrics.competencyAverages.si * 0.30 +
-    metrics.competencyAverages.comm * 0.20 +
-    metrics.competencyAverages.pm * 0.15
-  );
+  const meIndex = managerEffectivenessIndex(metrics.competencyAverages);
 
   const hasWorkforceData = workforceMetrics?.length > 0;
   const hasEngagementData = hasWorkforceData && workforceMetrics[0]?.enps_score != null;

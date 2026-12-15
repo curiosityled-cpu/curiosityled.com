@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { TrendingUp, AlertTriangle, Zap, GitBranch, Shield, Brain, Sparkles, RefreshCw, Loader2, ChevronDown, ChevronUp, Info, ChevronRight, Eye, HelpCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { managerEffectivenessIndex } from "@/lib/managerEffectiveness";
 
 const BENCHMARKS = { si: 75, dm: 77, comm: 78, rm: 78, sm: 79, pm: 76 };
 const DIMENSION_LABELS = { si: "Situational Intelligence", dm: "Decision Making", comm: "Communication", rm: "Resource Management", sm: "Stakeholder Management", pm: "Performance Management" };
@@ -77,12 +78,7 @@ export default function OrgHealthCard({
 
   const [showMETooltip, setShowMETooltip] = useState(false);
 
-  const meIndex = Math.round(
-    competencyAverages.dm * 0.35 +
-    competencyAverages.si * 0.30 +
-    competencyAverages.comm * 0.20 +
-    competencyAverages.pm * 0.15
-  );
+  const meIndex = managerEffectivenessIndex(competencyAverages);
   const decisionQuality = Math.round(competencyAverages.dm * 0.55 + competencyAverages.si * 0.45);
   const meTier =
     meIndex >= 80 ? { label: "High", color: "bg-emerald-100 text-emerald-700 border-emerald-200", meaning: "Above benchmark. Sustain through continued development and stretch opportunities." } :

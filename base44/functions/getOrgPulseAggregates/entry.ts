@@ -67,13 +67,67 @@ Deno.serve(async (req) => {
     }
 
     const totalManagers = allTrends.length;
+    let activeEngagers = allTrends.filter(t => (t.data_points_14d || 0) >= 3).length;
+
+    // ─── Participation ──────────────────────────────────────────────────────
+    // Read from the check-ins themselves, not from computed trends. Trends are
+    // only written nightly and only for people with enough history, so a tenant
+    // that checks in every day could otherwise be told that nobody is.
+    let peopleCheckingIn: number | null = null;
+    let participationSource = 'manager_trends';
+    if (tenantId) {
+      const since = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
+      const checkIns = await base44.asServiceRole.entities.DailyCheckIn.filter(
+        { client_id: tenantId, check_in_date: { $gte: since } },
+        null,
+        2000
+      ).catch(() => []);
+      const perPerson = new Map<string, number>();
+      for (const row of (Array.isArray(checkIns) ? checkIns : checkIns?.items || [])) {
+        const email = (row.user_email || '').toLowerCase();
+        if (email) perPerson.set(email, (perPerson.get(email) || 0) + 1);
+      }
+      peopleCheckingIn = perPerson.size;
+      activeEngagers = [...perPerson.values()].filter((n) => n >= 3).length;
+      participationSource = 'check_ins';
+    }
+
+    // ─── Tiered disclosure ──────────────────────────────────────────────────
+    // Below the group threshold an organisation used to get a flat refusal and
+    // nothing else, so a three-person BPO team saw no wellbeing read at all.
+    // Participation is a count of people and identifies no one, so it is always
+    // shown. Distribution, trends and rates still need the full group, and each
+    // suppressed block states why rather than silently disappearing.
+    const participation = {
+      managers_with_trend_data: totalManagers,
+      people_checking_in: peopleCheckingIn,
+      active_engagers: activeEngagers,
+      source: participationSource,
+      note: 'Counts of people only — no scores, trends or check-in content.',
+    };
+
+    const suppressedBlocks = [
+      'energy',
+      'overload',
+      'confidence',
+      'resilience',
+      'development',
+      'identity_friction',
+      'sustainability',
+    ].map((block) => ({
+      block,
+      reason: `Needs ${MIN_GROUP_SIZE} managers with trend data; this organisation has ${totalManagers}.`,
+    }));
 
     if (totalManagers < MIN_GROUP_SIZE) {
       return Response.json({
         suppressed: true,
-        reason: `Group size (${totalManagers}) is below minimum threshold of ${MIN_GROUP_SIZE} required to show aggregated data.`,
+        tier: 'participation_only',
+        reason: `Signal distribution needs at least ${MIN_GROUP_SIZE} managers with trend data. This organisation has ${totalManagers}, so only participation is shown — enough to see whether people are checking in, without exposing anyone's scores.`,
         total_managers: totalManagers,
         minimum_required: MIN_GROUP_SIZE,
+        participation,
+        suppressed_blocks: suppressedBlocks,
       });
     }
 
@@ -110,9 +164,13 @@ Deno.serve(async (req) => {
     // ─── Identity friction aggregate ──────────────────────────────────────────
     // Only show if above MIN_GROUP_SIZE threshold — otherwise suppress
     const identityFrictionCount = allTrends.filter(t => t.identity_friction_active === true).length;
-    const identityFrictionRate = identityFrictionCount >= MIN_GROUP_SIZE
+    // Suppression follows the size of the group being described, not the number
+    // of people carrying the signal: at eleven managers a zero count identifies
+    // nobody, while at three it does. Keying it off the count meant a healthy
+    // organisation was told its group was "too small" when it was not.
+    const identityFrictionRate = totalManagers >= MIN_GROUP_SIZE
       ? Math.round((identityFrictionCount / totalManagers) * 100)
-      : null; // suppressed for small groups
+      : null;
 
     // ─── Learning stall aggregate ─────────────────────────────────────────────
     const learningStallCount = allTrends.filter(t => t.learning_stall_detected === true).length;
@@ -122,9 +180,19 @@ Deno.serve(async (req) => {
     const delegationGapCount = allTrends.filter(t => (t.delegation_gap_count_7d || 0) >= 2).length;
     const delegationGapRate = Math.round((delegationGapCount / totalManagers) * 100);
 
+    // ─── Sustainability: load versus growth divergence ────────────────────────
+    // Managers whose self-reported load stayed high while growth stayed low.
+    // The signal was computed nightly and never surfaced anywhere.
+    const divergenceCount = allTrends.filter(t => (t.workload_growth_divergence_days || 0) >= 2).length;
+    const average = (values: number[]) => {
+      const clean = values.filter((v) => typeof v === 'number' && Number.isFinite(v));
+      return clean.length
+        ? Math.round((clean.reduce((a, b) => a + b, 0) / clean.length) * 10) / 10
+        : null;
+    };
+
     // ─── Engagement with Atreus ───────────────────────────────────────────────
     // Count managers with ≥3 check-ins in 14 days (active engagers)
-    const activeEngagers = allTrends.filter(t => (t.data_points_14d || 0) >= 3).length;
     const checkInEngagementRate = Math.round((activeEngagers / totalManagers) * 100);
 
     // ─── Operator risk trajectory aggregate ──────────────────────────────────
@@ -186,6 +254,17 @@ Deno.serve(async (req) => {
       identity_friction: identityFrictionRate !== null
         ? { rate_pct: identityFrictionRate, note: 'Aggregate rate of identity friction signals. Suppressed if group < 5.' }
         : { suppressed: true, reason: 'Group too small to show without risk of identification.' },
+      sustainability: {
+        load_growth_divergence: {
+          managers: divergenceCount,
+          rate_pct: Math.round((divergenceCount / totalManagers) * 100),
+          note: 'Managers with two or more days where load was high and growth low in the last 14 days.',
+        },
+        avg_load_7d: average(allTrends.map((t) => t.avg_load_7d)),
+        avg_growth_7d: average(allTrends.map((t) => t.avg_growth_7d)),
+        note: 'Self-reported 7-day averages across the group. No individual attribution.',
+      },
+      participation,
     });
 
   } catch (error) {

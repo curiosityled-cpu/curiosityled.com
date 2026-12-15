@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { UserCheck, TrendingUp, Brain, GitBranch, Target } from "lucide-react";
+import { managerEffectivenessIndex } from "@/lib/managerEffectiveness";
 
 /**
  * Manager Effectiveness Index Card
@@ -18,13 +19,13 @@ export default function ManagerEffectivenessCard({ metrics, assessments }) {
   const pmScore  = competencyAverages.pm  || 0;
   const commScore = competencyAverages.comm || 0;
 
-  // Weighted composite: DM (35%) + SI (30%) + Comm (20%) + PM (15%)
-  const meIndex = Math.round(
-    dmScore  * 0.35 +
-    siScore  * 0.30 +
-    commScore * 0.20 +
-    pmScore  * 0.15
-  );
+  // Weighted composite — one shared definition (DM 35% / SI 30% / Comm 20% / PM 15%)
+  const meIndex = managerEffectivenessIndex({
+    dm: dmScore,
+    si: siScore,
+    comm: commScore,
+    pm: pmScore,
+  });
 
   const tier =
     meIndex >= 80 ? { label: "High Effectiveness", color: "bg-green-100 text-green-700" } :

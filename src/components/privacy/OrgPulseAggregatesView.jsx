@@ -15,6 +15,7 @@ import { Shield, TrendingUp, TrendingDown, Minus, Users, BookOpen, Target, Brain
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import ParticipationOnlyPanel from "@/components/privacy/ParticipationOnlyPanel";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -118,21 +119,10 @@ export default function OrgPulseAggregatesView({ demoData }) {
 
   if (effectiveData?.suppressed) {
     return (
-      <Card className="shadow-sm border border-amber-100 bg-amber-50 rounded-2xl">
-        <CardContent className="px-5 py-5">
-          <div className="flex items-start gap-3">
-            <Shield className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-semibold text-amber-800">Data suppressed for privacy</p>
-              <p className="text-xs text-amber-700 mt-1 leading-relaxed">{effectiveData.reason}</p>
-              <p className="text-xs text-amber-600 mt-2">
-                Aggregate metrics require at least {effectiveData.minimum_required} managers to prevent identification.
-                Currently: {effectiveData.total_managers}.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <ParticipationOnlyPanel
+        data={effectiveData}
+        onRefresh={() => setRefreshKey((k) => k + 1)}
+      />
     );
   }
 
@@ -288,6 +278,46 @@ export default function OrgPulseAggregatesView({ demoData }) {
           <DistributionBar data={effectiveData?.resilience?.distribution || {}} total={total} colorMap={confidenceColors} />
         </CardContent>
       </Card>
+
+      {/* Sustainability — load versus growth */}
+      {effectiveData?.sustainability && (
+        <Card className="shadow-sm border border-gray-100 bg-white rounded-2xl">
+          <CardContent className="px-5 py-5">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-6 h-6 rounded-lg bg-teal-50 border border-teal-100 flex items-center justify-center">
+                <BarChart3 className="w-3 h-3 text-teal-600" />
+              </div>
+              <p className="text-sm font-semibold text-gray-900">Sustained load, stalled growth</p>
+              <Badge variant="outline" className="ml-auto text-[10px]">14-day window</Badge>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <p className="text-2xl font-bold text-gray-900 leading-none">
+                  {effectiveData.sustainability.load_growth_divergence?.rate_pct ?? 0}%
+                </p>
+                <p className="text-[11px] text-gray-500 mt-1">
+                  {effectiveData.sustainability.load_growth_divergence?.managers ?? 0} of {total} managers
+                </p>
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-gray-900 leading-none">
+                  {effectiveData.sustainability.avg_load_7d ?? "—"}
+                </p>
+                <p className="text-[11px] text-gray-500 mt-1">Average load (7d, 1–5)</p>
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-gray-900 leading-none">
+                  {effectiveData.sustainability.avg_growth_7d ?? "—"}
+                </p>
+                <p className="text-[11px] text-gray-500 mt-1">Average growth (7d, 1–5)</p>
+              </div>
+            </div>
+            <p className="text-[11px] text-gray-400 leading-relaxed mt-4 pt-3 border-t border-gray-50">
+              {effectiveData.sustainability.note}
+            </p>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Data notice */}
       <div className="flex items-start gap-2 px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl">

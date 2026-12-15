@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { managerEffectivenessIndex } from "@/lib/managerEffectiveness";
 import { Button } from "@/components/ui/button";
 import {
   TrendingUp,
@@ -52,12 +53,7 @@ export default function EnterpriseExecutiveSummary({
 
   // Capability narrative
   const meIndex = hasCapabilityData
-    ? Math.round(
-        metrics.competencyAverages.dm * 0.35 +
-          metrics.competencyAverages.si * 0.30 +
-          metrics.competencyAverages.comm * 0.20 +
-          metrics.competencyAverages.pm * 0.15
-      )
+    ? managerEffectivenessIndex(metrics.competencyAverages)
     : null;
 
   const capabilityTrend = meIndex !== null

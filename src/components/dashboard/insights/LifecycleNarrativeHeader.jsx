@@ -5,6 +5,7 @@ import {
   ArrowUpRight, Star, Info, Search, Ear, Zap
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { managerEffectivenessIndex } from "@/lib/managerEffectiveness";
 
 const STAGE_CONFIG = {
   attraction: {
@@ -254,7 +255,7 @@ export default function LifecycleNarrativeHeader({ stageId, mobilityChip, metric
           </div>
           {onPromptAtreus && config.support !== "Coming soon" && (
             <button
-              onClick={() => onPromptAtreus(`I'm focused on the ${config.label} stage. Key signal: ${config.topRisks} Recommended action: ${config.topAction} Current ME Index: ${Math.round((metrics?.competencyAverages?.dm || 0) * 0.35 + (metrics?.competencyAverages?.si || 0) * 0.30 + (metrics?.competencyAverages?.comm || 0) * 0.20 + (metrics?.competencyAverages?.pm || 0) * 0.15)}%. What should I prioritise in this stage?`)}
+              onClick={() => onPromptAtreus(`I'm focused on the ${config.label} stage. Key signal: ${config.topRisks} Recommended action: ${config.topAction} Current ME Index: ${managerEffectivenessIndex(metrics?.competencyAverages)}%. What should I prioritise in this stage?`)}
               className="text-xs bg-white/20 hover:bg-white/30 text-white px-2.5 py-1 rounded-md transition-colors font-medium"
             >
               Ask Atreus about {config.label} →
