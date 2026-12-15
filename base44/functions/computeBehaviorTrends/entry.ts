@@ -15,24 +15,13 @@
  */
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { membershipClientId } from '../../shared/tenantContext.ts';
+import { trendDirection } from '../../shared/behaviorTrends.ts';
 
 const ENERGY_ORDER = { drained: 0, stretched: 1, steady: 2, strong: 3 };
 const CONFIDENCE_ORDER = { low: 0, uncertain: 1, steady: 2, high: 3 };
 const RESILIENCE_ORDER = { depleted: 0, fragile: 1, holding: 2, bouncing_back: 3 };
 const MOTIVATION_ORDER = { flat: 0, low: 1, moderate: 2, high: 3 };
 const OPTIMISM_ORDER = { pessimistic: 0, uncertain: 1, hopeful: 2, optimistic: 3 };
-
-function trendDirection(values) {
-  if (values.length < 3) return 'insufficient_data';
-  const first = values.slice(0, Math.ceil(values.length / 2));
-  const second = values.slice(Math.floor(values.length / 2));
-  const avgFirst = first.reduce((a, b) => a + b, 0) / first.length;
-  const avgSecond = second.reduce((a, b) => a + b, 0) / second.length;
-  const delta = avgSecond - avgFirst;
-  if (delta > 0.4) return 'improving';
-  if (delta < -0.4) return 'declining';
-  return 'stable';
-}
 
 function buildSummary7d(pulses, activity) {
   const energyCounts = { drained: 0, stretched: 0, steady: 0, strong: 0 };

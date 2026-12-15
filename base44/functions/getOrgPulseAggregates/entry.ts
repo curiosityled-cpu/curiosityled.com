@@ -18,6 +18,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 import { resolveHRBPManagerEmails } from '../../shared/portfolioData.ts';
 import { resolveActiveClient, tenantBlockedResponse } from '../../shared/tenantContext.ts';
 import { enforceModule } from '../../shared/moduleGate.ts';
+import { trendDirection, averageOf, isLoadGrowthDivergenceDay } from '../../shared/behaviorTrends.ts';
 
 const ADMIN_ROLES = ['admin', 'Admin Level 2', 'Super Administrator', 'Partner Business Administrator', 'Platform Admin'];
 const MIN_GROUP_SIZE = 5; // never show metrics for groups smaller than this
@@ -69,26 +70,74 @@ Deno.serve(async (req) => {
     const totalManagers = allTrends.length;
     let activeEngagers = allTrends.filter(t => (t.data_points_14d || 0) >= 3).length;
 
-    // ─── Participation ──────────────────────────────────────────────────────
-    // Read from the check-ins themselves, not from computed trends. Trends are
-    // only written nightly and only for people with enough history, so a tenant
-    // that checks in every day could otherwise be told that nobody is.
+    // ─── Check-in source data ───────────────────────────────────────────────
+    // Participation is read from the check-ins themselves, never from computed
+    // trends: trends are written nightly and only for people with enough
+    // history, so a tenant checking in every day could otherwise be told that
+    // nobody is. The same rows are what let a newly onboarded organisation see
+    // a distribution before its first nightly run.
+    // One window for the whole read: 14 days is the window the signals are
+    // described in on screen, and it is the window the nightly engine uses for
+    // the energy and confidence directions it derives from check-in pulses.
+    type CheckInPerson = {
+      count: number;
+      energy: number[];
+      confidence: number[];
+      load7d: number[];
+      growth7d: number[];
+      divergenceDays: number;
+    };
     let peopleCheckingIn: number | null = null;
+    // Kept apart from the trend-derived count: the nightly rows and the
+    // check-in records are different touchpoints, and the engagement card has
+    // always reported the former. Only an organisation with no trend rows is
+    // described from its check-ins.
+    let checkInEngagers = 0;
     let participationSource = 'manager_trends';
+    const checkInPeople = new Map<string, CheckInPerson>();
+
     if (tenantId) {
-      const since = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
-      const checkIns = await base44.asServiceRole.entities.DailyCheckIn.filter(
-        { client_id: tenantId, check_in_date: { $gte: since } },
-        null,
-        2000
+      const dayString = (daysAgo: number) =>
+        new Date(Date.now() - daysAgo * 86400000).toISOString().slice(0, 10);
+      const since14 = dayString(14);
+      const since7 = dayString(7);
+
+      const raw = await base44.asServiceRole.entities.DailyCheckIn.filter(
+        { client_id: tenantId, check_in_date: { $gte: since14 } },
+        'check_in_date',
+        3000
       ).catch(() => []);
-      const perPerson = new Map<string, number>();
-      for (const row of (Array.isArray(checkIns) ? checkIns : checkIns?.items || [])) {
+      const rows = (Array.isArray(raw) ? raw : raw?.items || [])
+        .slice()
+        .sort((a, b) => String(a.check_in_date || '').localeCompare(String(b.check_in_date || '')));
+
+      for (const row of rows) {
         const email = (row.user_email || '').toLowerCase();
-        if (email) perPerson.set(email, (perPerson.get(email) || 0) + 1);
+        if (!email) continue;
+        const person = checkInPeople.get(email) || {
+          count: 0,
+          energy: [],
+          confidence: [],
+          load7d: [],
+          growth7d: [],
+          divergenceDays: 0,
+        };
+        const day = String(row.check_in_date || '');
+        person.count += 1;
+        if (typeof row.energy_score === 'number') person.energy.push(row.energy_score);
+        if (typeof row.confidence_score === 'number') person.confidence.push(row.confidence_score);
+        if (day >= since7) {
+          if (typeof row.load_score === 'number') person.load7d.push(row.load_score);
+          if (typeof row.growth_score === 'number') person.growth7d.push(row.growth_score);
+        }
+        if (isLoadGrowthDivergenceDay(row.load_score, row.growth_score)) {
+          person.divergenceDays += 1;
+        }
+        checkInPeople.set(email, person);
       }
-      peopleCheckingIn = perPerson.size;
-      activeEngagers = [...perPerson.values()].filter((n) => n >= 3).length;
+
+      peopleCheckingIn = checkInPeople.size;
+      checkInEngagers = [...checkInPeople.values()].filter((p) => p.count >= 3).length;
       participationSource = 'check_ins';
     }
 
@@ -101,7 +150,7 @@ Deno.serve(async (req) => {
     const participation = {
       managers_with_trend_data: totalManagers,
       people_checking_in: peopleCheckingIn,
-      active_engagers: activeEngagers,
+      active_engagers: (peopleCheckingIn ?? 0) > 0 ? checkInEngagers : activeEngagers,
       source: participationSource,
       note: 'Counts of people only — no scores, trends or check-in content.',
     };
@@ -116,18 +165,117 @@ Deno.serve(async (req) => {
       'sustainability',
     ].map((block) => ({
       block,
-      reason: `Needs ${MIN_GROUP_SIZE} managers with trend data; this organisation has ${totalManagers}.`,
+      reason: `Needs ${MIN_GROUP_SIZE} people with recent check-ins; this organisation has ${peopleCheckingIn ?? 0}.`,
     }));
 
-    if (totalManagers < MIN_GROUP_SIZE) {
+    // The nightly engine writes the ManagerTrends rows this function used to
+    // depend on entirely, so an organisation onboarded yesterday had nothing to
+    // distribute and saw participation only. The check-ins themselves carry the
+    // same self-report, so the distribution is computed from them until the
+    // nightly rows exist. One shared trend definition serves both paths.
+    const checkInGroupSize = peopleCheckingIn ?? 0;
+    const useCheckInSignals = totalManagers < MIN_GROUP_SIZE && checkInGroupSize >= MIN_GROUP_SIZE;
+
+    if (totalManagers < MIN_GROUP_SIZE && !useCheckInSignals) {
       return Response.json({
         suppressed: true,
         tier: 'participation_only',
-        reason: `Signal distribution needs at least ${MIN_GROUP_SIZE} managers with trend data. This organisation has ${totalManagers}, so only participation is shown — enough to see whether people are checking in, without exposing anyone's scores.`,
+        reason: `Signal distribution needs at least ${MIN_GROUP_SIZE} people with recent check-ins. This organisation has ${checkInGroupSize}, so only participation is shown — enough to see whether people are checking in, without exposing anyone's scores.`,
         total_managers: totalManagers,
         minimum_required: MIN_GROUP_SIZE,
         participation,
         suppressed_blocks: suppressedBlocks,
+      });
+    }
+
+    if (useCheckInSignals) {
+      const people = [...checkInPeople.values()];
+      const groupSize = people.length;
+
+      const energyDistribution = { improving: 0, stable: 0, declining: 0, insufficient_data: 0 };
+      const confidenceDistribution = { improving: 0, stable: 0, declining: 0 };
+      for (const person of people) {
+        energyDistribution[trendDirection(person.energy)] += 1;
+        const confidence = trendDirection(person.confidence);
+        if (confidence !== 'insufficient_data') confidenceDistribution[confidence] += 1;
+      }
+
+      const divergenceCount = people.filter((p) => p.divergenceDays >= 2).length;
+
+      // Signals that genuinely cannot be derived from a check-in are named
+      // rather than shown as a zero: a false zero reads as good news.
+      const reasonOverload = 'Awaiting the nightly pattern engine — overload risk combines meeting load with operator-mode responses, which are not computed for this organisation yet.';
+      const reasonResilience = 'Awaiting the nightly pattern engine — the resilience signal is not computed for this organisation yet.';
+      const reasonDevelopment = 'Awaiting the nightly pattern engine — learning activity and the delegation loop are not computed for this organisation yet.';
+      const reasonIdentity = 'Awaiting the nightly pattern engine — identity friction signals are not computed for this organisation yet.';
+      const reasonStretched = 'Awaiting the nightly pattern engine — this needs the energy level recorded on check-in pulses.';
+
+      const unavailable = [
+        { block: 'overload', reason: reasonOverload },
+        { block: 'resilience', reason: reasonResilience },
+        { block: 'development', reason: reasonDevelopment },
+        { block: 'identity_friction', reason: reasonIdentity },
+        { block: 'stretched_frequently', reason: reasonStretched },
+      ];
+
+      await base44.asServiceRole.entities.PulseAccessLog.create({
+        accessed_by: user.email,
+        target_email: 'aggregate',
+        entity_accessed: 'DailyCheckIn',
+        fields_accessed: ['energy_score', 'confidence_score', 'load_score', 'growth_score'],
+        reason_code: 'privacy_audit',
+        function_name: 'getOrgPulseAggregates',
+        timestamp: new Date().toISOString(),
+        record_count: groupSize,
+        scope: userRole === 'HRBP' ? 'portfolio' : 'org_wide',
+      }).catch(() => {});
+
+      return Response.json({
+        meta: {
+          total_managers: groupSize,
+          minimum_group_size: MIN_GROUP_SIZE,
+          source: 'check_ins',
+          data_freshness: 'Computed from check-ins over the last 14 days. The nightly pattern engine has not run for this organisation yet, so the signals that need it are listed as awaiting computation.',
+          privacy_notice: 'All metrics are aggregate only. No individual manager data is included. Metrics below minimum group size are suppressed.',
+        },
+        energy: {
+          distribution: energyDistribution,
+          stretched_frequently_pct: null,
+          stretched_reason: reasonStretched,
+          note: 'Direction of self-reported energy across each person’s own check-ins. No individual attribution.',
+        },
+        confidence: {
+          distribution: confidenceDistribution,
+          declining_pct: Math.round((confidenceDistribution.declining / groupSize) * 100),
+          note: 'Direction of self-reported confidence across each person’s own check-ins. Always private at individual level.',
+        },
+        resilience: { suppressed: true, reason: reasonResilience },
+        overload: { suppressed: true, reason: reasonOverload },
+        development: { suppressed: true, reason: reasonDevelopment },
+        identity_friction: { suppressed: true, reason: reasonIdentity },
+        sustainability: {
+          load_growth_divergence: {
+            managers: divergenceCount,
+            rate_pct: Math.round((divergenceCount / groupSize) * 100),
+            note: 'People with two or more days where load was high and growth low in the last 14 days.',
+          },
+          avg_load_7d: averageOf(people.flatMap((p) => p.load7d)),
+          avg_growth_7d: averageOf(people.flatMap((p) => p.growth7d)),
+          note: 'Self-reported 7-day averages across the group. No individual attribution.',
+        },
+        engagement: {
+          check_in_engagement_rate_pct: Math.round((checkInEngagers / groupSize) * 100),
+          active_engagers: checkInEngagers,
+          note: 'People who completed ≥3 check-ins in the last 14 days.',
+        },
+        participation: {
+          ...participation,
+          managers_with_trend_data: totalManagers,
+          people_checking_in: groupSize,
+          active_engagers: checkInEngagers,
+          source: 'check_ins',
+        },
+        suppressed_blocks: unavailable,
       });
     }
 
@@ -184,12 +332,6 @@ Deno.serve(async (req) => {
     // Managers whose self-reported load stayed high while growth stayed low.
     // The signal was computed nightly and never surfaced anywhere.
     const divergenceCount = allTrends.filter(t => (t.workload_growth_divergence_days || 0) >= 2).length;
-    const average = (values: number[]) => {
-      const clean = values.filter((v) => typeof v === 'number' && Number.isFinite(v));
-      return clean.length
-        ? Math.round((clean.reduce((a, b) => a + b, 0) / clean.length) * 10) / 10
-        : null;
-    };
 
     // ─── Engagement with Atreus ───────────────────────────────────────────────
     // Count managers with ≥3 check-ins in 14 days (active engagers)
@@ -260,8 +402,8 @@ Deno.serve(async (req) => {
           rate_pct: Math.round((divergenceCount / totalManagers) * 100),
           note: 'Managers with two or more days where load was high and growth low in the last 14 days.',
         },
-        avg_load_7d: average(allTrends.map((t) => t.avg_load_7d)),
-        avg_growth_7d: average(allTrends.map((t) => t.avg_growth_7d)),
+        avg_load_7d: averageOf(allTrends.map((t) => t.avg_load_7d)),
+        avg_growth_7d: averageOf(allTrends.map((t) => t.avg_growth_7d)),
         note: 'Self-reported 7-day averages across the group. No individual attribution.',
       },
       participation,

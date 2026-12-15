@@ -46,7 +46,7 @@ function DistributionBar({ data, total, colorMap }) {
   );
 }
 
-function MetricCard({ icon: Icon, iconBg, title, value, subtitle, note, suppressed }) {
+function MetricCard({ icon: Icon, iconBg, title, value, subtitle, note, suppressed, pending }) {
   return (
     <Card className="shadow-sm border border-gray-100 bg-white rounded-2xl">
       <CardContent className="px-4 py-4">
@@ -57,7 +57,9 @@ function MetricCard({ icon: Icon, iconBg, title, value, subtitle, note, suppress
           <div className="flex-1 min-w-0">
             <p className="text-xs font-medium text-gray-500 mb-0.5">{title}</p>
             {suppressed ? (
-              <p className="text-sm text-gray-400 italic">Suppressed — group too small</p>
+              <p className="text-sm text-gray-400 italic">Withheld — see note</p>
+            ) : pending ? (
+              <p className="text-sm text-gray-400 italic">Awaiting trend computation</p>
             ) : (
               <>
                 <p className="text-2xl font-bold text-gray-900 leading-none">{value}</p>
@@ -193,7 +195,8 @@ export default function OrgPulseAggregatesView({ demoData }) {
           title="Stretched frequently"
           value={`${effectiveData?.energy?.stretched_frequently_pct}%`}
           subtitle="Reported stretched ≥5x in 14 days"
-          note="Aggregate self-report — no individual attribution"
+          pending={effectiveData?.energy?.stretched_frequently_pct == null}
+          note={effectiveData?.energy?.stretched_reason || "Aggregate self-report — no individual attribution"}
         />
         <MetricCard
           icon={BookOpen}
@@ -201,7 +204,8 @@ export default function OrgPulseAggregatesView({ demoData }) {
           title="Learning stall rate"
           value={`${effectiveData?.development?.learning_stall_rate_pct}%`}
           subtitle="No learning activity in 7+ days"
-          note="Engagement signal — not performance data"
+          pending={!!effectiveData?.development?.suppressed}
+          note={effectiveData?.development?.reason || "Engagement signal — not performance data"}
         />
         <MetricCard
           icon={Target}
@@ -209,7 +213,8 @@ export default function OrgPulseAggregatesView({ demoData }) {
           title="Delegation gap rate"
           value={`${effectiveData?.development?.delegation_gap_rate_pct}%`}
           subtitle="Declared intent didn't match behavior (7d)"
-          note="Closed-loop morning intent vs evening actuals"
+          pending={!!effectiveData?.development?.suppressed}
+          note={effectiveData?.development?.reason || "Closed-loop morning intent vs evening actuals"}
         />
         {effectiveData?.identity_friction?.suppressed ? (
           <MetricCard
@@ -255,11 +260,17 @@ export default function OrgPulseAggregatesView({ demoData }) {
             <p className="text-sm font-semibold text-gray-900">Overload risk distribution</p>
             <Badge variant="outline" className="ml-auto text-[10px]">28-day composite</Badge>
           </div>
-          <DistributionBar data={effectiveData?.overload?.risk_bands || {}} total={total} colorMap={riskColors} />
-          <div className="mt-4 pt-3 border-t border-gray-50">
-            <p className="text-xs text-gray-500 mb-2">Operator-mode risk trajectory</p>
-            <DistributionBar data={effectiveData?.overload?.risk_trajectory || {}} total={total} colorMap={trajectoryColors} />
-          </div>
+          {effectiveData?.overload?.suppressed ? (
+            <p className="text-xs text-gray-500 italic leading-relaxed">{effectiveData.overload.reason}</p>
+          ) : (
+            <>
+              <DistributionBar data={effectiveData?.overload?.risk_bands || {}} total={total} colorMap={riskColors} />
+              <div className="mt-4 pt-3 border-t border-gray-50">
+                <p className="text-xs text-gray-500 mb-2">Operator-mode risk trajectory</p>
+                <DistributionBar data={effectiveData?.overload?.risk_trajectory || {}} total={total} colorMap={trajectoryColors} />
+              </div>
+            </>
+          )}
         </CardContent>
       </Card>
 
@@ -275,7 +286,11 @@ export default function OrgPulseAggregatesView({ demoData }) {
           <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-2">Confidence (14d)</p>
           <DistributionBar data={effectiveData?.confidence?.distribution || {}} total={total} colorMap={confidenceColors} />
           <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wide mt-3 mb-2">Resilience (14d)</p>
-          <DistributionBar data={effectiveData?.resilience?.distribution || {}} total={total} colorMap={confidenceColors} />
+          {effectiveData?.resilience?.suppressed ? (
+            <p className="text-xs text-gray-500 italic leading-relaxed">{effectiveData.resilience.reason}</p>
+          ) : (
+            <DistributionBar data={effectiveData?.resilience?.distribution || {}} total={total} colorMap={confidenceColors} />
+          )}
         </CardContent>
       </Card>
 
