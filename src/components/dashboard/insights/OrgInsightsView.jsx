@@ -47,6 +47,7 @@ import LeaderInsightProfilesCard from "./LeaderInsightProfilesCard";
 import { useAtreusChat } from "@/components/ai/AtreusContext";
 import OrgPulseAggregatesView from "@/components/privacy/OrgPulseAggregatesView";
 import CheckInInsightsExplorer from "@/components/checkin/CheckInInsightsExplorer";
+import CheckInActivityStrip from "@/components/checkin/insights/CheckInActivityStrip";
 import TalentCareLifecycleBar from "@/components/intelligence/TalentCareLifecycleBar";
 import LifecycleNarrativeHeader from "./LifecycleNarrativeHeader";
 import OrgHealthCard from "@/components/intelligence/OrgHealthCard";
@@ -107,7 +108,10 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
   const appRole = user?.data?.app_role || user?.app_role || '';
   const isExecutiveRole = ['Super Administrator', 'Admin Level 2', 'Analyst'].some(r => appRole.includes(r));
   const [displayPreset, setDisplayPreset] = useState(isExecutiveRole ? 'executive' : 'practitioner');
-  const [activeLens, setActiveLens] = useState(['HRBP', 'Admin Level 2', 'Super Administrator'].includes(appRole) ? 'hrbp' : 'enterprise');
+  // The HRBP lens is portfolio-scoped: only the roles that actually hold a
+  // portfolio start there. A Super Administrator with no portfolio landed on an
+  // empty lens and read the Hub as having no data at all.
+  const [activeLens, setActiveLens] = useState(['HRBP', 'Admin Level 2'].includes(appRole) ? 'hrbp' : 'enterprise');
   const [portfolioScope, setPortfolioScope] = useState({ emails: null, loading: true });
   // Allow user override — track which sections the user has manually expanded
   const [userExpandedSections, setUserExpandedSections] = useState({});
@@ -1022,6 +1026,11 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
       {/* ── Lens toggle — group sections by focus area ─────────────────────── */}
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
         <HubLensToggle activeLens={activeLens} onLensChange={setActiveLens} showHRBPLens={['HRBP', 'Admin Level 2', 'Super Administrator'].includes(appRole)} />
+      </motion.div>
+
+      {/* ── Organisation check-in activity — shown in every lens ───────────── */}
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+        <CheckInActivityStrip />
       </motion.div>
 
       {/* Portfolio scope indicator — HRBPs see only their resolved portfolio */}
