@@ -1,5 +1,5 @@
 import React from "react";
-import { Building2, Shield, Users, Heart } from "lucide-react";
+import { Building2, Shield, Users, Heart, Briefcase } from "lucide-react";
 
 /**
  * Segmented lens toggle for the Leadership Intelligence Hub.
@@ -11,10 +11,18 @@ const LENSES = [
   { id: "enterprise", label: "Enterprise", icon: Building2, hint: "Org-wide leadership capability & trends" },
   { id: "talent", label: "Talent", icon: Users, hint: "Succession pipeline & leader triage" },
   { id: "workforce", label: "Workforce", icon: Heart, hint: "Retention, stability & engagement" },
+  { id: "account", label: "By account", icon: Briefcase, hint: "Leadership signals by customer account and workload" },
 ];
 
-export default function HubLensToggle({ activeLens, onLensChange, showHRBPLens }) {
-  const lenses = LENSES.filter((l) => !l.gated || showHRBPLens);
+export default function HubLensToggle({ activeLens, onLensChange, showHRBPLens, showAccountLens = true }) {
+  const lenses = LENSES.filter((l) => {
+    if (l.gated) return !!showHRBPLens;
+    // Account-level reads are org-wide, so a portfolio-scoped viewer (HRBP)
+    // does not get this lens: their every other view is limited to their
+    // portfolio, and this one would quietly widen it.
+    if (l.id === "account") return showAccountLens;
+    return true;
+  });
   return (
     <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-1.5 flex flex-wrap items-center gap-1">
       {lenses.map((lens) => {

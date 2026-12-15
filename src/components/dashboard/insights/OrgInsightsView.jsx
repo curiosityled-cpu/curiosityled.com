@@ -65,6 +65,7 @@ import EnterpriseExecutiveSummary from "@/components/intelligence/EnterpriseExec
 import WellbeingContextHeader from "@/components/intelligence/WellbeingContextHeader";
 import OrgHealthStates from "@/components/intelligence/OrgHealthStates";
 import OrgFollowThroughCard from "@/components/intelligence/OrgFollowThroughCard";
+import AccountEffectivenessSection from "@/components/intelligence/AccountEffectivenessSection";
 
 // ── DEMO SNAPSHOT MODE ─────────────────────────────────────────────────────
 // DISABLED — demo data was being injected into decision-facing views (the
@@ -934,6 +935,7 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
     if (id === 'management-health') return 'hrbp';
     if (id === 'talent-pipeline' || id === 'leader-profiles') return 'talent';
     if (id === 'workforce' || id === 'engagement') return 'workforce';
+    if (id === 'account-effectiveness') return 'account';
     return null;
   };
   const scrollToSection = (id) => {
@@ -1025,7 +1027,12 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
 
       {/* ── Lens toggle — group sections by focus area ─────────────────────── */}
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-        <HubLensToggle activeLens={activeLens} onLensChange={setActiveLens} showHRBPLens={['HRBP', 'Admin Level 2', 'Super Administrator'].includes(appRole)} />
+        <HubLensToggle
+          activeLens={activeLens}
+          onLensChange={setActiveLens}
+          showHRBPLens={['HRBP', 'Admin Level 2', 'Super Administrator'].includes(appRole)}
+          showAccountLens={appRole !== 'HRBP'}
+        />
       </motion.div>
 
       {/* ── Organisation check-in activity — shown in every lens ───────────── */}
@@ -1234,6 +1241,7 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
           'enterprise': [EnterpriseSummarySection, OrgHealthSection, WellbeingSection, FollowThroughSection],
           talent: [TalentSection],
           workforce: [WorkforceEngagementSection],
+          account: [<AccountEffectivenessSection key="account-effectiveness" />],
         };
 
         return (
