@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Activity, Clock, Users, ShieldAlert, ArrowUpRight } from "lucide-react";
+import { Activity, Clock, ShieldAlert, ArrowUpRight, ChevronRight } from "lucide-react";
 
 /**
  * One customer account, read two ways that are deliberately kept apart:
@@ -38,13 +38,24 @@ function Figure({ label, value, suffix, muted }) {
   );
 }
 
-export default function AccountEffectivenessCard({ account }) {
+export default function AccountEffectivenessCard({ account, onOpen }) {
   const lead = account.leadership || {};
   const ops = account.operational || {};
   const noStaff = (lead.people_assigned || 0) === 0;
 
   return (
-    <Card className="border border-gray-100 shadow-sm rounded-2xl bg-white overflow-hidden">
+    <Card
+      className="group border border-gray-100 shadow-sm rounded-2xl bg-white overflow-hidden cursor-pointer transition hover:border-[#0202ff]/25 hover:shadow-md"
+      onClick={onOpen}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen?.();
+        }
+      }}
+    >
       <CardContent className="p-0">
         <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-4">
           <div className="min-w-0">
@@ -60,8 +71,13 @@ export default function AccountEffectivenessCard({ account }) {
               {lead.roster_only ? ` · ${lead.roster_only} roster-only` : ""}
             </p>
           </div>
-          <div className="w-9 h-9 rounded-xl bg-[#0202ff]/5 border border-[#0202ff]/15 flex items-center justify-center shrink-0">
-            <Users className="w-4 h-4 text-[#0202ff]" />
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="text-[10px] font-semibold text-gray-400 group-hover:text-[#0202ff] transition">
+              Open
+            </span>
+            <div className="w-9 h-9 rounded-xl bg-[#0202ff]/5 border border-[#0202ff]/15 flex items-center justify-center">
+              <ChevronRight className="w-4 h-4 text-[#0202ff]" />
+            </div>
           </div>
         </div>
 
@@ -126,7 +142,11 @@ export default function AccountEffectivenessCard({ account }) {
             ) : (
               <p className="text-xs text-gray-500 leading-relaxed">
                 No labour data connected.{" "}
-                <Link to="/integrations/homebase" className="text-[#0202ff] font-medium hover:underline inline-flex items-center gap-0.5">
+                <Link
+                  to="/integrations/homebase"
+                  onClick={(e) => e.stopPropagation()}
+                  className="text-[#0202ff] font-medium hover:underline inline-flex items-center gap-0.5"
+                >
                   Connect Homebase <ArrowUpRight className="w-3 h-3" />
                 </Link>{" "}
                 to read this account's workload alongside its leadership signals.

@@ -1,12 +1,13 @@
-import React from "react";
+import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useActiveClientId } from "@/components/contexts/ClientContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Briefcase, Layers, UserCheck, Info } from "lucide-react";
+import { Briefcase, Layers, UserCheck, Info, ChevronRight } from "lucide-react";
 import AccountEffectivenessCard from "./AccountEffectivenessCard";
+import DrilldownSheet from "./DrilldownSheet";
 
 /**
  * Phase 3 of the Hub: the leadership layer joined to the operational layer that
@@ -19,6 +20,10 @@ import AccountEffectivenessCard from "./AccountEffectivenessCard";
  */
 export default function AccountEffectivenessSection() {
   const clientId = useActiveClientId();
+
+  // One sheet carries both directions of Phase 5: an account opens the managers
+  // on it, a manager opens their team, and either leads back to the other.
+  const [drill, setDrill] = useState(null);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["account-effectiveness", clientId],
@@ -105,7 +110,11 @@ export default function AccountEffectivenessSection() {
       ) : (
         <div className="grid xl:grid-cols-2 gap-4">
           {accounts.map((account) => (
-            <AccountEffectivenessCard key={account.account_id} account={account} />
+            <AccountEffectivenessCard
+              key={account.account_id}
+              account={account}
+              onOpen={() => setDrill({ kind: "account", id: account.account_id, title: account.name })}
+            />
           ))}
         </div>
       )}
@@ -119,23 +128,25 @@ export default function AccountEffectivenessSection() {
             </CardTitle>
             <p className="text-xs text-gray-500 mt-1">
               The people each manager holds and the hours they recorded — context for reading that manager's
-              signals, not a score of them.
+              signals, not a score of them. Select a manager to open their team.
             </p>
           </CardHeader>
           <CardContent className="px-5 pb-5">
             <div className="overflow-x-auto">
               <div className="min-w-[620px]">
-                <div className="grid grid-cols-[1.6fr_0.7fr_1.4fr_0.9fr_0.9fr] gap-3 px-1 pb-2 border-b border-gray-100">
-                  {["Manager", "People", "Accounts", "Checked in (14d)", "Hours / person"].map((h) => (
-                    <p key={h} className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">
+                <div className="grid grid-cols-[1.6fr_0.6fr_1.3fr_0.9fr_0.9fr_0.3fr] gap-3 px-1 pb-2 border-b border-gray-100">
+                  {["Manager", "People", "Accounts", "Checked in (14d)", "Hours / person", ""].map((h, i) => (
+                    <p key={`${h}-${i}`} className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">
                       {h}
                     </p>
                   ))}
                 </div>
                 {managers.map((m) => (
-                  <div
+                  <button
                     key={m.manager_email}
-                    className="grid grid-cols-[1.6fr_0.7fr_1.4fr_0.9fr_0.9fr] gap-3 px-1 py-2.5 border-b border-gray-50 last:border-0 items-center"
+                    type="button"
+                    onClick={() => setDrill({ kind: "team", id: m.manager_email, title: m.manager_email })}
+                    className="w-full grid grid-cols-[1.6fr_0.6fr_1.3fr_0.9fr_0.9fr_0.3fr] gap-3 px-1 py-2.5 border-b border-gray-50 last:border-0 items-center text-left rounded-lg transition hover:bg-[#0202ff]/[0.03]"
                   >
                     <p className="text-xs text-gray-800 truncate" title={m.manager_email}>
                       {m.manager_email}
@@ -155,7 +166,8 @@ export default function AccountEffectivenessSection() {
                     <p className="text-xs text-gray-600">
                       {m.hours_per_person == null ? <span className="text-gray-400">no labour data</span> : `${m.hours_per_person} h`}
                     </p>
-                  </div>
+                    <ChevronRight className="w-4 h-4 text-gray-300 justify-self-end" />
+                  </button>
                 ))}
               </div>
             </div>
@@ -166,11 +178,23 @@ export default function AccountEffectivenessSection() {
       <div className="flex items-start gap-2 text-[11px] text-gray-500 px-1 leading-relaxed">
         <Info className="w-3.5 h-3.5 text-gray-400 mt-0.5 shrink-0" />
         <span>
-          Operational metrics describe workload only. They are never combined with individual wellbeing answers,
-          and no account view names a person. Distributions appear only once {data?.min_group_size ?? 5} people on
-          that account have checked in.
+          Operational metrics describe workload only. They are never combined with individual wellbeing answers.
+          Opening an account or a team shows participation and workload — never an answer, a score or a note — and
+          distributions appear only once {data?.min_group_size ?? 5} people have checked in.
         </span>
       </div>
+
+      <DrilldownSheet
+        open={!!drill}
+        onOpenChange={(open) => {
+          if (!open) setDrill(null);
+        }}
+        kind={drill?.kind || "account"}
+        id={drill?.id || null}
+        fallbackTitle={drill?.title || ""}
+        onOpenAccount={(accountId, name) => setDrill({ kind: "account", id: accountId, title: name })}
+        onOpenTeam={(email, name) => setDrill({ kind: "team", id: email, title: name })}
+      />
     </div>
   );
 }

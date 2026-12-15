@@ -23,6 +23,7 @@
  */
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 import { resolveActiveClient, tenantBlockedResponse } from '../../shared/tenantContext.ts';
+import { dayKey, rowsOf, pct, isLiveAssignment } from '../../shared/accountSignalReads.ts';
 
 const VIEWER_ROLES = [
   'admin',
@@ -39,32 +40,6 @@ const VIEWER_ROLES = [
 const MIN_GROUP_SIZE = 5;
 const CHECKIN_WINDOW_DAYS = 14;
 const LABOR_WINDOW_DAYS = 28;
-
-function dayKey(offsetDays: number) {
-  return new Date(Date.now() - offsetDays * 86400000).toISOString().slice(0, 10);
-}
-
-function rowsOf(value: any): any[] {
-  if (Array.isArray(value)) return value;
-  if (Array.isArray(value?.items)) return value.items;
-  return [];
-}
-
-function pct(part: number, whole: number): number | null {
-  if (!whole) return null;
-  return Math.round((part / whole) * 100);
-}
-
-/** An assignment counts when it is flagged active and today sits inside its dates. */
-function isLiveAssignment(a: any, today: string): boolean {
-  if (!a) return false;
-  if (a.is_active === false) return false;
-  const from = a.effective_from ? String(a.effective_from).slice(0, 10) : null;
-  const to = a.effective_to ? String(a.effective_to).slice(0, 10) : null;
-  if (from && from > today) return false;
-  if (to && to < today) return false;
-  return true;
-}
 
 export default async function (req: Request): Promise<Response> {
   try {
