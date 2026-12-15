@@ -175,7 +175,12 @@ function UserManagement({ embedded = false }) {
     setLoading(true);
     try {
       const response = await base44.functions.invoke('listAllUsers', { client_id: clientId });
-      if (response.data?.success) setUsers(response.data.users);
+      if (response.data?.success) setUsers(response.data.users.map((u) => ({
+        ...u,
+        // The platform owns full_name and does not accept edits to it, so the
+        // name this app writes (display_name) is the one shown throughout here.
+        full_name: u.display_name || u.data?.display_name || u.full_name,
+      })));
       reloadStaff();
 
       const [clientsList, partnersList, addonRolesList, certsList, extAssessmentsList, accountsList] = await Promise.all([
@@ -343,7 +348,7 @@ function UserManagement({ embedded = false }) {
         try {
           const assignResp = await base44.functions.invoke('userClientAssignments', {
             userId,
-            full_name: userData.full_name,
+            full_name: userData.display_name || userData.full_name,
             client_ids: userData.client_ids || originalClientIds,
             client_emails: client_emails || {},
             customer_assignments: userData.customer_assignments || [],

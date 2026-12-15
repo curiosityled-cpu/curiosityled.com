@@ -25,8 +25,8 @@ export default function EditUserModal({ open, onOpenChange, editingUser, setEdit
             <div>
               <Label>Full Name</Label>
               <Input
-                value={editingUser.full_name || ''}
-                onChange={(e) => setEditingUser({ ...editingUser, full_name: e.target.value })}
+                value={editingUser.display_name || editingUser.full_name || ''}
+                onChange={(e) => setEditingUser({ ...editingUser, display_name: e.target.value })}
                 placeholder="Full name"
               />
               <p className="text-xs text-gray-400 mt-1">Shown across the app. Their sign-in email is unchanged.</p>
@@ -35,15 +35,6 @@ export default function EditUserModal({ open, onOpenChange, editingUser, setEdit
             <div>
               <Label>Email</Label>
               <Input type="email" value={editingUser.email || ''} disabled className="bg-gray-50 text-gray-500" />
-            </div>
-
-            <div>
-              <Label>Display Name</Label>
-              <Input
-                value={editingUser.display_name || ''}
-                onChange={(e) => setEditingUser({ ...editingUser, display_name: e.target.value })}
-                placeholder="Optional display name"
-              />
             </div>
 
             <div>
