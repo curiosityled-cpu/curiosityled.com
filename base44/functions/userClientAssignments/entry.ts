@@ -87,6 +87,18 @@ export default async function (req: Request): Promise<Response> {
       if (savedClientIds.length) data.client_ids = savedClientIds;
       else delete data.client_ids;
 
+      // The email this person uses at each client, keyed by client id. Kept per
+      // client and never replacing the account email, which stays their login.
+      if (body.client_emails && typeof body.client_emails === 'object') {
+        const emails: Record<string, string> = {};
+        for (const id of savedClientIds) {
+          const raw = (body.client_emails as Record<string, unknown>)[id];
+          if (typeof raw === 'string' && raw.trim()) emails[id] = raw.trim().toLowerCase();
+        }
+        if (Object.keys(emails).length) data.client_emails = emails;
+        else delete data.client_emails;
+      }
+
       await base44.asServiceRole.entities.User.update(userId, { client_ids: savedClientIds, data });
       await setUserClient(base44, userId, primary);
     }

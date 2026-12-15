@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import RoleAlignmentFields from "@/components/users/RoleAlignmentFields";
-import CustomerEmailRows from "@/components/customers/CustomerEmailRows";
+import ClientEmailRows from "@/components/customers/ClientEmailRows";
 
 export default function EditUserModal({ open, onOpenChange, editingUser, setEditingUser, onSave, clients, partners, addonRoles, isPlatformAdmin, allUsers = [], customerAccounts = [], onCustomerCreated }) {
   if (!editingUser) return null;
@@ -66,22 +66,25 @@ export default function EditUserModal({ open, onOpenChange, editingUser, setEdit
               </Select>
             </div>
 
-            <CustomerEmailRows
-              rows={editingUser.customer_assignments || []}
-              customerAccounts={customerAccounts}
+            <ClientEmailRows
+              rows={editingUser.client_memberships || []}
+              clients={clients}
               onChange={(next) => setEditingUser((prev) => {
-                // Membership follows the customers chosen: a person belongs to
-                // every client whose customer they serve.
-                const ids = [...new Set(next.map((a) => a.client_id).filter(Boolean))];
+                // One row is one client membership; the first row is the client
+                // the rest of the app reads as their primary.
+                const ids = [...new Set(next.map((r) => r.client_id).filter(Boolean))];
+                const emails = {};
+                next.forEach((r) => {
+                  if (r.client_id && (r.email || "").trim()) {
+                    emails[r.client_id] = r.email.trim().toLowerCase();
+                  }
+                });
                 return {
                   ...prev,
-                  customer_assignments: next,
-                  ...(ids.length
-                    ? {
-                        client_ids: ids,
-                        client_id: ids.includes(prev.client_id) ? prev.client_id : ids[0],
-                      }
-                    : {}),
+                  client_memberships: next,
+                  client_ids: ids,
+                  client_id: ids.includes(prev.client_id) ? prev.client_id : (ids[0] || null),
+                  client_emails: emails,
                 };
               })}
             />

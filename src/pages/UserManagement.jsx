@@ -241,9 +241,30 @@ function UserManagement({ embedded = false }) {
           customer_name: a.customer_account_name || '',
           email: a.assignment_email || '',
         }));
-        const u = { ...response.data.user, customer_assignments: assignments };
+        // Client memberships open as one row per client, each carrying the email
+        // this person uses there, so the editor shows what is actually stored.
+        const loaded = response.data.user || {};
+        const clientEmails = loaded.data?.client_emails || {};
+        const clientIds = loaded.client_ids?.length
+          ? loaded.client_ids
+          : (loaded.client_id ? [loaded.client_id] : []);
+        const clientMemberships = clientIds.map((id) => ({
+          client_id: id,
+          email: clientEmails[id] || '',
+        }));
+        const u = {
+          ...loaded,
+          customer_assignments: assignments,
+          client_memberships: clientMemberships,
+          client_emails: clientEmails,
+        };
         setEditingUser(u);
-        setOriginalEditingUser({ ...u, customer_assignments: assignments.map((a) => ({ ...a })) });
+        setOriginalEditingUser({
+          ...u,
+          customer_assignments: assignments.map((a) => ({ ...a })),
+          client_memberships: clientMemberships.map((r) => ({ ...r })),
+          client_emails: { ...clientEmails },
+        });
         setShowEditUserModal(true);
       }
       else toast.error(response.data?.error || 'User not found');
@@ -256,6 +277,7 @@ function UserManagement({ embedded = false }) {
       // regular editable fields (sent to updateUserById).
       const { full_name, email, created_date, updated_date, id,
               app_role, client_id, client_ids, customer_assignments, partner_id, custom_role_id,
+              client_memberships, client_emails,
               ...editableData } = userData;
 
       const errors = [];
@@ -309,8 +331,11 @@ function UserManagement({ embedded = false }) {
       const originalClientIds = originalEditingUser?.client_ids?.length
         ? originalEditingUser.client_ids
         : (originalEditingUser?.client_id ? [originalEditingUser.client_id] : []);
+      const emailsChanged =
+        JSON.stringify(client_emails || {}) !== JSON.stringify(originalEditingUser?.client_emails || {});
       const assignmentsChanged =
         (userData.full_name || '') !== (originalEditingUser?.full_name || '') ||
+        emailsChanged ||
         JSON.stringify([...(userData.client_ids || [])].sort()) !== JSON.stringify([...originalClientIds].sort()) ||
         assignmentKey(userData.customer_assignments) !== assignmentKey(originalEditingUser?.customer_assignments);
 
@@ -320,6 +345,7 @@ function UserManagement({ embedded = false }) {
             userId,
             full_name: userData.full_name,
             client_ids: userData.client_ids || originalClientIds,
+            client_emails: client_emails || {},
             customer_assignments: userData.customer_assignments || [],
           });
           if (!assignResp.data?.success) {
@@ -341,12 +367,15 @@ function UserManagement({ embedded = false }) {
         } catch (e) { errors.push(`Addon role: ${e.message || 'failed'}`); }
       }
 
+      // The list is refreshed whatever happened to the secondary steps, so what
+      // did save is visible instead of the screen still showing the old values.
+      await loadData();
+
       if (errors.length > 0) {
         toast.error(errors.join('; '));
       } else {
         toast.success('User updated successfully');
         setShowEditUserModal(false); setEditingUser(null); setOriginalEditingUser(null);
-        await loadData();
       }
     } catch { toast.error('Failed to update user'); }
   };
