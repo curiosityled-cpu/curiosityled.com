@@ -13,6 +13,7 @@ import SubtreeCardGrid from "@/components/team/SubtreeCardGrid";
 import TeamMemberRow from "@/components/team/TeamMemberRow";
 import TeamHierarchyView from "@/components/team/TeamHierarchyView";
 import TeamTalentScorecard from "@/components/team/TeamTalentScorecard";
+import FrontlineStaffList from "@/components/team/FrontlineStaffList";
 
 function ViewToggle({ view, onChange }) {
   const options = [
@@ -44,6 +45,7 @@ export default function TeamOverviewSection({ rollup }) {
   if (!rollup) return null;
 
   const members = rollup.members || [];
+  const frontline = rollup.frontline_members || [];
   const subtreeCards = rollup.subtree_cards || [];
   const hierarchy = rollup.hierarchy || [];
   const atRisk = rollup.at_risk || [];
@@ -77,7 +79,7 @@ export default function TeamOverviewSection({ rollup }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
         <TeamRosterCard
-          count={showingChart ? hierarchy.length : isSubtreeLevel ? subtreeCards.length : members.length}
+          count={showingChart ? hierarchy.length : isSubtreeLevel ? subtreeCards.length : members.length + frontline.length}
           atRisk={isAggregatedOnly ? [] : atRisk}
         >
           <div className="flex items-center justify-between gap-2 px-3 pt-3 pb-2.5 border-b border-border/70">
@@ -87,6 +89,7 @@ export default function TeamOverviewSection({ rollup }) {
             {canChart && <ViewToggle view={view} onChange={setView} />}
           </div>
           {showingChart ? <TeamHierarchyView nodes={hierarchy} /> : listContent}
+          {!showingChart && <FrontlineStaffList members={frontline} />}
         </TeamRosterCard>
 
         {/* Talent scorecard — team health and KPIs */}

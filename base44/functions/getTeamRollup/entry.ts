@@ -584,20 +584,26 @@ export default async function (req) {
 
     // ── Frontline ICs (non-user staff) reporting into someone in scope ──
     let frontlineMembers: any[] = [];
-    if (detailEmails.length > 0) {
-      const detailSet = new Set(detailEmails);
+    // Frontline staff are aligned to a person, not to a record in the tree, so a
+    // manager's own ICs are found by their manager_email — the caller included,
+    // because the reporting tree never lists the manager themselves.
+    const frontlineManagerEmails = new Set(
+      [...detailEmails, ...scopeEmails, currentUser.email].filter(Boolean)
+    );
+    if (detailLevel !== "aggregated" && frontlineManagerEmails.size > 0) {
       const icFilter: any = { is_active: true };
       if (clientId) icFilter.client_id = clientId;
       const icRows = await base44.asServiceRole.entities.ICRoster.filter(
         icFilter, "-created_date", 500
       ).catch(() => []);
       frontlineMembers = (icRows || [])
-        .filter((ic: any) => ic.manager_email && detailSet.has(ic.manager_email))
+        .filter((ic: any) => ic.manager_email && frontlineManagerEmails.has(ic.manager_email))
         .map((ic: any) => ({
           id: ic.id,
-          name: ic.name,
+          name: ic.name || ic.full_name || ic.email,
           email: ic.email,
-          team: ic.team || "",
+          job_title: ic.job_title || "",
+          team: ic.team || ic.department || "",
           manager_email: ic.manager_email,
           teams_connected: !!ic.teams_conversation_id,
           preferred_channel: ic.preferred_channel || "both",
