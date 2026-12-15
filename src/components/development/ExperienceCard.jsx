@@ -1,7 +1,9 @@
 import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Clock, Pencil, Trash2 } from "lucide-react";
+import { Clock, FileText, Pencil, Trash2 } from "lucide-react";
 import { motion } from "framer-motion";
+import { toast } from "sonner";
+import { resolveFileUri } from "@/lib/resourceFile";
 import ExperienceAdoptionPanel from "@/components/development/ExperienceAdoptionPanel";
 
 export const EXP_TYPE_LABELS = {
@@ -30,6 +32,13 @@ const STATUS_BADGE = {
 
 /** One logged off-platform development experience. */
 export default function ExperienceCard({ exp, index, onEdit, onDelete, onAdopt }) {
+  // Attached documents are private, so a link is minted only when one is opened.
+  const openDocument = async (doc) => {
+    const url = await resolveFileUri(doc.file_uri);
+    if (url) window.open(url, "_blank", "noopener,noreferrer");
+    else toast.error("This file could not be opened.");
+  };
+
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.04 }}>
       <Card className="shadow-sm border border-gray-100 rounded-2xl hover:shadow-md transition-shadow">
@@ -63,6 +72,22 @@ export default function ExperienceCard({ exp, index, onEdit, onDelete, onAdopt }
                 )}
                 {exp.expected_impact && <span className="text-emerald-600">+{exp.expected_impact}% projected</span>}
               </div>
+              {exp.documents?.length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-2">
+                  {exp.documents.map((doc, i) => (
+                    <button
+                      key={`${doc.file_uri}-${i}`}
+                      type="button"
+                      onClick={() => openDocument(doc)}
+                      className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-gray-50 text-gray-600 border border-gray-200 hover:border-indigo-300 hover:text-indigo-700 transition-colors"
+                      title={doc.name}
+                    >
+                      <FileText className="w-3 h-3" />
+                      <span className="max-w-[140px] truncate">{doc.name || "Document"}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
               {((exp.captured_goals?.length > 0) || (exp.recommended_learning?.length > 0)) && (
                 <ExperienceAdoptionPanel exp={exp} onAdopted={onAdopt} />
               )}

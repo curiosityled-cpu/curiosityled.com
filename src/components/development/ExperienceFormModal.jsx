@@ -13,6 +13,7 @@ import { Loader2, X, Check, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import CapturedGoalsEditor from "@/components/development/CapturedGoalsEditor";
 import RecommendedLearningEditor from "@/components/development/RecommendedLearningEditor";
+import ExperienceDocumentUpload from "@/components/development/ExperienceDocumentUpload";
 
 const EXPERIENCE_TYPES = [
   { value: "leadership_coaching", label: "Leadership Coaching", emoji: "🎯" },
@@ -60,6 +61,7 @@ export default function ExperienceFormModal({ open, onClose, onSaved, experience
     status: "planned",
     captured_goals: [],
     recommended_learning: [],
+    documents: [],
   });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(null);
@@ -79,13 +81,14 @@ export default function ExperienceFormModal({ open, onClose, onSaved, experience
         status: experience.status || "planned",
         captured_goals: experience.captured_goals || [],
         recommended_learning: experience.recommended_learning || [],
+        documents: experience.documents || [],
         });
         } else {
         setForm({
         title: "", description: "", type: coachMode ? (coachRole === 'consultant' ? 'workshop' : 'leadership_coaching') : "stretch_project", competencies: [],
         expected_impact: 5, planned_month: "", start_date: "", end_date: "",
         provider_or_sponsor: "", status: "planned",
-        captured_goals: [], recommended_learning: [],
+        captured_goals: [], recommended_learning: [], documents: [],
         });
         }
   }, [experience, open]);
@@ -269,6 +272,11 @@ export default function ExperienceFormModal({ open, onClose, onSaved, experience
               />
             </>
           )}
+
+          <ExperienceDocumentUpload
+            value={form.documents}
+            onChange={(documents) => setForm((f) => ({ ...f, documents }))}
+          />
 
           {saveError && (
             <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">

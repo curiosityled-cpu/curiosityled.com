@@ -82,6 +82,34 @@
       "type": "string",
       "description": "User's notes or reflections on the experience"
     },
+    "documents": {
+      "type": "array",
+      "description": "Documents attached to this experience when it was logged or edited \u2014 briefs, agendas, certificates, notes. Files are stored privately and each entry keeps the storage reference rather than a public link; a link is minted when someone opens the file.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "File name as the person saw it when attaching it."
+          },
+          "file_uri": {
+            "type": "string",
+            "description": "Private storage reference. Never a public URL."
+          },
+          "size": {
+            "type": "number",
+            "description": "File size in bytes, shown beside the name."
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "file_uri"
+        ]
+      }
+    },
     "captured_goals": {
       "type": "array",
       "description": "Goals agreed upon during the coaching experience \u2014 captured here, not assigned. The coachee opts in to add them to their own goals.",
