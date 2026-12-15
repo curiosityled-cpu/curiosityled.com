@@ -1,18 +1,20 @@
 import React, { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, Loader2 } from "lucide-react";
+import { Building2, Plus, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { toast } from "sonner";
 
 /**
- * Customer assignments for one person.
+ * Client and customer assignments for one person.
  *
- * One row is one customer plus the email they use there. The customer list is
- * the source of truth for which client the assignment belongs to, so adding a
- * customer is all an administrator has to do.
+ * Membership is shared, not a switch: a person can belong to several clients at
+ * once. Within a client they are either assigned to the client itself
+ * (administrative staff who work across every customer) or to the specific
+ * customers it serves — and each customer assignment can carry the optional
+ * email they use there.
  */
 export default function ClientCustomerAssignments({
   clients = [],
@@ -22,182 +24,242 @@ export default function ClientCustomerAssignments({
   onChange,
   onCustomerCreated,
 }) {
-  const [showNew, setShowNew] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [newClientId, setNewClientId] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [modes, setModes] = useState({});
+  const [newCustomer, setNewCustomer] = useState({});
+  const [creatingFor, setCreatingFor] = useState(null);
 
-  const sortedAccounts = [...customerAccounts].sort((a, b) =>
-    (a.name || "").localeCompare(b.name || "")
-  );
+  const modeFor = (clientId) =>
+    modes[clientId] ||
+    (assignments.some((a) => a.client_id === clientId) ? "customers" : "client");
 
-  const clientName = (id) => clients.find((c) => c.id === id)?.name || "";
+  const accountsFor = (clientId) =>
+    customerAccounts
+      .filter((a) => a.client_id === clientId)
+      .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
 
-  // Membership follows the customers chosen: a person belongs to the clients
-  // their customers sit under. With no customers chosen, their existing
-  // membership is left exactly as it was.
-  const commit = (next) => {
-    const derived = [...new Set(next.map((a) => a.client_id).filter(Boolean))];
-    onChange({ clientIds: derived.length ? derived : clientIds, assignments: next });
+  const toggleClient = (clientId, checked) => {
+    if (checked) {
+      onChange({ clientIds: [...clientIds, clientId], assignments });
+    } else {
+      onChange({
+        clientIds: clientIds.filter((id) => id !== clientId),
+        assignments: assignments.filter((a) => a.client_id !== clientId),
+      });
+    }
   };
 
-  const addRow = () =>
-    commit([...assignments, { client_id: "", customer_account_id: "", customer_name: "", email: "" }]);
+  const setMode = (clientId, mode) => {
+    setModes((m) => ({ ...m, [clientId]: mode }));
+    if (mode === "client") {
+      onChange({
+        clientIds,
+        assignments: assignments.filter((a) => a.client_id !== clientId),
+      });
+    }
+  };
 
-  const removeRow = (index) => commit(assignments.filter((_, i) => i !== index));
+  const toggleCustomer = (clientId, account, checked) => {
+    if (checked) {
+      onChange({
+        clientIds: clientIds.includes(clientId) ? clientIds : [...clientIds, clientId],
+        assignments: [
+          ...assignments.filter((a) => a.customer_account_id !== account.id),
+          {
+            client_id: clientId,
+            customer_account_id: account.id,
+            customer_name: account.name,
+            email: "",
+          },
+        ],
+      });
+    } else {
+      onChange({
+        clientIds,
+        assignments: assignments.filter((a) => a.customer_account_id !== account.id),
+      });
+    }
+  };
 
-  const setRow = (index, patch) =>
-    commit(assignments.map((a, i) => (i === index ? { ...a, ...patch } : a)));
-
-  const pickCustomer = (index, customerId) => {
-    const account = sortedAccounts.find((a) => a.id === customerId);
-    setRow(index, {
-      customer_account_id: account?.id || "",
-      customer_name: account?.name || "",
-      client_id: account?.client_id || "",
+  const setEmail = (accountId, email) => {
+    onChange({
+      clientIds,
+      assignments: assignments.map((a) =>
+        a.customer_account_id === accountId ? { ...a, email } : a
+      ),
     });
   };
 
-  const addCustomer = async () => {
-    const name = newName.trim();
-    if (!name || !newClientId) return;
-    setSaving(true);
+  const addCustomer = async (clientId) => {
+    const name = (newCustomer[clientId] || "").trim();
+    if (!name) return;
+    setCreatingFor(clientId);
     try {
-      const created = await base44.entities.CustomerAccount.create({
-        client_id: newClientId,
-        name,
+      const created = await base44.entities.CustomerAccount.create({ client_id: clientId, name });
+      setNewCustomer((n) => ({ ...n, [clientId]: "" }));
+      onChange({
+        clientIds: clientIds.includes(clientId) ? clientIds : [...clientIds, clientId],
+        assignments: [
+          ...assignments,
+          {
+            client_id: clientId,
+            customer_account_id: created.id,
+            customer_name: created.name,
+            email: "",
+          },
+        ],
       });
-      commit([
-        ...assignments,
-        {
-          client_id: newClientId,
-          customer_account_id: created.id,
-          customer_name: created.name,
-          email: "",
-        },
-      ]);
-      setNewName("");
-      setShowNew(false);
+      setModes((m) => ({ ...m, [clientId]: "customers" }));
       onCustomerCreated?.();
       toast.success(`${name} added`);
     } catch (e) {
       toast.error(e.message || "Could not add customer");
     } finally {
-      setSaving(false);
+      setCreatingFor(null);
     }
   };
 
   return (
     <div className="md:col-span-2 rounded-xl border border-gray-200 p-4 space-y-3">
       <div>
-        <Label className="font-medium">Customers</Label>
+        <Label className="font-medium">Client &amp; customer assignments</Label>
         <p className="text-xs text-gray-500 mt-1">
-          Add each customer this person works with, and the email they use there. Their sign-in
-          email is never changed.
+          A person can belong to several clients at once. Assign them to the client itself for
+          administrative staff (HR, ops lead), or to the specific customers it serves.
         </p>
       </div>
 
-      {assignments.length === 0 ? (
-        <p className="text-sm text-gray-400">No customers assigned yet.</p>
+      {clients.length === 0 ? (
+        <p className="text-sm text-gray-400">No client organizations available.</p>
       ) : (
         <div className="space-y-2">
-          {assignments.map((row, index) => (
-            <div key={row.customer_account_id || index} className="flex items-center gap-2">
-              <div className="flex-1 min-w-0">
-                <Select
-                  value={row.customer_account_id || ""}
-                  onValueChange={(value) => pickCustomer(index, value)}
+          {[...clients]
+            .sort((a, b) => (a.name || "").localeCompare(b.name || ""))
+            .map((client) => {
+              const selected = clientIds.includes(client.id);
+              const mode = modeFor(client.id);
+              const accounts = accountsFor(client.id);
+              return (
+                <div
+                  key={client.id}
+                  className={`rounded-lg border p-3 transition-colors ${
+                    selected ? "border-[#0202ff]/40 bg-[#0202ff]/5" : "border-gray-200"
+                  }`}
                 >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select customer" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {sortedAccounts.length === 0 && (
-                      <div className="px-2 py-3 text-xs text-gray-500">No customers yet.</div>
-                    )}
-                    {sortedAccounts.map((account) => (
-                      <SelectItem key={account.id} value={account.id}>
-                        {account.name}
-                        {clients.length > 1 && account.client_id
-                          ? ` · ${clientName(account.client_id)}`
-                          : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+                  <div className="flex items-center gap-2.5">
+                    <Checkbox
+                      id={`client-${client.id}`}
+                      checked={selected}
+                      onCheckedChange={(c) => toggleClient(client.id, c)}
+                    />
+                    <Building2 className="w-4 h-4 text-gray-400" />
+                    <label
+                      htmlFor={`client-${client.id}`}
+                      className="text-sm font-medium text-gray-900 cursor-pointer"
+                    >
+                      {client.name}
+                    </label>
+                  </div>
 
-              <div className="flex-1 min-w-0">
-                <Input
-                  type="email"
-                  value={row.email || ""}
-                  onChange={(e) => setRow(index, { email: e.target.value })}
-                  placeholder="Email at this customer"
-                />
-              </div>
+                  {selected && (
+                    <div className="mt-3 ml-6 space-y-2">
+                      <div className="flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setMode(client.id, "client")}
+                          className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${
+                            mode === "client"
+                              ? "border-[#0202ff] bg-[#0202ff]/5 text-[#0202ff]"
+                              : "border-gray-200 text-gray-600 hover:border-gray-300"
+                          }`}
+                        >
+                          The client itself
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setMode(client.id, "customers")}
+                          className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${
+                            mode === "customers"
+                              ? "border-[#0202ff] bg-[#0202ff]/5 text-[#0202ff]"
+                              : "border-gray-200 text-gray-600 hover:border-gray-300"
+                          }`}
+                        >
+                          Specific customers
+                        </button>
+                      </div>
 
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="shrink-0 text-gray-400 hover:text-red-600"
-                onClick={() => removeRow(index)}
-                aria-label="Remove customer"
-              >
-                <Trash2 className="w-4 h-4" />
-              </Button>
-            </div>
-          ))}
-        </div>
-      )}
+                      {mode === "client" ? (
+                        <p className="text-xs text-gray-500">
+                          Administrative membership — the whole client, no customer split.
+                        </p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {accounts.length === 0 && (
+                            <p className="text-xs text-gray-400">
+                              No customers yet for this client.
+                            </p>
+                          )}
+                          {accounts.map((account) => {
+                            const row = assignments.find(
+                              (a) => a.customer_account_id === account.id
+                            );
+                            return (
+                              <div key={account.id} className="flex items-center gap-2">
+                                <Checkbox
+                                  id={`cust-${account.id}`}
+                                  checked={!!row}
+                                  onCheckedChange={(c) => toggleCustomer(client.id, account, c)}
+                                />
+                                <label
+                                  htmlFor={`cust-${account.id}`}
+                                  className="text-xs text-gray-800 flex-1 cursor-pointer truncate"
+                                >
+                                  {account.name}
+                                </label>
+                                {row && (
+                                  <Input
+                                    type="email"
+                                    value={row.email || ""}
+                                    onChange={(e) => setEmail(account.id, e.target.value)}
+                                    placeholder="email at this customer (optional)"
+                                    className="h-7 text-xs w-56"
+                                  />
+                                )}
+                              </div>
+                            );
+                          })}
 
-      <div className="flex items-center gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={addRow}>
-          <Plus className="w-4 h-4 mr-1" />
-          Add customer
-        </Button>
-        <button
-          type="button"
-          className="text-xs text-gray-500 hover:text-gray-900 hover:underline"
-          onClick={() => setShowNew((v) => !v)}
-        >
-          New customer not on the list?
-        </button>
-      </div>
-
-      {showNew && (
-        <div className="rounded-lg border border-gray-200 p-3 space-y-2 bg-gray-50">
-          <p className="text-xs text-gray-600">
-            Add a customer to the list. It becomes available for every person at that client.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Input
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="Customer name"
-              className="flex-1"
-            />
-            <Select value={newClientId} onValueChange={setNewClientId}>
-              <SelectTrigger className="sm:w-56">
-                <SelectValue placeholder="Client" />
-              </SelectTrigger>
-              <SelectContent>
-                {clients.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button
-              type="button"
-              size="sm"
-              onClick={addCustomer}
-              disabled={saving || !newName.trim() || !newClientId}
-            >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : "Add"}
-            </Button>
-          </div>
+                          <div className="flex items-center gap-1.5 pt-1">
+                            <Input
+                              value={newCustomer[client.id] || ""}
+                              onChange={(e) =>
+                                setNewCustomer((n) => ({ ...n, [client.id]: e.target.value }))
+                              }
+                              placeholder="Add a customer…"
+                              className="h-7 text-xs w-48"
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-7 text-xs"
+                              onClick={() => addCustomer(client.id)}
+                              disabled={creatingFor === client.id}
+                            >
+                              {creatingFor === client.id ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <Plus className="w-3 h-3 mr-1" />
+                              )}
+                              Add
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
         </div>
       )}
     </div>
