@@ -69,7 +69,11 @@ export default function EditUserModal({ open, onOpenChange, editingUser, setEdit
             <ClientCustomerAssignments
               clients={clients}
               customerAccounts={customerAccounts}
-              clientIds={editingUser.client_ids || (editingUser.client_id ? [editingUser.client_id] : [])}
+              clientIds={
+                editingUser.client_ids?.length
+                  ? editingUser.client_ids
+                  : (editingUser.client_id ? [editingUser.client_id] : [])
+              }
               assignments={editingUser.customer_assignments || []}
               onCustomerCreated={onCustomerCreated}
               onChange={(next) => setEditingUser({

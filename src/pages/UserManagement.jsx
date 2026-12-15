@@ -304,8 +304,9 @@ function UserManagement({ embedded = false }) {
       const assignmentKey = (list) => JSON.stringify((list || [])
         .map(a => [a.customer_account_id, a.client_id, (a.email || '').trim().toLowerCase()])
         .sort());
-      const originalClientIds = originalEditingUser?.client_ids
-        || (originalEditingUser?.client_id ? [originalEditingUser.client_id] : []);
+      const originalClientIds = originalEditingUser?.client_ids?.length
+        ? originalEditingUser.client_ids
+        : (originalEditingUser?.client_id ? [originalEditingUser.client_id] : []);
       const assignmentsChanged =
         (userData.full_name || '') !== (originalEditingUser?.full_name || '') ||
         JSON.stringify([...(userData.client_ids || [])].sort()) !== JSON.stringify([...originalClientIds].sort()) ||
