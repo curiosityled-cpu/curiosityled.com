@@ -20,6 +20,12 @@ import { resolveActiveClient, tenantBlockedResponse } from '../../shared/tenantC
 import { enforceModule } from '../../shared/moduleGate.ts';
 import { trendDirection, averageOf, isLoadGrowthDivergenceDay } from '../../shared/behaviorTrends.ts';
 import { resolveLihConfiguration } from '../../shared/lihConfiguration.ts';
+import {
+  getEnabledMeasureKeys,
+  customQuestionsEnabled,
+  getPreset,
+  MEASURE_KEYS,
+} from '../../shared/checkInPresets.ts';
 
 const ADMIN_ROLES = ['admin', 'Admin Level 2', 'Super Administrator', 'Partner Business Administrator', 'Platform Admin'];
 const PRIVACY_FLOOR = 5; // platform floor — no organisation may describe a smaller group
@@ -66,6 +72,28 @@ Deno.serve(async (req) => {
         .minimum_group_size,
     );
 
+    // ─── Which wellbeing questions this organisation actually asks ───────────
+    // The section reports on the question categories the tenant currently asks
+    // in its check-ins — the standard measures it has switched on, plus its own
+    // active custom questions — and nothing else. A measure switched off is not
+    // reported, and a custom question is only reported while it is active.
+    const checkInConfig = tenant.client?.settings?.check_in_config || {};
+    const enabledMeasureKeys = getEnabledMeasureKeys(checkInConfig);
+    const includeCustomQuestions = customQuestionsEnabled(checkInConfig);
+    const measureLabels = getPreset(checkInConfig.preset_id).measures
+      .reduce((acc: Record<string, string>, m) => {
+        acc[m.key] = m.label;
+        return acc;
+      }, {});
+    const customQuestionRows = tenantId && includeCustomQuestions
+      ? await base44.asServiceRole.entities.CheckInCustomQuestion
+          .filter({ client_id: tenantId, is_active: true }, { sort: 'display_order', limit: 200 })
+          .catch(() => [])
+      : [];
+    const activeCustomQuestions = Array.isArray(customQuestionRows)
+      ? customQuestionRows
+      : customQuestionRows?.items || [];
+
     // Load all manager trends (aggregated signals only — never raw pulses)
     let allTrends = await base44.asServiceRole.entities.ManagerTrends.list('-last_trend_computed_at', 500);
 
@@ -110,6 +138,15 @@ Deno.serve(async (req) => {
     let checkInEngagers = 0;
     let participationSource = 'manager_trends';
     const checkInPeople = new Map<string, CheckInPerson>();
+    // Per-question aggregates for the categories this organisation actually asks.
+    const measureScores: Record<string, number[]> = {
+      energy: [],
+      confidence: [],
+      focus: [],
+      load: [],
+      growth: [],
+    };
+    const customAnswers: Record<string, any[]> = {};
 
     if (tenantId) {
       const dayString = (daysAgo: number) =>
@@ -139,6 +176,17 @@ Deno.serve(async (req) => {
         };
         const day = String(row.check_in_date || '');
         person.count += 1;
+        for (const key of MEASURE_KEYS) {
+          const value = row[`${key}_score`];
+          if (typeof value === 'number') measureScores[key].push(value);
+        }
+        if (row.custom_answers && typeof row.custom_answers === 'object') {
+          for (const [questionKey, answer] of Object.entries(row.custom_answers)) {
+            if (answer === null || answer === undefined || answer === '') continue;
+            if (!customAnswers[questionKey]) customAnswers[questionKey] = [];
+            customAnswers[questionKey].push(answer);
+          }
+        }
         if (typeof row.energy_score === 'number') person.energy.push(row.energy_score);
         if (typeof row.confidence_score === 'number') person.confidence.push(row.confidence_score);
         if (day >= since7) {
@@ -169,6 +217,92 @@ Deno.serve(async (req) => {
       source: participationSource,
       note: 'Counts of people only — no scores, trends or check-in content.',
     };
+
+    // ─── Active question categories ──────────────────────────────────────────
+    // One entry per question this organisation currently asks. Only these are
+    // reported, so the section can never describe a measure the tenant has
+    // switched off, or a custom question it has retired.
+    const countValues = (values: any[]) =>
+      values.reduce((acc: Record<string, number>, value) => {
+        const key = String(value);
+        acc[key] = (acc[key] || 0) + 1;
+        return acc;
+      }, {});
+
+    const buildQuestionCategories = () => {
+      const categories: any[] = [];
+
+      for (const key of enabledMeasureKeys) {
+        const scores = measureScores[key] || [];
+        const suppressed = scores.length < minGroupSize;
+        categories.push({
+          key,
+          kind: 'standard',
+          label: measureLabels[key] || key,
+          response_type: 'scale_1_5',
+          respondents: scores.length,
+          suppressed,
+          suppressed_reason: suppressed
+            ? `Needs ${minGroupSize} people answering this question; ${scores.length} answered in the last 14 days.`
+            : null,
+          average: suppressed ? null : Number(averageOf(scores).toFixed(2)),
+          distribution: suppressed ? null : countValues(scores),
+          note: 'Self-reported on a 1–5 scale over the last 14 days. No individual attribution.',
+        });
+      }
+
+      if (!includeCustomQuestions) return categories;
+
+      for (const question of activeCustomQuestions) {
+        const answers = customAnswers[question.question_key] || [];
+        const suppressed = answers.length < minGroupSize;
+        const responseType = question.response_type || 'text';
+        const entry: any = {
+          key: question.question_key,
+          kind: 'custom',
+          label: question.title || question.question_key,
+          response_type: responseType,
+          unit_label: question.unit_label || null,
+          respondents: answers.length,
+          suppressed,
+          suppressed_reason: suppressed
+            ? `Needs ${minGroupSize} people answering this question; ${answers.length} answered in the last 14 days.`
+            : null,
+          note: responseType === 'text'
+            ? 'Free-text answers stay private to the person who wrote them; only the response count is shown.'
+            : 'Answers to this organisation’s own question, aggregated over the last 14 days.',
+        };
+
+        if (!suppressed) {
+          if (responseType === 'number' || responseType === 'scale_1_5') {
+            const numeric = answers
+              .map((answer) => Number(answer))
+              .filter((value) => Number.isFinite(value));
+            entry.average = numeric.length ? Number(averageOf(numeric).toFixed(2)) : null;
+            entry.distribution = numeric.length ? countValues(numeric) : null;
+          } else if (responseType === 'yes_no') {
+            const yes = answers.filter(
+              (answer) =>
+                answer === true ||
+                String(answer).toLowerCase() === 'yes' ||
+                String(answer) === '1',
+            ).length;
+            entry.yes_pct = Math.round((yes / answers.length) * 100);
+          } else if (responseType === 'anchored_choices') {
+            entry.options = question.anchored_choices_options || [];
+            entry.distribution = countValues(answers);
+          } else {
+            entry.text_responses = answers.length;
+          }
+        }
+
+        categories.push(entry);
+      }
+
+      return categories;
+    };
+
+    const questionCategories = buildQuestionCategories();
 
     const suppressedBlocks = [
       'energy',
@@ -293,6 +427,7 @@ Deno.serve(async (req) => {
           source: 'check_ins',
         },
         suppressed_blocks: unavailable,
+        question_categories: questionCategories,
       });
     }
 
@@ -425,6 +560,7 @@ Deno.serve(async (req) => {
         note: 'Self-reported 7-day averages across the group. No individual attribution.',
       },
       participation,
+      question_categories: questionCategories,
     });
 
   } catch (error) {
