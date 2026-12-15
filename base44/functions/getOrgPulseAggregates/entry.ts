@@ -19,9 +19,10 @@ import { resolveHRBPManagerEmails } from '../../shared/portfolioData.ts';
 import { resolveActiveClient, tenantBlockedResponse } from '../../shared/tenantContext.ts';
 import { enforceModule } from '../../shared/moduleGate.ts';
 import { trendDirection, averageOf, isLoadGrowthDivergenceDay } from '../../shared/behaviorTrends.ts';
+import { resolveLihConfiguration } from '../../shared/lihConfiguration.ts';
 
 const ADMIN_ROLES = ['admin', 'Admin Level 2', 'Super Administrator', 'Partner Business Administrator', 'Platform Admin'];
-const MIN_GROUP_SIZE = 5; // never show metrics for groups smaller than this
+const PRIVACY_FLOOR = 5; // platform floor — no organisation may describe a smaller group
 
 Deno.serve(async (req) => {
   try {
@@ -50,6 +51,20 @@ Deno.serve(async (req) => {
       source: 'getOrgPulseAggregates',
     });
     if (gate) return gate;
+
+    // The organisation's own privacy floor, which may be raised above the
+    // platform minimum but never lowered. Read here so the suppression reasons
+    // below state the threshold actually applied to this organisation.
+    const configRows = tenantId
+      ? await base44.asServiceRole.entities.LihConfiguration
+          .filter({ client_id: tenantId }, '-updated_at', 1)
+          .catch(() => [])
+      : [];
+    const minGroupSize = Math.max(
+      PRIVACY_FLOOR,
+      resolveLihConfiguration(Array.isArray(configRows) ? configRows[0] : configRows?.items?.[0])
+        .minimum_group_size,
+    );
 
     // Load all manager trends (aggregated signals only — never raw pulses)
     let allTrends = await base44.asServiceRole.entities.ManagerTrends.list('-last_trend_computed_at', 500);
@@ -165,7 +180,7 @@ Deno.serve(async (req) => {
       'sustainability',
     ].map((block) => ({
       block,
-      reason: `Needs ${MIN_GROUP_SIZE} people with recent check-ins; this organisation has ${peopleCheckingIn ?? 0}.`,
+      reason: `Needs ${minGroupSize} people with recent check-ins; this organisation has ${peopleCheckingIn ?? 0}.`,
     }));
 
     // The nightly engine writes the ManagerTrends rows this function used to
@@ -174,15 +189,16 @@ Deno.serve(async (req) => {
     // same self-report, so the distribution is computed from them until the
     // nightly rows exist. One shared trend definition serves both paths.
     const checkInGroupSize = peopleCheckingIn ?? 0;
-    const useCheckInSignals = totalManagers < MIN_GROUP_SIZE && checkInGroupSize >= MIN_GROUP_SIZE;
+    const useCheckInSignals = totalManagers < minGroupSize && checkInGroupSize >= minGroupSize;
 
-    if (totalManagers < MIN_GROUP_SIZE && !useCheckInSignals) {
+    if (totalManagers < minGroupSize && !useCheckInSignals) {
       return Response.json({
         suppressed: true,
         tier: 'participation_only',
-        reason: `Signal distribution needs at least ${MIN_GROUP_SIZE} people with recent check-ins. This organisation has ${checkInGroupSize}, so only participation is shown — enough to see whether people are checking in, without exposing anyone's scores.`,
+        synthetic: tenant.client?.settings?.succession_demo === true,
+        reason: `Signal distribution needs at least ${minGroupSize} people with recent check-ins. This organisation has ${checkInGroupSize}, so only participation is shown — enough to see whether people are checking in, without exposing anyone's scores.`,
         total_managers: totalManagers,
-        minimum_required: MIN_GROUP_SIZE,
+        minimum_required: minGroupSize,
         participation,
         suppressed_blocks: suppressedBlocks,
       });
@@ -233,7 +249,8 @@ Deno.serve(async (req) => {
       return Response.json({
         meta: {
           total_managers: groupSize,
-          minimum_group_size: MIN_GROUP_SIZE,
+          minimum_group_size: minGroupSize,
+          synthetic: tenant.client?.settings?.succession_demo === true,
           source: 'check_ins',
           data_freshness: 'Computed from check-ins over the last 14 days. The nightly pattern engine has not run for this organisation yet, so the signals that need it are listed as awaiting computation.',
           privacy_notice: 'All metrics are aggregate only. No individual manager data is included. Metrics below minimum group size are suppressed.',
@@ -310,13 +327,13 @@ Deno.serve(async (req) => {
     };
 
     // ─── Identity friction aggregate ──────────────────────────────────────────
-    // Only show if above MIN_GROUP_SIZE threshold — otherwise suppress
+    // Only show if above minGroupSize threshold — otherwise suppress
     const identityFrictionCount = allTrends.filter(t => t.identity_friction_active === true).length;
     // Suppression follows the size of the group being described, not the number
     // of people carrying the signal: at eleven managers a zero count identifies
     // nobody, while at three it does. Keying it off the count meant a healthy
     // organisation was told its group was "too small" when it was not.
-    const identityFrictionRate = totalManagers >= MIN_GROUP_SIZE
+    const identityFrictionRate = totalManagers >= minGroupSize
       ? Math.round((identityFrictionCount / totalManagers) * 100)
       : null;
 
@@ -360,7 +377,8 @@ Deno.serve(async (req) => {
     return Response.json({
       meta: {
         total_managers: totalManagers,
-        minimum_group_size: MIN_GROUP_SIZE,
+        minimum_group_size: minGroupSize,
+        synthetic: tenant.client?.settings?.succession_demo === true,
         data_freshness: 'Based on ManagerTrends last computed nightly',
         privacy_notice: 'All metrics are aggregate only. No individual manager data is included. Metrics below minimum group size are suppressed.',
       },

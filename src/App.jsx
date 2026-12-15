@@ -54,6 +54,7 @@ import TenantCleanup from './pages/TenantCleanup';
 
 
 import LeadershipIntelligenceHub from './pages/LeadershipIntelligenceHub';
+import LihSetup from './pages/LihSetup';
 import CoachingWorkspace from './pages/CoachingWorkspace';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
@@ -270,6 +271,7 @@ const AuthenticatedApp = () => {
       {/* Shared pages — MVP users get MVPLayout, others get legacy LayoutWrapper */}
       <Route path="/Insights" element={mvpRole ? <MVPPage><Insights /></MVPPage> : <LayoutWrapper currentPageName="Insights"><Insights /></LayoutWrapper>} />
       <Route path="/ReportBuilder" element={mvpRole ? <MVPPage><ReportBuilder /></MVPPage> : <LayoutWrapper currentPageName="ReportBuilder"><ReportBuilder /></LayoutWrapper>} />
+      <Route path="/intelligence/setup" element={<MVPLayout><LihSetup /></MVPLayout>} />
       <Route path="/Profile" element={mvpRole ? <MVPPage><Profile /></MVPPage> : <LayoutWrapper currentPageName="Profile"><Profile /></LayoutWrapper>} />
       <Route path="/Settings" element={mvpRole ? <MVPPage><Settings /></MVPPage> : <LayoutWrapper currentPageName="Settings"><Settings /></LayoutWrapper>} />
       <Route path="/Notifications" element={mvpRole ? <MVPPage><Notifications /></MVPPage> : <LayoutWrapper currentPageName="Notifications"><Notifications /></LayoutWrapper>} />

@@ -78,7 +78,7 @@ function MetricCard({ icon: Icon, iconBg, title, value, subtitle, note, suppress
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-export default function OrgPulseAggregatesView({ demoData }) {
+export default function OrgPulseAggregatesView() {
   const [refreshKey, setRefreshKey] = useState(0);
   // The active tenant, so the aggregates describe the organisation on screen.
   const activeClientId = useActiveClientId();
@@ -87,16 +87,18 @@ export default function OrgPulseAggregatesView({ demoData }) {
     queryKey: ['org-pulse-aggregates', refreshKey, activeClientId],
     queryFn: async () => {
       const res = await base44.functions.invoke('getOrgPulseAggregates', activeClientId ? { client_id: activeClientId } : {});
-      return res;
+      const payload = res?.data || null;
+      if (payload?.error) throw new Error(payload.error);
+      return payload;
     },
     staleTime: 30 * 60 * 1000,
-    enabled: !demoData,
   });
 
-  // Demo data bypasses the API call entirely (for presentation screenshots)
-  const effectiveData = demoData || data;
+  // Only the server's own read is shown. There is no presentation fallback, so
+  // every figure on screen came from this organisation's records.
+  const effectiveData = data;
 
-  if (!demoData && isLoading) {
+  if (isLoading) {
     return (
       <div className="space-y-4">
         {[1, 2, 3].map(i => (
@@ -106,7 +108,7 @@ export default function OrgPulseAggregatesView({ demoData }) {
     );
   }
 
-  if (!demoData && error) {
+  if (error) {
     return (
       <Card className="shadow-sm border border-red-100 bg-red-50 rounded-2xl">
         <CardContent className="px-5 py-4">
@@ -125,6 +127,26 @@ export default function OrgPulseAggregatesView({ demoData }) {
         data={effectiveData}
         onRefresh={() => setRefreshKey((k) => k + 1)}
       />
+    );
+  }
+
+  if (!effectiveData?.meta) {
+    return (
+      <Card className="shadow-sm border border-gray-200 bg-white rounded-2xl">
+        <CardContent className="px-5 py-6">
+          <div className="flex items-start gap-3">
+            <Info className="w-4 h-4 text-gray-400 flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-semibold text-gray-800">No wellbeing aggregates available</p>
+              <p className="text-xs text-gray-500 mt-1 leading-relaxed">
+                No check-ins or computed trends exist for this organisation yet. Aggregates appear once people
+                begin checking in, and a group is only described once it reaches this organisation's minimum
+                group size.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     );
   }
 

@@ -61,7 +61,7 @@ import ConnectionModule from "@/components/intelligence/ConnectionModule";
 import HubLensToggle from "@/components/intelligence/HubLensToggle";
 import HRBPLensContent from "@/components/portfolio/HRBPLensContent";
 import { deriveLeadershipStage } from "@/lib/lifecycleStage";
-import { DEMO_TREND_DATA, DEMO_PULSE_AGGREGATES } from "./demoSnapshotData";
+import useLihConfiguration from "@/hooks/useLihConfiguration";
 import EnterpriseExecutiveSummary from "@/components/intelligence/EnterpriseExecutiveSummary";
 import WellbeingContextHeader from "@/components/intelligence/WellbeingContextHeader";
 import OrgHealthStates from "@/components/intelligence/OrgHealthStates";
@@ -70,12 +70,6 @@ import AccountEffectivenessSection from "@/components/intelligence/AccountEffect
 import WorkforceExposureSection from "@/components/intelligence/WorkforceExposureSection";
 import InterventionLedgerSection from "@/components/intelligence/InterventionLedgerSection";
 import HubSourcesSection from "@/components/intelligence/HubSourcesSection";
-
-// ── DEMO SNAPSHOT MODE ─────────────────────────────────────────────────────
-// DISABLED — demo data was being injected into decision-facing views (the
-// trend chart and wellbeing panel), which undermined trust for executives.
-// Set to true only for staging screenshots, never in production decisions.
-const DEMO_SNAPSHOT_MODE = false;
 
 // Map AI-generated dashboard names to actual MVP routes
 const DASHBOARD_ROUTES = {
@@ -111,6 +105,10 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
     refresh: refreshDataSources,
   } = useHubDataSources(activeClientId);
   const clientId = activeClientId;
+  // The tenant's own interpretation settings: the benchmark it holds itself to,
+  // how much evidence a briefing needs, and the group size it will let a
+  // wellbeing aggregate describe. Read from setup, never assumed here.
+  const { config: lihConfig, synthetic: syntheticTenant } = useLihConfiguration(activeClientId);
   const navigate = useNavigate();
   const { openWithContext } = useAtreusChat();
   const [activeLifecycleStage, setActiveLifecycleStage] = useState(null);
@@ -204,19 +202,29 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
   const loadAllData = async () => {
     setLoading(true);
     try {
-      // Scope queries by client_id for Analysts/non-platform-admins
-      const insightQuery = clientId ? { client_id: clientId, status: 'generated' } : { status: 'generated' };
-      const userQuery = clientId ? { client_id: clientId } : {};
+      // No tenant selected means no figures. Reading without the client filter
+      // pooled every client the caller could reach into one screen — a
+      // synthetic demo organisation included — so an unselected Hub now says so
+      // rather than showing a blend of tenants.
+      if (!clientId) {
+        setRawData({
+          assessments: [],
+          goals: [],
+          assignedLearning: [],
+          journeyEnrollments: [],
+          allUsers: [],
+          assessmentInsights: [],
+          workforceMetrics: []
+        });
+        setPulseAggregates(null);
+        return;
+      }
 
-      const workforceQuery = clientId ? { client_id: clientId } : {};
+      const insightQuery = { client_id: clientId, status: 'generated' };
+      const workforceQuery = { client_id: clientId };
 
-      // Every record read here belongs to the active tenant. Without the
-      // client_id filter the hub inherited whatever the caller could read
-      // elsewhere, which is how one organisation's numbers appeared under
-      // another organisation's name.
-      const scoped = (entity, sort) => clientId
-        ? entity.filter({ client_id: clientId }, sort, 500).catch(() => [])
-        : entity.list(sort, 500).catch(() => []);
+      // Every record read here belongs to the active tenant.
+      const scoped = (entity, sort) => entity.filter({ client_id: clientId }, sort, 500).catch(() => []);
 
       const [assessments, goals, assignedLearning, journeyEnrollments, allUsersRaw, assessmentInsights, workforceMetrics] = await Promise.all([
         scoped(base44.entities.Assessment, '-created_date'),
@@ -248,13 +256,9 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
       // Fetch pulse aggregates for the executive summary (wellbeing domain)
       // OrgPulseAggregatesView fetches its own copy for its panel — this is
       // a separate fetch so the summary can reference wellbeing signals.
-      if (!DEMO_SNAPSHOT_MODE) {
-        base44.functions.invoke('getOrgPulseAggregates', clientId ? { client_id: clientId } : {})
-          .then((res) => setPulseAggregates(res))
-          .catch(() => setPulseAggregates(null));
-      } else {
-        setPulseAggregates(DEMO_PULSE_AGGREGATES);
-      }
+      base44.functions.invoke('getOrgPulseAggregates', { client_id: clientId })
+        .then((res) => setPulseAggregates(res?.data || null))
+        .catch(() => setPulseAggregates(null));
     } finally {
       setLoading(false);
     }
@@ -529,6 +533,9 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
   }, [filteredData, aiInsights, strategicOpportunities, strategicRisks, onMetricsUpdate]);
 
   const generateAll = async () => {
+    // A demonstration organisation never receives a generated narrative: an AI
+    // readout built from seeded examples reads as a real finding.
+    if (syntheticTenant) return;
     setGeneratingAll(true);
     setGeneratingBriefing(true);
     setGeneratingInsights(true);
@@ -540,7 +547,11 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
         base44.functions
           .invoke('aiInsights', {
             task: 'org_briefing',
-            input: { competencyAverages: metrics.competencyAverages, metrics },
+            input: {
+              competencyAverages: metrics.competencyAverages,
+              metrics,
+              clientContext: lihConfig.context_note || '',
+            },
           })
           .then((r) => r.data),
         base44.functions
@@ -565,12 +576,17 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
     }
   };
 
-  // Auto-generate when data changes
+  // Auto-generate when data changes — but only once this organisation's own
+  // evidence threshold is met. Below it the summary states that evidence is
+  // insufficient rather than narrating a handful of assessments as a finding.
+  const briefingEvidenceSufficient = metrics.totalAssessments >= lihConfig.min_assessments_for_briefing;
   useEffect(() => {
     if (metricsFingerprint === '0-0-0') return;
+    if (!briefingEvidenceSufficient) return;
+    if (syntheticTenant) return;
     if (metricsFingerprint === lastGeneratedFingerprint) return;
     generateAll();
-  }, [metricsFingerprint]);
+  }, [metricsFingerprint, briefingEvidenceSufficient, syntheticTenant]);
 
   // Notify parent of metrics changes without triggering setState-in-render
   useEffect(() => {
@@ -989,8 +1005,29 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
           lastRefreshed={lastRefreshed}
           onRefresh={loadAllData}
           refreshing={loading}
+          onSetup={() => navigate('/intelligence/setup')}
         />
       </motion.div>
+
+      {!clientId && (
+        <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+          <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+          <p className="text-xs text-amber-800 leading-relaxed">
+            <span className="font-semibold">No organisation selected.</span> The Hub reports on one organisation
+            at a time and will not blend them, so no figures are shown until one is selected.
+          </p>
+        </div>
+      )}
+
+      {syntheticTenant && (
+        <div className="flex items-start gap-2 bg-purple-50 border border-purple-200 rounded-xl px-4 py-3">
+          <AlertTriangle className="w-4 h-4 text-purple-600 flex-shrink-0 mt-0.5" />
+          <p className="text-xs text-purple-800 leading-relaxed">
+            <span className="font-semibold">Synthetic demo organisation.</span> This organisation is flagged as
+            demonstration data, so the figures below are seeded examples rather than real measurements.
+          </p>
+        </div>
+      )}
 
       {/* ── LAYER 2: Executive Pulse — summary first ─────────────────────────── */}
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
@@ -1203,10 +1240,10 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
             <div className="space-y-3">
               <WellbeingContextHeader
-                pulseAggregates={DEMO_SNAPSHOT_MODE ? DEMO_PULSE_AGGREGATES : undefined}
-                suppressed={false}
+                pulseAggregates={pulseAggregates}
+                suppressed={pulseAggregates?.suppressed === true}
               />
-              <OrgPulseAggregatesView demoData={DEMO_SNAPSHOT_MODE ? DEMO_PULSE_AGGREGATES : undefined} />
+              <OrgPulseAggregatesView />
               <CheckInInsightsExplorer
                 scope="org"
                 title="Question-level Check-in Trends"
@@ -1227,6 +1264,10 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
             workforceMetrics={rawData.workforceMetrics}
             pulseAggregates={pulseAggregates}
             dataConfidence={dataConfidencePct}
+            benchmarks={lihConfig}
+            evidenceThreshold={lihConfig.min_assessments_for_briefing}
+            contextNote={lihConfig.context_note}
+            synthetic={syntheticTenant}
             activeLifecycleStage={activeLifecycleStage}
             onScrollTo={scrollToSection}
             executiveBriefing={executiveBriefing}

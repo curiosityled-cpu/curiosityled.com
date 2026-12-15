@@ -1,0 +1,109 @@
+{
+  "name": "LihConfiguration",
+  "type": "object",
+  "description": "One client's own interpretation settings for the Leadership Intelligence Hub. These values never change a measurement; they decide how a measurement is described, when a figure is withheld for privacy, and how much evidence a strategic briefing needs before it is written. Kept as a record so every threshold behind a statement can be traced to the organisation that set it and the administrator who changed it.",
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "description": "ID of the client (tenant) these settings belong to. One record per client. Canonical tenant partition key."
+    },
+    "me_benchmark_pct": {
+      "type": "number",
+      "default": 75,
+      "description": "Manager Effectiveness Index at or above which leadership capability is described as above benchmark. A client-set expectation, never a measurement."
+    },
+    "me_watch_pct": {
+      "type": "number",
+      "default": 65,
+      "description": "Manager Effectiveness Index below which capability is described as needing attention. Must sit below the benchmark."
+    },
+    "min_assessments_for_briefing": {
+      "type": "number",
+      "default": 5,
+      "description": "How many completed assessments the organisation wants before a strategic briefing is written. Below this the Hub states that evidence is insufficient rather than narrating a small sample."
+    },
+    "minimum_group_size": {
+      "type": "number",
+      "default": 5,
+      "description": "Smallest group the organisation will let a wellbeing aggregate describe. May be raised above the platform privacy floor but never lowered below it."
+    },
+    "context_note": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Operating context the client supplies for itself, for example a shift-based delivery model or a period of change. Passed to the briefing as client-provided context and labelled as such, never merged with measured results."
+    },
+    "updated_by_email": {
+      "type": "string",
+      "description": "Administrator who last changed these settings."
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When these settings were last changed, so a statement in the Hub can always be traced to the settings in force when it was made."
+    }
+  },
+  "required": [
+    "client_id"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.client_id": "{{user.data.client_id}}"
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "data.app_role": "Platform Admin"
+      }
+    }
+  }
+}

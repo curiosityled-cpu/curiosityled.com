@@ -32,6 +32,10 @@ export default function EnterpriseExecutiveSummary({
   workforceMetrics,
   pulseAggregates,
   dataConfidence,
+  benchmarks,
+  evidenceThreshold = 5,
+  contextNote,
+  synthetic,
   activeLifecycleStage,
   onScrollTo,
   executiveBriefing,
@@ -56,9 +60,14 @@ export default function EnterpriseExecutiveSummary({
     ? managerEffectivenessIndex(metrics.competencyAverages)
     : null;
 
+  // The benchmark is the organisation's own, set in Hub setup — never a number
+  // chosen here. A tenant holding itself to 80% should not be told it is above
+  // benchmark at 76%.
+  const benchmarkFloor = benchmarks?.me_benchmark_pct ?? 75;
+  const watchFloor = benchmarks?.me_watch_pct ?? 65;
   const capabilityTrend = meIndex !== null
-    ? meIndex >= 75 ? { dir: "up", label: "above benchmark" }
-    : meIndex >= 65 ? { dir: "neutral", label: "building toward benchmark" }
+    ? meIndex >= benchmarkFloor ? { dir: "up", label: "above benchmark" }
+    : meIndex >= watchFloor ? { dir: "neutral", label: "building toward benchmark" }
     : { dir: "down", label: "below benchmark threshold" }
     : null;
 
@@ -82,6 +91,8 @@ export default function EnterpriseExecutiveSummary({
     { label: "Workforce", connected: hasWorkforceData, sample: workforceMetrics?.length || 0 },
     { label: "Engagement", connected: hasEngagementData, sample: hasEngagementData ? 1 : 0 },
   ];
+  // How much evidence this organisation requires before a briefing is written.
+  const evidenceSufficient = assessmentCount >= evidenceThreshold;
   const connectedCount = confidenceParts.filter((p) => p.connected).length;
   const confidenceLabel =
     connectedCount >= 3 ? "Decision-ready" : connectedCount >= 1 ? "Directional only" : "Insufficient data";
@@ -91,7 +102,7 @@ export default function EnterpriseExecutiveSummary({
     "ME Index": {
       what: "Manager Effectiveness Index — a weighted composite of four leadership competencies.",
       source: "Derived from assessment scores: Decision Making (35%), Situational Intelligence (30%), Communication (20%), Performance Management (15%).",
-      interpret: "75%+ is above benchmark; 65–74% is building toward benchmark; below 65% is below the benchmark threshold.",
+      interpret: `${benchmarkFloor}%+ is above benchmark; ${watchFloor}–${benchmarkFloor - 1}% is building toward benchmark; below ${watchFloor}% is below the benchmark threshold.`,
     },
     "At-risk leaders": {
       what: "Leaders scoring below 60% on the overall assessment.",
@@ -198,6 +209,15 @@ export default function EnterpriseExecutiveSummary({
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}>
       <Card className="border border-gray-200 shadow-sm bg-white rounded-2xl">
         <CardContent className="px-5 py-5">
+          {synthetic && (
+            <div className="mb-4 flex items-start gap-2 bg-purple-50 border border-purple-200 rounded-lg px-3 py-2">
+              <AlertTriangle className="w-3.5 h-3.5 text-purple-600 flex-shrink-0 mt-0.5" />
+              <p className="text-[11px] text-purple-800 leading-relaxed">
+                <span className="font-semibold">Synthetic demo organisation.</span> These figures are seeded
+                examples, not real measurements.
+              </p>
+            </div>
+          )}
           {/* Header */}
           <div className="flex items-center justify-between mb-4 gap-3">
             <div className="min-w-0">
@@ -276,6 +296,12 @@ export default function EnterpriseExecutiveSummary({
                 </div>
               ))}
             </div>
+            {contextNote && (
+              <p className="text-xs text-gray-600 leading-relaxed">
+                <span className="font-medium text-gray-500">Client-provided context: </span>
+                {contextNote}
+              </p>
+            )}
             {closingParagraph && (
               <p className="text-xs text-gray-600 leading-relaxed italic">{closingParagraph}</p>
             )}
@@ -283,7 +309,28 @@ export default function EnterpriseExecutiveSummary({
 
           {/* Strategic Context — expandable synthesis */}
           <div className="mb-4 rounded-xl border border-purple-100 bg-purple-50/40 p-4">
-            {generatingBriefing && !executiveBriefing ? (
+            {synthetic ? (
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 text-purple-600 flex-shrink-0 mt-0.5" />
+                <p className="text-xs text-gray-700 leading-relaxed">
+                  No strategic briefing is generated for a demonstration organisation. Seeded examples are never
+                  turned into an executive narrative.
+                </p>
+              </div>
+            ) : !evidenceSufficient ? (
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-600 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-xs font-semibold text-gray-800">
+                    Insufficient evidence for a strategic briefing
+                  </p>
+                  <p className="text-xs text-gray-600 leading-relaxed mt-0.5">
+                    {assessmentCount} of {evidenceThreshold} completed assessments needed, as set for this
+                    organisation in Hub setup. No narrative is written until that evidence exists.
+                  </p>
+                </div>
+              </div>
+            ) : generatingBriefing && !executiveBriefing ? (
               <div className="flex items-center gap-2 text-purple-600 text-xs">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />Generating strategic briefing…
               </div>

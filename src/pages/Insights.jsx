@@ -185,12 +185,12 @@ function Insights() {
       case VIEW_SCOPES.ORG:
         return {
           title: 'Leadership Intelligence Hub',
-          subtitle: isPlatformAdmin && !activeClientId
-            ? 'Pooled across all clients — select a client to scope these figures'
+          subtitle: !activeClientId
+            ? 'Select an organisation to scope these figures — the Hub never blends tenants'
             : 'Analytics and strategic insights',
           badges: [
             roleBadge,
-            { text: `${metrics.totalInsights} ${isPlatformAdmin ? (activeClientId ? 'Client' : 'Clients pooled') : 'Insights'}`, style: { backgroundColor: 'transparent', color: 'white', border: '1px solid white' } },
+            { text: `${metrics.totalInsights} ${isPlatformAdmin ? (activeClientId ? 'Client' : 'No client selected') : 'Insights'}`, style: { backgroundColor: 'transparent', color: 'white', border: '1px solid white' } },
             { text: `${metrics.completionRate}% Completion`, style: { backgroundColor: 'transparent', color: 'white', border: '1px solid white' } }
           ]
         };

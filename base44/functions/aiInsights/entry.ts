@@ -112,6 +112,10 @@ export default async function (req: Request): Promise<Response> {
       case 'org_briefing': {
         const avg = (input.competencyAverages || {}) as Competencies;
         const m = (input.metrics || {}) as Record<string, unknown>;
+        // The client's own operating context. Supplied by the organisation and
+        // kept apart from the measurements: it may explain a figure, never
+        // become one.
+        const clientContext = typeof input.clientContext === 'string' ? input.clientContext.slice(0, 1000) : '';
         return Response.json(
           await llm({
             prompt: `You are a strategic HR advisor specializing in leadership development, with deep expertise in Decision Making (DM) and Situational Intelligence (SI) as primary drivers of Manager Effectiveness (ME).
@@ -126,8 +130,8 @@ Overall Leadership Score: ${num(m.avgLeadershipScore)}% | Total Assessments: ${n
 At-Risk Leaders (below 60%): ${num(m.atRiskLeaders)} | High-Potential (above 85%): ${num(m.highPotentialLeaders)}
 
 Goal Completion: ${num(m.goalCompletionRate)}% | Learning Completion: ${num(m.learningCompletionRate)}% | Journey Completion: ${num(m.journeyCompletionRate)}%
-
-Focus your briefing on: (1) How DM and SI scores indicate current Manager Effectiveness health, (2) The most critical gap between current scores and industry benchmarks, (3) Strategic imperatives to elevate ME across leadership levels. Write in a professional, executive tone.`,
+${clientContext ? `\nThe organisation supplied this operating context for itself. Use it to explain what the figures may mean. It is client-provided context, never a measured result and never evidence for a number:\n"${clientContext}"\n` : ''}
+Focus your briefing on: (1) How DM and SI scores indicate current Manager Effectiveness health, (2) The most critical gap between current scores and industry benchmarks, (3) Strategic imperatives to elevate ME across leadership levels. Write in a professional, executive tone. Do not state or imply a figure that was not supplied above, and do not present a benchmark as this organisation's own result.`,
           })
         );
       }
