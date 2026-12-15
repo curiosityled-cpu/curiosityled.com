@@ -35,6 +35,13 @@ export const TENANT_COLUMN_OWNERS: Record<string, string[]> = {
   PulseAccessLog: ["target_email", "accessed_by"],
   BrandingChangeLog: ["changed_by"],
   SyncState: ["user_email"],
+  // Added after the Hub audit: these carried no tenant column, so organisation
+  // reporting silently dropped them even though the owner's membership was known.
+  ManagerPulse: ["user_email"],
+  UserActivity: ["user_email"],
+  Assessment: ["email"],
+  AssessmentInsights: ["user_email"],
+  Goal: ["created_by"],
 };
 
 /** The types this module owns, in the order the phase inventory listed them. */

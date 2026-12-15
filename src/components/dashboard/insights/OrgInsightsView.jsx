@@ -64,7 +64,7 @@ import { DEMO_TREND_DATA, DEMO_PULSE_AGGREGATES } from "./demoSnapshotData";
 import EnterpriseExecutiveSummary from "@/components/intelligence/EnterpriseExecutiveSummary";
 import WellbeingContextHeader from "@/components/intelligence/WellbeingContextHeader";
 import OrgHealthStates from "@/components/intelligence/OrgHealthStates";
-import DecisionFollowThrough from "@/components/intelligence/DecisionFollowThrough";
+import OrgFollowThroughCard from "@/components/intelligence/OrgFollowThroughCard";
 
 // ── DEMO SNAPSHOT MODE ─────────────────────────────────────────────────────
 // DISABLED — demo data was being injected into decision-facing views (the
@@ -1223,7 +1223,7 @@ export default function OrgInsightsView({ user, onMetricsUpdate, actionsRef }) {
         );
 
         const FollowThroughSection = (
-          <DecisionFollowThrough
+          <OrgFollowThroughCard
             key="follow-through"
             onPromptAtreus={promptAtreus}
           />

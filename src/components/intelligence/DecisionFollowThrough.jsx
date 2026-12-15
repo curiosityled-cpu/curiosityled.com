@@ -77,10 +77,12 @@ export default function DecisionFollowThrough({ actions = [], onPromptAtreus }) 
               const statusIcon =
                 action.status === "improved" ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                 : action.status === "pending" ? <Clock className="w-3.5 h-3.5 text-amber-500" />
+                : action.status === "completed" ? <CheckCircle2 className="w-3.5 h-3.5 text-slate-500" />
                 : <AlertTriangle className="w-3.5 h-3.5 text-gray-400" />;
               const statusBadge =
                 action.status === "improved" ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                 : action.status === "pending" ? "bg-amber-50 text-amber-700 border-amber-200"
+                : action.status === "completed" ? "bg-slate-50 text-slate-600 border-slate-200"
                 : "bg-gray-50 text-gray-600 border-gray-200";
 
               return (
@@ -90,7 +92,7 @@ export default function DecisionFollowThrough({ actions = [], onPromptAtreus }) 
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <p className="text-xs font-semibold text-gray-800 truncate">{action.label}</p>
                       <Badge className={`text-[10px] border ${statusBadge} flex-shrink-0`}>
-                        {action.status === "improved" ? "Signal improved" : action.status === "pending" ? "Too early" : "No change"}
+                        {action.status === "improved" ? "Signal improved" : action.status === "pending" ? "Too early" : action.status === "completed" ? "Outcome recorded" : "No change"}
                       </Badge>
                     </div>
                     {action.date && <p className="text-[10px] text-gray-400 mb-1">{action.date}</p>}

@@ -18,6 +18,7 @@ import { withAuthProtection } from "@/components/hoc/withAuthProtection";
 import { useOrgSettings } from "@/lib/orgSettings";
 import SubNavMenu from "@/components/common/SubNavMenu";
 import MVPPageLayout from "@/components/mvp/MVPPageLayout";
+import { useActiveClientId } from "@/components/contexts/ClientContext";
 
 // Import insights views directly (not lazy) to avoid module resolution issues
 import MyInsightsView from "@/components/dashboard/insights/MyInsightsView";
@@ -47,6 +48,9 @@ function Insights() {
     hasPermission 
   } = useAuth();
   const organization = useOrgSettings();
+  // Which organisation the Hub is scoped to. Platform Admins may have none
+  // selected, in which case every figure on screen is pooled across clients.
+  const activeClientId = useActiveClientId();
   const canExportCsv = organization.reporting.enabled_export_formats.includes("csv");
   const canExportPdf = organization.reporting.enabled_export_formats.includes("pdf");
 
@@ -181,10 +185,12 @@ function Insights() {
       case VIEW_SCOPES.ORG:
         return {
           title: 'Leadership Intelligence Hub',
-          subtitle: 'Analytics and strategic insights',
+          subtitle: isPlatformAdmin && !activeClientId
+            ? 'Pooled across all clients — select a client to scope these figures'
+            : 'Analytics and strategic insights',
           badges: [
             roleBadge,
-            { text: `${metrics.totalInsights} ${isPlatformAdmin ? 'Clients' : 'Insights'}`, style: { backgroundColor: 'transparent', color: 'white', border: '1px solid white' } },
+            { text: `${metrics.totalInsights} ${isPlatformAdmin ? (activeClientId ? 'Client' : 'Clients pooled') : 'Insights'}`, style: { backgroundColor: 'transparent', color: 'white', border: '1px solid white' } },
             { text: `${metrics.completionRate}% Completion`, style: { backgroundColor: 'transparent', color: 'white', border: '1px solid white' } }
           ]
         };
@@ -195,7 +201,7 @@ function Insights() {
           badges: [roleBadge]
         };
     }
-  }, [currentView, appRole, metrics, isPlatformAdmin]);
+  }, [currentView, appRole, metrics, isPlatformAdmin, activeClientId]);
 
   const handleRefresh = async () => {
     setRefreshing(true);

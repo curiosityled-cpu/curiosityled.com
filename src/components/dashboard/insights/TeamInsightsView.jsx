@@ -92,17 +92,22 @@ function TeamTrendMetric({ label, value, trend, trendPeriod, negative = false })
   return (
     <div className="text-center">
       <div className="text-3xl font-bold flex items-center justify-center gap-2">
-        <span className={isNegative ? 'text-red-600' : 'text-green-600'}>{trend}</span>
+        {trend ? (
+          <span className={isNegative ? 'text-red-600' : 'text-green-600'}>{trend}</span>
+        ) : (
+          <span className="text-gray-300">—</span>
+        )}
       </div>
       <div className="text-lg font-medium text-gray-700 mt-1">{label}</div>
-      <div className="text-xs text-gray-400">{trendPeriod}</div>
+      <div className="text-xs text-gray-400">{trend ? trendPeriod : 'No trend yet'}</div>
     </div>
   );
 }
 
 // Team Peer Comparison Row
 function TeamComparisonRow({ label, teamScore, benchmarkPercentile, description }) {
-  const isAboveAverage = benchmarkPercentile >= 50;
+  const hasBenchmark = benchmarkPercentile != null;
+  const isAboveAverage = hasBenchmark && benchmarkPercentile >= 50;
   
   return (
     <div className="flex items-center justify-between py-3 border-b last:border-b-0">
@@ -112,9 +117,9 @@ function TeamComparisonRow({ label, teamScore, benchmarkPercentile, description 
       </div>
       <Badge 
         variant="outline" 
-        className={isAboveAverage ? 'border-green-200 bg-green-50 text-green-700' : 'border-amber-200 bg-amber-50 text-amber-700'}
+        className={!hasBenchmark ? 'border-gray-200 bg-gray-50 text-gray-500' : isAboveAverage ? 'border-green-200 bg-green-50 text-green-700' : 'border-amber-200 bg-amber-50 text-amber-700'}
       >
-        {isAboveAverage ? 'Above Benchmark' : 'Below Benchmark'}
+        {!hasBenchmark ? 'Not enough data' : isAboveAverage ? 'Above Benchmark' : 'Below Benchmark'}
       </Badge>
     </div>
   );
@@ -341,20 +346,20 @@ export default function TeamInsightsView({ user, onMetricsUpdate }) {
             <div className="grid grid-cols-3 gap-6">
               <TeamTrendMetric 
                 label="Leadership Effectiveness" 
-                value={teamTrends.leadershipEffectiveness || managerInsights.teamMetrics?.avgTeamScore || 0}
-                trend={teamTrends.leadershipTrend || '+5%'}
+                value={teamTrends.leadershipEffectiveness ?? managerInsights.teamMetrics?.avgTeamScore}
+                trend={teamTrends.leadershipTrend}
                 trendPeriod="last 3 months"
               />
               <TeamTrendMetric 
                 label="Team Engagement" 
-                value={teamTrends.teamEngagement || 78}
-                trend={teamTrends.engagementTrend || '+8%'}
+                value={teamTrends.teamEngagement}
+                trend={teamTrends.engagementTrend}
                 trendPeriod="last quarter"
               />
               <TeamTrendMetric 
                 label="Goal Completion Rate" 
-                value={managerInsights.teamMetrics?.teamGoalCompletionRate || 0}
-                trend={teamTrends.goalTrend || '-3%'}
+                value={managerInsights.teamMetrics?.teamGoalCompletionRate}
+                trend={teamTrends.goalTrend}
                 trendPeriod="this month"
                 negative={teamTrends.goalTrend?.startsWith('-')}
               />
@@ -381,20 +386,24 @@ export default function TeamInsightsView({ user, onMetricsUpdate }) {
             <div className="space-y-4">
               <TeamComparisonRow 
                 label="Overall Team Effectiveness"
-                teamScore={managerInsights.teamMetrics?.avgTeamScore || 72}
-                benchmarkPercentile={teamBenchmark.overallPercentile || 68}
-                description={`Your team performs better than ${teamBenchmark.overallPercentile || 68}% of similar teams`}
+                teamScore={managerInsights.teamMetrics?.avgTeamScore}
+                benchmarkPercentile={teamBenchmark.overallPercentile}
+                description={
+                  teamBenchmark.overallPercentile != null
+                    ? `Your team performs better than ${teamBenchmark.overallPercentile}% of similar teams`
+                    : "Comparison to similar teams appears once enough teams have data"
+                }
               />
               <TeamComparisonRow 
                 label="Goal Achievement"
-                teamScore={managerInsights.teamMetrics?.teamGoalCompletionRate || 65}
-                benchmarkPercentile={teamBenchmark.goalPercentile || 55}
+                teamScore={managerInsights.teamMetrics?.teamGoalCompletionRate}
+                benchmarkPercentile={teamBenchmark.goalPercentile}
                 description="Goal completion rate compared to industry average"
               />
               <TeamComparisonRow 
                 label="Learning Engagement"
-                teamScore={managerInsights.teamMetrics?.teamLearningCompletionRate || 70}
-                benchmarkPercentile={teamBenchmark.learningPercentile || 72}
+                teamScore={managerInsights.teamMetrics?.teamLearningCompletionRate}
+                benchmarkPercentile={teamBenchmark.learningPercentile}
                 description="Team learning activity vs. similar organizations"
               />
             </div>
