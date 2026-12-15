@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { setUserClient } from '../../shared/tenantContext.ts';
+import { syncEmployeeAssignments } from '../../shared/employeeAssignmentSync.ts';
 
 const ADMIN_ROLES = ['Platform Admin', 'Super Administrator', 'Partner Business Administrator', 'Admin Level 2'];
 
@@ -93,58 +94,13 @@ export default async function (req: Request): Promise<Response> {
     // 3. Customer assignments — one row per customer, carrying the optional
     // email this person uses there.
     if (Array.isArray(body.customer_assignments)) {
-      const incoming = body.customer_assignments
-        .filter((a) => a && typeof a.customer_account_id === 'string' && a.customer_account_id)
-        .map((a) => ({
-          client_id: a.client_id,
-          customer_account_id: a.customer_account_id,
-          customer_account_name: a.customer_name || '',
-          assignment_email: (a.email || '').trim().toLowerCase(),
-        }))
-        .filter((a) => a.client_id && isAllowed(a.client_id));
-
-      const existing = await base44.asServiceRole.entities.EmployeeAssignment.filter({
-        employee_email: targetUser.email,
-        employee_type: 'app_user',
+      await syncEmployeeAssignments(base44, {
+        employeeEmail: targetUser.email,
+        employeeName: fullName,
+        employeeType: 'app_user',
+        incoming: body.customer_assignments,
+        isAllowed,
       });
-      const byCustomer = new Map(existing.map((r) => [r.customer_account_id, r]));
-      const keep = new Set(incoming.map((a) => a.customer_account_id));
-
-      const removed = existing.filter((r) => !keep.has(r.customer_account_id)).map((r) => r.id);
-      if (removed.length) {
-        await base44.asServiceRole.entities.EmployeeAssignment.deleteMany({ id: { $in: removed } });
-      }
-
-      const toCreate = [];
-      const toUpdate = [];
-      for (const a of incoming) {
-        const row = byCustomer.get(a.customer_account_id);
-        const payload = {
-          client_id: a.client_id,
-          employee_email: targetUser.email,
-          employee_name: fullName,
-          employee_type: 'app_user',
-          customer_account_id: a.customer_account_id,
-          customer_account_name: a.customer_account_name,
-          assignment_email: a.assignment_email,
-          is_active: true,
-        };
-        if (row) {
-          if (
-            row.client_id !== payload.client_id ||
-            row.assignment_email !== payload.assignment_email ||
-            row.customer_account_name !== payload.customer_account_name ||
-            row.employee_name !== payload.employee_name ||
-            row.is_active !== true
-          ) {
-            toUpdate.push({ id: row.id, ...payload });
-          }
-        } else {
-          toCreate.push(payload);
-        }
-      }
-      if (toCreate.length) await base44.asServiceRole.entities.EmployeeAssignment.bulkCreate(toCreate);
-      if (toUpdate.length) await base44.asServiceRole.entities.EmployeeAssignment.bulkUpdate(toUpdate);
     }
 
     await base44.asServiceRole.entities.ActivityLog.create({

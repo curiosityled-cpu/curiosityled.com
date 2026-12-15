@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import RoleAlignmentFields from "@/components/users/RoleAlignmentFields";
-import ClientCustomerAssignments from "@/components/users/ClientCustomerAssignments";
+import CustomerEmailRows from "@/components/customers/CustomerEmailRows";
 
 export default function EditUserModal({ open, onOpenChange, editingUser, setEditingUser, onSave, clients, partners, addonRoles, isPlatformAdmin, allUsers = [], customerAccounts = [], onCustomerCreated }) {
   if (!editingUser) return null;
@@ -66,23 +66,23 @@ export default function EditUserModal({ open, onOpenChange, editingUser, setEdit
               </Select>
             </div>
 
-            <ClientCustomerAssignments
-              clients={clients}
+            <CustomerEmailRows
+              rows={editingUser.customer_assignments || []}
               customerAccounts={customerAccounts}
-              clientIds={
-                editingUser.client_ids?.length
-                  ? editingUser.client_ids
-                  : (editingUser.client_id ? [editingUser.client_id] : [])
-              }
-              assignments={editingUser.customer_assignments || []}
-              onCustomerCreated={onCustomerCreated}
-              onChange={(next) => setEditingUser({
-                ...editingUser,
-                client_ids: next.clientIds,
-                client_id: next.clientIds.includes(editingUser.client_id)
-                  ? editingUser.client_id
-                  : (next.clientIds[0] || null),
-                customer_assignments: next.assignments,
+              onChange={(next) => setEditingUser((prev) => {
+                // Membership follows the customers chosen: a person belongs to
+                // every client whose customer they serve.
+                const ids = [...new Set(next.map((a) => a.client_id).filter(Boolean))];
+                return {
+                  ...prev,
+                  customer_assignments: next,
+                  ...(ids.length
+                    ? {
+                        client_ids: ids,
+                        client_id: ids.includes(prev.client_id) ? prev.client_id : ids[0],
+                      }
+                    : {}),
+                };
               })}
             />
 

@@ -1074,6 +1074,7 @@ function UserManagement({ embedded = false }) {
         clients={clients}
         createdByEmail={currentUser?.email}
         users={users}
+        customerAccounts={customerAccounts}
         onSaved={() => { setEditingStaff(null); reloadStaff(); }}
       />
 

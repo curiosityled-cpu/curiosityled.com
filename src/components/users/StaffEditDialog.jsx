@@ -21,6 +21,7 @@ import { Loader2, AlertCircle } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { toast } from "sonner";
 import useRoleTaxonomy from "@/hooks/useRoleTaxonomy";
+import CustomerEmailRows from "@/components/customers/CustomerEmailRows";
 
 const emptyForm = {
   name: "",
@@ -56,12 +57,16 @@ export default function StaffEditDialog({
   createdByEmail,
   onSaved,
   users = [],
+  customerAccounts = [],
 }) {
   const [form, setForm] = useState(emptyForm);
   const [orgId, setOrgId] = useState(clientId || "");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState(null);
   const [typingTitle, setTypingTitle] = useState(false);
+  // Customer accounts this staff member works on, each with their email there.
+  const [assignments, setAssignments] = useState([]);
+  const [initialAssignments, setInitialAssignments] = useState([]);
 
   const selectedClient = clients.find((c) => c.id === orgId) || (orgId === clientId ? client : null);
 
@@ -113,6 +118,34 @@ export default function StaffEditDialog({
     // industry, unless their own site differs.
     setForm((f) => (f.industry.trim() ? f : { ...f, industry: org?.industry || "" }));
   };
+
+  // Existing customer assignments for this staff member, so the rows open filled.
+  useEffect(() => {
+    if (!open || !editingIC?.id) {
+      setAssignments([]);
+      setInitialAssignments([]);
+      return;
+    }
+    let cancelled = false;
+    base44.entities.EmployeeAssignment.filter({ ic_roster_id: editingIC.id })
+      .then((rows) => {
+        if (cancelled) return;
+        const mapped = (rows || []).map((r) => ({
+          customer_account_id: r.customer_account_id,
+          client_id: r.client_id,
+          customer_name: r.customer_account_name || "",
+          email: r.assignment_email || "",
+        }));
+        setAssignments(mapped);
+        setInitialAssignments(mapped);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setAssignments([]);
+        setInitialAssignments([]);
+      });
+    return () => { cancelled = true; };
+  }, [open, editingIC?.id]);
 
   useEffect(() => {
     if (open) {
@@ -173,17 +206,28 @@ export default function StaffEditDialog({
       check_in_enabled: form.check_in_enabled,
     };
     try {
+      let rosterId = editingIC?.id;
       if (editingIC) {
         await base44.entities.ICRoster.update(editingIC.id, payload);
         toast.success("Staff updated");
       } else {
-        await base44.entities.ICRoster.create({
+        const created = await base44.entities.ICRoster.create({
           ...payload,
           created_by_email: createdByEmail || "",
           source_system: "manual",
           web_access_token: crypto.randomUUID(),
         });
+        rosterId = created?.id;
         toast.success("Staff added");
+      }
+      // Customer assignments are saved once the staff record exists, so a new
+      // person's rows attach to their roster id.
+      if (rosterId && (assignments.length || initialAssignments.length)) {
+        const resp = await base44.functions.invoke("staffCustomerAssignments", {
+          roster_id: rosterId,
+          customer_assignments: assignments,
+        });
+        if (resp.data?.error) throw new Error(resp.data.error);
       }
       onOpenChange(false);
       onSaved?.();
@@ -312,6 +356,11 @@ export default function StaffEditDialog({
               industry let you report on them without moving them between tenants.
             </p>
           </div>
+          <CustomerEmailRows
+            rows={assignments}
+            customerAccounts={customerAccounts.filter((a) => !orgId || a.client_id === orgId)}
+            onChange={setAssignments}
+          />
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label className="text-xs font-medium">Tier</Label>
