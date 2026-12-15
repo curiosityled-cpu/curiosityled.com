@@ -8,7 +8,7 @@ import {
   Users, Search, Download, UserPlus, Loader2, Shield,
   ChevronDown, ChevronUp, Upload, Plus, Edit, Trash2,
   Lock, Unlock, AlertTriangle, MoreVertical, Filter, X,
-  Link2, Send, Pencil, MessageSquare, UserCog, Layers
+  Link2, Send, Pencil, MessageSquare, UserCog, Layers, Merge
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useActiveClientId } from "@/components/contexts/ClientContext";
@@ -37,6 +37,7 @@ import ExpirationStatusBadge from "../components/users/ExpirationStatusBadge";
 import EditUserModal from "../components/users/EditUserModal";
 import InviteUserModal from "../components/users/InviteUserModal";
 import BulkUserEditCSV from "../components/users/BulkUserEditCSV";
+import MergeUsersDialog from "../components/users/MergeUsersDialog";
 import CreateRoleModal from "../components/roles/CreateRoleModal";
 import BulkRoleActions from "../components/roles/BulkRoleActions";
 import PermissionDependencyViewer from "../components/roles/PermissionDependencyViewer";
@@ -113,6 +114,7 @@ function UserManagement({ embedded = false }) {
   const [showBulkUpload, setShowBulkUpload] = useState(false);
   const [showBulkEditCSV, setShowBulkEditCSV] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [showMergeUsers, setShowMergeUsers] = useState(false);
   const [userToDelete, setUserToDelete] = useState(null);
   const [deletingUser, setDeletingUser] = useState(false);
   const [showAssignRoleModal, setShowAssignRoleModal] = useState(false);
@@ -556,6 +558,9 @@ function UserManagement({ embedded = false }) {
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setShowBulkUpload(true)}>
                 <Upload className="w-4 h-4 mr-2" /> Upload CSV
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setShowMergeUsers(true)}>
+                <Merge className="w-4 h-4 mr-2" /> Merge Users
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -1039,6 +1044,13 @@ function UserManagement({ embedded = false }) {
       />
 
       <InviteUserModal open={showInviteModal} onOpenChange={setShowInviteModal} onSuccess={loadData} isPlatformAdmin={isPlatformAdmin} />
+
+      <MergeUsersDialog
+        open={showMergeUsers}
+        onOpenChange={setShowMergeUsers}
+        users={users}
+        onMerged={loadData}
+      />
 
       <AlertDialog open={!!userToDelete} onOpenChange={(open) => { if (!open && !deletingUser) setUserToDelete(null); }}>
         <AlertDialogContent>
