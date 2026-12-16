@@ -139,39 +139,57 @@ function RequestDashboard() {
           u.app_role === 'Admin Level 1' && u.hr_admin_email === user.email
         );
         
-        // Enrich with workload data
-        const enrichedAdmins = await Promise.all(admins.map(async (admin) => {
+        // Enrich with workload data — three reads for all admins, not three per admin
+        const adminEmails = admins.map(a => a.email).filter(Boolean);
+        const [allClasses, allCoachingSessions, allGoals] = adminEmails.length > 0
+          ? await Promise.all([
+              base44.entities.Class.filter({
+                facilitator_emails: { $in: adminEmails },
+                status: { $in: ['scheduled', 'in_progress'] }
+              }, undefined, 5000),
+              base44.entities.CoachingSession.filter({
+                coach_email: { $in: adminEmails },
+                status: 'scheduled'
+              }, undefined, 5000),
+              base44.entities.Goal.filter({
+                created_by: { $in: adminEmails },
+                status: 'active'
+              }, undefined, 5000)
+            ])
+          : [[], [], []];
+
+        const countBy = (rows, keyOf) => {
+          const counts = new Map();
+          for (const row of rows) {
+            for (const key of keyOf(row)) {
+              if (!key) continue;
+              counts.set(key, (counts.get(key) || 0) + 1);
+            }
+          }
+          return counts;
+        };
+        const classCounts = countBy(allClasses, c => c.facilitator_emails || []);
+        const coachingCounts = countBy(allCoachingSessions, c => [c.coach_email]);
+        const goalCounts = countBy(allGoals, g => [g.created_by]);
+
+        const enrichedAdmins = admins.map((admin) => {
           const assignedRequests = requests.filter(r => r.assigned_to_email === admin.email);
-          
-          const upcomingClasses = await base44.entities.Class.filter({
-            facilitator_emails: { $in: [admin.email] },
-            status: { $in: ['scheduled', 'in_progress'] }
-          });
-
-          const coachingSessions = await base44.entities.CoachingSession.filter({
-            coach_email: admin.email,
-            status: 'scheduled'
-          });
-
-          const goals = await base44.entities.Goal.filter({
-            created_by: admin.email,
-            status: 'active'
-          });
+          const isOpen = r => !['completed', 'cancelled'].includes(r.status);
 
           return {
             ...admin,
             workload: {
-              active_requests: assignedRequests.filter(r => !['completed', 'cancelled'].includes(r.status)).length,
-              upcoming_classes: upcomingClasses.length,
-              coaching_sessions: coachingSessions.length,
-              active_goals: goals.length,
+              active_requests: assignedRequests.filter(isOpen).length,
+              upcoming_classes: classCounts.get(admin.email) || 0,
+              coaching_sessions: coachingCounts.get(admin.email) || 0,
+              active_goals: goalCounts.get(admin.email) || 0,
               total_requests: assignedRequests.length,
               overdue_requests: assignedRequests.filter(r => 
-                r.due_date && new Date(r.due_date) < new Date() && !['completed', 'cancelled'].includes(r.status)
+                r.due_date && new Date(r.due_date) < new Date() && isOpen(r)
               ).length
             }
           };
-        }));
+        });
         
         setProgramAdmins(enrichedAdmins);
       }

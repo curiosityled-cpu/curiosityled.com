@@ -21,14 +21,13 @@ export default function BenchmarkComparison({ form }) {
         status: "published"
       }, '-created_date', 20);
 
-      // Calculate benchmarks
-      const allSubmissions = [];
-      for (const f of similarForms) {
-        const subs = await base44.entities.CustomFormSubmission.filter({
-          form_id: f.id
-        }, '-created_date', 50);
-        allSubmissions.push(...subs);
-      }
+      // Calculate benchmarks — one read for every similar form, not one read per form
+      const similarFormIds = similarForms.map(f => f.id);
+      const allSubmissions = similarFormIds.length > 0
+        ? await base44.entities.CustomFormSubmission.filter({
+            form_id: { $in: similarFormIds }
+          }, '-created_date', 1000)
+        : [];
 
       // Current form stats
       const currentSubmissions = await base44.entities.CustomFormSubmission.filter({

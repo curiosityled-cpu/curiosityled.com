@@ -58,15 +58,20 @@ export default function TeamGoalsSection({ user, refreshTrigger, onRefresh }) {
       console.log('Found team members:', members);
       setTeamMembers(members);
 
-      // Get goals for each team member
+      // Get every member's goals in one read, then group them by owner
+      const memberEmails = members.map(m => m.email).filter(Boolean);
+      const allMemberGoals = memberEmails.length > 0
+        ? await base44.entities.Goal.filter({
+            created_by: { $in: memberEmails }
+          }, "-updated_date", 5000)
+        : [];
+
       const goalsByMember = {};
-      
       for (const member of members) {
-        const memberGoals = await base44.entities.Goal.filter({
-          created_by: member.email
-        }, "-updated_date");
-        goalsByMember[member.email] = memberGoals || [];
-        console.log(`Goals for ${member.email}:`, memberGoals);
+        goalsByMember[member.email] = [];
+      }
+      for (const goal of allMemberGoals) {
+        if (goalsByMember[goal.created_by]) goalsByMember[goal.created_by].push(goal);
       }
       
       setTeamGoals(goalsByMember);

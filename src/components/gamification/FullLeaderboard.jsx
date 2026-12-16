@@ -35,17 +35,19 @@ export default function FullLeaderboard() {
         client_id: activeClientId
       }, '-total_points', pageSize, skip);
 
-      const leaderData = await Promise.all(
-        achievements.map(async (achievement, index) => {
-          const users = await base44.entities.User.filter({ email: achievement.user_email });
-          return {
-            ...achievement,
-            user_name: users[0]?.full_name || achievement.user_email,
-            rank: skip + index + 1,
-            is_current_user: achievement.user_email === user.email
-          };
-        })
-      );
+      // One read for every leader's profile, not one read per leader
+      const leaderEmails = [...new Set(achievements.map(a => a.user_email).filter(Boolean))];
+      const leaderUsers = leaderEmails.length > 0
+        ? await base44.entities.User.filter({ email: { $in: leaderEmails } }, undefined, leaderEmails.length)
+        : [];
+      const userByEmail = new Map(leaderUsers.map(u => [u.email, u]));
+
+      const leaderData = achievements.map((achievement, index) => ({
+        ...achievement,
+        user_name: userByEmail.get(achievement.user_email)?.full_name || achievement.user_email,
+        rank: skip + index + 1,
+        is_current_user: achievement.user_email === user.email
+      }));
 
       setLeaders(leaderData);
     } catch (error) {
