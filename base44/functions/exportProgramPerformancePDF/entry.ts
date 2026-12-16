@@ -1,6 +1,7 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { jsPDF } from 'npm:jspdf@2.5.1';
 import { buildReportContext, drawReportHeader, drawReportFooter, drawSectionHeading } from '../../shared/reportContext.ts';
+import { listAll, filterAll } from '../../shared/listAll.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -14,13 +15,13 @@ Deno.serve(async (req) => {
     const { program_id, date_range_days = 30 } = await req.json().catch(() => ({}));
 
     // Get all programs managed by this user
-    const managedPrograms = await base44.entities.Program.filter({
+    const managedPrograms = await filterAll(base44.entities.Program, {
       $or: [
         { manager_emails: user.email },
         { primary_manager_email: user.email },
         { program_manager_email: user.email }
       ]
-    }, undefined, 5000);
+    });
 
     if (managedPrograms.length === 0) {
       return Response.json({ error: 'No programs found' }, { status: 404 });
@@ -35,7 +36,7 @@ Deno.serve(async (req) => {
 
     // Get cohorts and participants
     const programCohorts = programIds.length > 0
-      ? await base44.entities.Cohort.filter({ program_id: { $in: programIds } }, undefined, 5000)
+      ? await filterAll(base44.entities.Cohort, { program_id: { $in: programIds } })
       : [];
 
     const participantEmails = new Set();
@@ -52,9 +53,9 @@ Deno.serve(async (req) => {
 
     // Fetch data
     const [allGoals, allAssessments, allLearning] = await Promise.all([
-      base44.entities.Goal.list(),
-      base44.entities.Assessment.list(),
-      base44.entities.AssignedLearning.list()
+      listAll(base44.entities.Goal),
+      listAll(base44.entities.Assessment),
+      listAll(base44.entities.AssignedLearning)
     ]);
 
     // Filter data

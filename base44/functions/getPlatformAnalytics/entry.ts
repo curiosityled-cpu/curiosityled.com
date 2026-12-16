@@ -1,5 +1,6 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { resolveActiveClient } from '../../shared/tenantContext.ts';
+import { listAll } from '../../shared/listAll.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -63,27 +64,27 @@ Deno.serve(async (req) => {
         'Users'
       ),
       fetchWithTimeout(
-        base44.asServiceRole.entities.Client.list(),
+        listAll(base44.asServiceRole.entities.Client),
         10000,
         'Clients'
       ),
       fetchWithTimeout(
-        base44.asServiceRole.entities.Assessment.list(),
+        listAll(base44.asServiceRole.entities.Assessment),
         10000,
         'Assessments'
       ),
       fetchWithTimeout(
-        base44.asServiceRole.entities.Goal.list(),
+        listAll(base44.asServiceRole.entities.Goal),
         10000,
         'Goals'
       ),
       fetchWithTimeout(
-        base44.asServiceRole.entities.AssignedLearning.list(),
+        listAll(base44.asServiceRole.entities.AssignedLearning),
         10000,
         'Assigned Learning'
       ),
       fetchWithTimeout(
-        base44.asServiceRole.entities.Program.list(),
+        listAll(base44.asServiceRole.entities.Program),
         10000,
         'Programs'
       ),

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
+import { filterAll } from "@/lib/listAll";
 import { useAuth } from "@/components/useAuth";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -49,20 +50,20 @@ export default function ProgramPerformanceReports({ user, refreshTrigger }) {
     setLoading(true);
     try {
       // Load programs managed by this user
-      const managedPrograms = await base44.entities.Program.filter({
+      const managedPrograms = await filterAll(base44.entities.Program, {
         $or: [
           { manager_emails: user.email },
           { primary_manager_email: user.email },
           { program_manager_email: user.email }
         ]
-      }, undefined, 5000);
+      });
       setPrograms(managedPrograms);
 
       const programIds = managedPrograms.map(p => p.id);
       
       // Load cohorts
       const programCohorts = programIds.length > 0
-        ? await base44.entities.Cohort.filter({ program_id: { $in: programIds } }, undefined, 5000)
+        ? await filterAll(base44.entities.Cohort, { program_id: { $in: programIds } })
         : [];
       setCohorts(programCohorts);
 
@@ -82,26 +83,26 @@ export default function ProgramPerformanceReports({ user, refreshTrigger }) {
       if (programIds.length > 0) goalFilters.push({ program_id: { $in: programIds } });
       if (participantList.length > 0) goalFilters.push({ created_by: { $in: participantList } });
       const programGoals = goalFilters.length > 0
-        ? await base44.entities.Goal.filter({ $or: goalFilters }, undefined, 5000)
+        ? await filterAll(base44.entities.Goal, { $or: goalFilters })
         : [];
       setGoals(programGoals);
 
       // Load assessments
       const programAssessments = participantList.length > 0
-        ? await base44.entities.Assessment.filter({ email: { $in: participantList } }, undefined, 5000)
+        ? await filterAll(base44.entities.Assessment, { email: { $in: participantList } })
         : [];
       setAssessments(programAssessments);
 
       // Load learning assignments
       const programLearning = participantList.length > 0
-        ? await base44.entities.AssignedLearning.filter({ user_email: { $in: participantList } }, undefined, 5000)
+        ? await filterAll(base44.entities.AssignedLearning, { user_email: { $in: participantList } })
         : [];
       setLearningAssignments(programLearning);
 
       // Load coaching sessions
       const coachingFilters = [{ coach_email: user.email }];
       if (participantList.length > 0) coachingFilters.push({ participant_email: { $in: participantList } });
-      const programCoaching = await base44.entities.CoachingSession.filter({ $or: coachingFilters }, undefined, 5000);
+      const programCoaching = await filterAll(base44.entities.CoachingSession, { $or: coachingFilters });
       setCoachingSessions(programCoaching);
 
       // Load participants

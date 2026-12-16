@@ -1,5 +1,6 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.7.1';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { resolveActiveClient } from '../../shared/tenantContext.ts';
+import { listAll } from '../../shared/listAll.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -48,11 +49,11 @@ Deno.serve(async (req) => {
     // Fetch all organizational data
     const [allUsers, assessments, goals, assignedLearning, journeyEnrollments, cohorts] = await Promise.all([
       base44.asServiceRole.entities.User.list(),
-      base44.asServiceRole.entities.Assessment.list(),
-      base44.asServiceRole.entities.Goal.list(),
-      base44.asServiceRole.entities.AssignedLearning.list(),
-      base44.asServiceRole.entities.JourneyEnrollment.list(),
-      base44.asServiceRole.entities.Cohort.list().catch(() => [])
+      listAll(base44.asServiceRole.entities.Assessment),
+      listAll(base44.asServiceRole.entities.Goal),
+      listAll(base44.asServiceRole.entities.AssignedLearning),
+      listAll(base44.asServiceRole.entities.JourneyEnrollment),
+      listAll(base44.asServiceRole.entities.Cohort).catch(() => [])
     ]);
 
     // Tenant comes from the resolver, never from the browser's membership copy.
