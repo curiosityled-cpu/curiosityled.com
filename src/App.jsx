@@ -49,7 +49,6 @@ import Blog from './pages/Blog';
 import BlogPost from './pages/BlogPost';
 import BlogManager from './pages/BlogManager';
 import GrowthStrategyBrief from './pages/GrowthStrategyBrief';
-import WebsiteBuildKit from './pages/WebsiteBuildKit';
 import Pricing from './pages/Pricing';
 import Explore from './pages/Explore';
 import TenantCleanup from './pages/TenantCleanup';
@@ -298,8 +297,6 @@ const AuthenticatedApp = () => {
       <Route path="/BlogManager" element={<PlatformAdminOnly><MVPPage><BlogManager /></MVPPage></PlatformAdminOnly>} />
       {/* Growth strategy brief — Platform Admin only */}
       <Route path="/growth-brief" element={<PlatformAdminOnly><MVPPage><GrowthStrategyBrief /></MVPPage></PlatformAdminOnly>} />
-      {/* Marketing website handoff kit — Platform Admin only */}
-      <Route path="/website-build-kit" element={<PlatformAdminOnly><MVPPage><WebsiteBuildKit /></MVPPage></PlatformAdminOnly>} />
       {/* Tenant rollout console — Platform Admin only */}
       <Route path="/TenantCleanup" element={<PlatformAdminOnly><MVPPage><TenantCleanup /></MVPPage></PlatformAdminOnly>} />
       <Route path="/teams-integration" element={<PlatformAdminOnly><MVPPage><TeamsIntegration /></MVPPage></PlatformAdminOnly>} />
