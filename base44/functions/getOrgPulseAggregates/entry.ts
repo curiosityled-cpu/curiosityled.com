@@ -87,7 +87,7 @@ Deno.serve(async (req) => {
       }, {});
     const customQuestionRows = tenantId && includeCustomQuestions
       ? await base44.asServiceRole.entities.CheckInCustomQuestion
-          .filter({ client_id: tenantId, is_active: true }, { sort: 'display_order', limit: 200 })
+          .filter({ client_id: tenantId, is_active: true }, 'display_order', 200)
           .catch(() => [])
       : [];
     const activeCustomQuestions = Array.isArray(customQuestionRows)
