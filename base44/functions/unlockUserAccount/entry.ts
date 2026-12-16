@@ -22,8 +22,8 @@ Deno.serve(async (req) => {
     }
 
     // Get the target user
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const targetUser = allUsers.find(u => u.id === userId);
+    const targetUsers = await base44.asServiceRole.entities.User.filter({ id: userId });
+    const targetUser = targetUsers[0];
     
     if (!targetUser) {
       return Response.json({ error: 'User not found' }, { status: 404 });
@@ -34,10 +34,8 @@ Deno.serve(async (req) => {
     if (currentUser.app_role !== 'Platform Admin') {
       const scope = resolveUserScope(currentUser);
       if (scope.role === 'Partner Business Administrator') {
-        const allClients = await base44.asServiceRole.entities.Client.list();
-        scope.partnerClientIds = allClients
-          .filter(c => c.partner_id === scope.partner_id)
-          .map(c => c.id);
+        const partnerClients = await base44.asServiceRole.entities.Client.filter({ partner_id: scope.partner_id }, undefined, 5000);
+        scope.partnerClientIds = partnerClients.map(c => c.id);
       }
       if (!isUserInScope(targetUser, scope)) {
         return Response.json({ error: 'Forbidden: Target user is outside your tenant scope' }, { status: 403 });

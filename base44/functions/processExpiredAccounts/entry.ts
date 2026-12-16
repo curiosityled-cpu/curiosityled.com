@@ -12,18 +12,30 @@ Deno.serve(async (req) => {
     const now = new Date();
 
     // Get all users with expiration dates
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const expiredUsers = allUsers.filter(u => {
-      if (!u.account_expires_at) return false;
-      const expDate = new Date(u.account_expires_at);
-      return expDate <= now && u.account_status === 'active';
-    });
+    const expiredUsers = await base44.asServiceRole.entities.User.filter({
+      account_status: 'active',
+      account_expires_at: { $lte: now.toISOString() }
+    }, undefined, 5000);
 
     const results = {
       processed: 0,
       suspended: [],
       errors: []
     };
+
+    // One read for every expired account's sessions, not one read per account
+    const expiredEmails = expiredUsers.map(u => u.email).filter(Boolean);
+    const sessionsForExpired = expiredEmails.length > 0
+      ? await base44.asServiceRole.entities.ActiveSession.filter({
+          user_email: { $in: expiredEmails },
+          is_active: true
+        }, undefined, 5000)
+      : [];
+    const sessionsByEmail = new Map();
+    for (const session of sessionsForExpired) {
+      if (!sessionsByEmail.has(session.user_email)) sessionsByEmail.set(session.user_email, []);
+      sessionsByEmail.get(session.user_email).push(session);
+    }
 
     // Process each expired account
     for (const user of expiredUsers) {
@@ -35,8 +47,7 @@ Deno.serve(async (req) => {
 
         // Terminate all active sessions
         try {
-          const allSessions = await base44.asServiceRole.entities.ActiveSession.list();
-          const userSessions = allSessions.filter(s => s.user_email === user.email && s.is_active);
+          const userSessions = sessionsByEmail.get(user.email) || [];
 
           for (const session of userSessions) {
             await base44.asServiceRole.entities.ActiveSession.update(session.id, {

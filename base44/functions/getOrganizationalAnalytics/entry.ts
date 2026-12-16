@@ -65,7 +65,6 @@ Deno.serve(async (req) => {
 
     // Fetch all data with service role
     let allUsers = await base44.asServiceRole.entities.User.list();
-    const allAssessments = await base44.asServiceRole.entities.Assessment.list();
     const allGoals = await base44.asServiceRole.entities.Goal.list();
     const allCohorts = await base44.asServiceRole.entities.Cohort.list();
 
@@ -97,8 +96,8 @@ Deno.serve(async (req) => {
       // partner's clients. Previously these roles received the full platform-
       // wide user list, exposing every tenant's HR data.
       if (user.app_role === 'Partner Business Administrator' && user.partner_id) {
-        const clients = await base44.asServiceRole.entities.Client.list();
-        const partnerClientIds = clients.filter(c => c.partner_id === user.partner_id).map(c => c.id);
+        const partnerClients = await base44.asServiceRole.entities.Client.filter({ partner_id: user.partner_id }, undefined, 5000);
+        const partnerClientIds = partnerClients.map(c => c.id);
         scopedUsers = allUsers.filter(u => partnerClientIds.includes(u.client_id));
         scopeLabel = 'Partner Clients';
       } else if (callerClientId) {
@@ -145,7 +144,9 @@ Deno.serve(async (req) => {
 
     // Get assessments for leaders
     const leaderEmails = leaders.map(l => l.email);
-    const leaderAssessments = allAssessments.filter(a => leaderEmails.includes(a.email));
+    const leaderAssessments = leaderEmails.length > 0
+      ? await base44.asServiceRole.entities.Assessment.filter({ email: { $in: leaderEmails } }, undefined, 5000)
+      : [];
 
     // Calculate succession readiness
     const calculateReadiness = (assessment) => {

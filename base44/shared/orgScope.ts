@@ -50,15 +50,10 @@ export async function getOrgEmails(
   base44: any,
   user: { app_role?: string; client_id?: string | null; email?: string },
 ): Promise<Set<string>> {
-  const allUsers = await base44.asServiceRole.entities.User.list();
-  return new Set(
-    allUsers
-      .filter(
-        (u: any) =>
-          user.app_role === "Platform Admin" || u.client_id === user.client_id,
-      )
-      .map((u: any) => u.email),
-  );
+  const rows = user.app_role === "Platform Admin"
+    ? await base44.asServiceRole.entities.User.list()
+    : await base44.asServiceRole.entities.User.filter({ client_id: user.client_id ?? null }, undefined, 5000);
+  return new Set(rows.map((u: any) => u.email));
 }
 
 /**
@@ -75,17 +70,10 @@ export async function getDirectReportEmails(
   user: { email?: string; client_id?: string | null; app_role?: string },
 ): Promise<Set<string>> {
   if (!user.email) return new Set();
-  const directReports = await base44.asServiceRole.entities.User.filter({
-    manager_email: user.email,
-  });
-  return new Set(
-    directReports
-      .filter(
-        (u: any) =>
-          user.app_role === "Platform Admin" ||
-          !user.client_id ||
-          u.client_id === user.client_id,
-      )
-      .map((u: any) => (u.email || "").toLowerCase()),
-  );
+  const query: any = { manager_email: user.email };
+  if (user.app_role !== "Platform Admin" && user.client_id) {
+    query.client_id = user.client_id;
+  }
+  const directReports = await base44.asServiceRole.entities.User.filter(query);
+  return new Set(directReports.map((u: any) => (u.email || "").toLowerCase()));
 }

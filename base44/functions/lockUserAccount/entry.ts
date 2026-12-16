@@ -28,8 +28,8 @@ Deno.serve(async (req) => {
     }
 
     // Get the target user
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const targetUser = allUsers.find(u => u.id === userId);
+    const targetUsers = await base44.asServiceRole.entities.User.filter({ id: userId });
+    const targetUser = targetUsers[0];
     
     if (!targetUser) {
       return Response.json({ error: 'User not found' }, { status: 404 });
@@ -67,8 +67,10 @@ Deno.serve(async (req) => {
     });
 
     // Terminate all active sessions
-    const allSessions = await base44.asServiceRole.entities.ActiveSession.list();
-    const activeSessions = allSessions.filter(s => s.user_email === targetUser.email && s.is_active);
+    const activeSessions = await base44.asServiceRole.entities.ActiveSession.filter({
+      user_email: targetUser.email,
+      is_active: true
+    }, undefined, 5000);
 
     for (const session of activeSessions) {
       await base44.asServiceRole.entities.ActiveSession.update(session.id, {

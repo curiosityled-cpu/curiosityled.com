@@ -86,35 +86,37 @@ Deno.serve(async (req) => {
     );
 
     // Calculate peer benchmarks
-    const peerAssessments = await base44.asServiceRole.entities.Assessment.filter({
-      client_id: callerClientId
-    });
+    const sameLevelPeerEmails = sameLevelPeers.map(u => u.email).filter(Boolean);
+    const sameDeptPeerEmails = sameDeptPeers.map(u => u.email).filter(Boolean);
 
-    const sameLevelAssessments = peerAssessments.filter(a => {
-      const assessmentUser = allUsers.find(u => u.email === a.email);
-      return assessmentUser && assessmentUser.app_role === user.app_role && a.email !== user.email;
-    });
-
-    const sameDeptAssessments = peerAssessments.filter(a => {
-      const assessmentUser = allUsers.find(u => u.email === a.email);
-      return assessmentUser && assessmentUser.department === user.department && a.email !== user.email;
-    });
+    const [sameLevelAssessments, sameDeptAssessments] = await Promise.all([
+      sameLevelPeerEmails.length > 0
+        ? base44.asServiceRole.entities.Assessment.filter({ client_id: callerClientId, email: { $in: sameLevelPeerEmails } }, undefined, 5000)
+        : [],
+      sameDeptPeerEmails.length > 0
+        ? base44.asServiceRole.entities.Assessment.filter({ client_id: callerClientId, email: { $in: sameDeptPeerEmails } }, undefined, 5000)
+        : []
+    ]);
 
     // Calculate hierarchical ranking among User Level 1 peers
     const latestAssessment = recentAssessments[0];
     let hierarchicalComparison = null;
 
     if (latestAssessment && sameLevelPeers.length > 0) {
-      // Get latest assessment for each same-level peer
+      // Get latest assessment for each same-level peer, in one read
+      const peerEmails = sameLevelPeers.map(p => p.email).filter(Boolean);
+      const peerAssessmentRows = peerEmails.length > 0
+        ? await base44.asServiceRole.entities.Assessment.filter({ email: { $in: peerEmails } }, '-submission_ts', 5000)
+        : [];
+      const latestByPeer = new Map();
+      for (const row of peerAssessmentRows) {
+        if (!latestByPeer.has(row.email)) latestByPeer.set(row.email, row);
+      }
+
       const peerScores = [];
       for (const peer of sameLevelPeers) {
-        const peerAssessmentsForUser = await base44.asServiceRole.entities.Assessment.filter({ 
-          email: peer.email 
-        });
-        if (peerAssessmentsForUser.length > 0) {
-          const latestPeerAssessment = peerAssessmentsForUser.sort((a, b) => 
-            new Date(b.submission_ts).getTime() - new Date(a.submission_ts).getTime()
-          )[0];
+        const latestPeerAssessment = latestByPeer.get(peer.email);
+        if (latestPeerAssessment) {
           peerScores.push({
             email: peer.email,
             score: latestPeerAssessment.overall_pct || 0

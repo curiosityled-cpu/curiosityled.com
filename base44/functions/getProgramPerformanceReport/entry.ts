@@ -12,12 +12,13 @@ Deno.serve(async (req) => {
     const { program_id, date_range_days = 30 } = await req.json().catch(() => ({}));
 
     // Get all programs managed by this user
-    const allPrograms = await base44.entities.Program.list();
-    const managedPrograms = allPrograms.filter(p => 
-      p.manager_emails?.includes(user.email) || 
-      p.primary_manager_email === user.email ||
-      p.program_manager_email === user.email
-    );
+    const managedPrograms = await base44.entities.Program.filter({
+      $or: [
+        { manager_emails: user.email },
+        { primary_manager_email: user.email },
+        { program_manager_email: user.email }
+      ]
+    }, undefined, 5000);
 
     if (managedPrograms.length === 0) {
       return Response.json({
@@ -48,8 +49,9 @@ Deno.serve(async (req) => {
     const programIds = programsToAnalyze.map(p => p.id);
 
     // Get cohorts for these programs
-    const allCohorts = await base44.entities.Cohort.list();
-    const programCohorts = allCohorts.filter(c => programIds.includes(c.program_id));
+    const programCohorts = programIds.length > 0
+      ? await base44.entities.Cohort.filter({ program_id: { $in: programIds } }, undefined, 5000)
+      : [];
 
     // Collect participant emails
     const participantEmails = new Set();

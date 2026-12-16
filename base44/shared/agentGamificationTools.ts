@@ -28,10 +28,11 @@ export async function executeGetUserAchievements(base44, user, params) {
       }
     } else {
       // Non-admin: verify direct-report relationship
-      const directReports = await base44.asServiceRole.entities.User.filter({ manager_email: user.email });
-      const isSubordinate = directReports.some(
-        (u) => (u.email || '').toLowerCase() === targetEmail.toLowerCase()
-      );
+      const directReports = await base44.asServiceRole.entities.User.filter({
+        manager_email: user.email,
+        email: { $in: [targetEmail, (targetEmail || '').toLowerCase()] },
+      });
+      const isSubordinate = directReports.length > 0;
       if (isSubordinate) {
         const targetUsers = await base44.asServiceRole.entities.User.filter({ email: targetEmail });
         if (targetUsers.length > 0 && isUserInScope(targetUsers[0], scope)) {
@@ -147,19 +148,28 @@ export async function executeTrackLearningProgress(base44, user, params) {
       targetEmails = [user.email];
   }
 
-  const progressData = [];
-  for (const email of targetEmails) {
-    const assigned = await base44.entities.AssignedLearning.filter({ user_email: email });
-    const completed = assigned.filter((a) => a.status === 'completed').length;
-    const total = assigned.length;
+  // Two grouped totals for everyone in scope, not one read per person
+  const uniqueEmails = [...new Set(targetEmails)];
+  const [totalRows, completedRows] = uniqueEmails.length > 0
+    ? await Promise.all([
+        base44.entities.AssignedLearning.aggregate({ query: { user_email: { $in: uniqueEmails } }, groupBy: 'user_email' }),
+        base44.entities.AssignedLearning.aggregate({ query: { user_email: { $in: uniqueEmails }, status: 'completed' }, groupBy: 'user_email' }),
+      ])
+    : [{ rows: [] }, { rows: [] }];
 
-    progressData.push({
+  const totalsByEmail = new Map(totalRows.rows.map((r: any) => [r.user_email, r.count]));
+  const completedByEmail = new Map(completedRows.rows.map((r: any) => [r.user_email, r.count]));
+
+  const progressData = targetEmails.map((email) => {
+    const total = totalsByEmail.get(email) || 0;
+    const completed = completedByEmail.get(email) || 0;
+    return {
       email,
       completed,
       total,
       completion_rate: total > 0 ? Math.round((completed / total) * 100) : 0,
-    });
-  }
+    };
+  });
 
   const summary = progressData.reduce(
     (acc, p) => {
