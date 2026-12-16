@@ -55,8 +55,9 @@ export default function TeamAssessmentsView() {
 
       let assessments = [];
       if (subordinateEmails.length > 0) {
-        const allAssessments = await base44.entities.Assessment.list('-created_date');
-        assessments = allAssessments.filter(a => subordinateEmails.includes(a.email));
+        assessments = await base44.entities.Assessment.filter(
+          { email: { $in: subordinateEmails } }, '-created_date'
+        );
       }
 
       setTeamMembers(members);

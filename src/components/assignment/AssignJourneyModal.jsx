@@ -71,8 +71,7 @@ export default function AssignJourneyModal({ isOpen, onClose, onSuccess }) {
   const loadJourneys = async () => {
     setLoadingJourneys(true);
     try {
-      const allJourneys = await base44.entities.LearningJourney.list();
-      const publishedJourneys = allJourneys.filter(j => j.status === 'published');
+      const publishedJourneys = await base44.entities.LearningJourney.filter({ status: 'published' });
       setJourneys(publishedJourneys);
     } catch (error) {
       console.error('Error loading journeys:', error);

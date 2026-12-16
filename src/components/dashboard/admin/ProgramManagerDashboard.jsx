@@ -39,16 +39,17 @@ export default function ProgramManagerDashboard({ user, loading }) {
   const loadProgramData = async () => {
     setLoadingStats(true);
     try {
-      // For Super Admins, fetch all programs (they may not be listed in manager_emails)
-      const allPrograms = await base44.entities.Program.list();
-      const programs = allPrograms.filter(p =>
-        p.manager_emails?.includes(user.email) ||
-        p.primary_manager_email === user.email ||
-        p.program_manager_email === user.email ||
-        p.facilitator_emails?.includes(user.email) ||
-        p.primary_facilitator_email === user.email ||
-        p.coach_email === user.email
-      );
+      // Programs this person is associated with, in any role — matched in the read
+      const programs = await base44.entities.Program.filter({
+        $or: [
+          { manager_emails: user.email },
+          { primary_manager_email: user.email },
+          { program_manager_email: user.email },
+          { facilitator_emails: user.email },
+          { primary_facilitator_email: user.email },
+          { coach_email: user.email },
+        ],
+      });
 
       setMyPrograms(programs);
 

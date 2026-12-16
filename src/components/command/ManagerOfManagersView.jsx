@@ -63,9 +63,8 @@ export default function ManagerOfManagersView() {
       setLoadingStep('Loading your team members...');
       const currentUser = await base44.auth.me();
       
-      setLoadingStep('Fetching all user data...');
-      const allUsers = await base44.entities.User.list();
-      const myReports = allUsers.filter(u => u.manager_email === currentUser.email);
+      setLoadingStep('Fetching your direct reports...');
+      const myReports = await base44.entities.User.filter({ manager_email: currentUser.email });
       setDirectReports(myReports);
       
       setLoadingStep('Loading all assessments...');

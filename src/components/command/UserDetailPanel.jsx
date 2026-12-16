@@ -125,10 +125,11 @@ export default function UserDetailPanel({ userEmail, onClose, viewContext = "man
 
       // Program Manager: check if user is in their cohorts
       if (appRole === 'Admin Level 1') {
-        const cohorts = await base44.entities.Cohort.filter({ 
-          manager_email: currentUser.email 
-        });
-        return cohorts.some(c => c.participant_emails?.includes(userEmail));
+        const cohorts = await base44.entities.Cohort.filter({
+          manager_email: currentUser.email,
+          participant_emails: userEmail
+        }, undefined, 1);
+        return cohorts.length > 0;
       }
 
       // Analyst role

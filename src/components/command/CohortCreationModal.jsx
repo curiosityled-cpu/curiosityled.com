@@ -61,10 +61,10 @@ export default function CohortCreationModal({ open, onClose, onSuccess }) {
   const loadUsers = async () => {
     setUsersLoading(true);
     try {
-      const users = await UserEntity.list();
-      const nonAdminUsers = users
-        .filter(u => !u.app_role?.startsWith('Admin Level'))
-        .sort((a, b) => (a.full_name || a.email).localeCompare(b.full_name || b.email));
+      const nonAdminUsers = await UserEntity.filter({
+        app_role: { $nin: ['Admin Level 1', 'Admin Level 2'] }
+      });
+      nonAdminUsers.sort((a, b) => (a.full_name || a.email).localeCompare(b.full_name || b.email));
       setAllUsers(nonAdminUsers);
       setFilteredUsers(nonAdminUsers.slice(0, 50));
     } catch (error) {

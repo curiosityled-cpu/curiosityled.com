@@ -36,10 +36,11 @@ export default function SuperAdminDashboardCard({ user }) {
         const allUsers = usersData.users || [];
         const clientUsers = allUsers.filter(u => u.client_id === activeClientId);
         
-        // Get assessments for users in this client
+        // Get the assessment total for users in this client
         const clientEmails = clientUsers.map(u => u.email);
-        const assessments = await base44.entities.Assessment.list();
-        const clientAssessments = assessments.filter(a => clientEmails.includes(a.email));
+        const clientAssessmentCount = clientEmails.length > 0
+          ? await base44.entities.Assessment.count({ email: { $in: clientEmails } })
+          : 0;
         
         // Get cohorts/programs for this client via backend
         const { data: cohortsData } = await base44.functions.invoke('listCohorts');
@@ -49,7 +50,7 @@ export default function SuperAdminDashboardCard({ user }) {
         setStats({
           totalUsers: clientUsers.length,
           totalPrograms: clientCohorts.length,
-          totalAssessments: clientAssessments.length,
+          totalAssessments: clientAssessmentCount,
         });
 
       } catch (error) {

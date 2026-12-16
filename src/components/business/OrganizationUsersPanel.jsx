@@ -46,12 +46,10 @@ export default function OrganizationUsersPanel({ organization, onClose }) {
       setUsers(orgData.users);
       setStats(orgData.stats);
 
-      // Load all users for assignment
-      const allUsersData = await base44.entities.User.list();
-      // Filter out users already in this client
-      const availableUsers = allUsersData.filter(
-        u => !u.client_id || u.client_id !== organization.id
-      );
+      // Load users for assignment, excluding those already in this client
+      const availableUsers = await base44.entities.User.filter({
+        client_id: { $ne: organization.id }
+      });
       setAllUsers(availableUsers);
 
     } catch (error) {

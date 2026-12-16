@@ -71,10 +71,13 @@ export default function AssignOnboardingPlanModal({ isOpen, onClose, onSuccess }
   const loadPlans = async () => {
     setLoadingPlans(true);
     try {
-      const allPlans = await base44.entities.OnboardingPlan.list();
-      const availablePlans = allPlans.filter(p => 
-        p.status === 'assigned' || p.assigned_by === user.email || !p.assigned_to_email
-      );
+      const availablePlans = await base44.entities.OnboardingPlan.filter({
+        $or: [
+          { status: 'assigned' },
+          { assigned_by: user.email },
+          { assigned_to_email: null },
+        ],
+      });
       setPlans(availablePlans);
     } catch (error) {
       console.error('Error loading plans:', error);

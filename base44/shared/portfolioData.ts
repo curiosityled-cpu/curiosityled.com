@@ -265,18 +265,6 @@ export async function resolveBUManagers(base44, buScopes) {
  * Shared by resolveHRBPPortfolio (full + scope-only) and getOrgPulseAggregates
  * (HRBP-scoped wellbeing aggregates) so scoping stays consistent.
  */
-function isDelegationActive(d) {
-  if (d.status !== "active") return false;
-  const now = new Date();
-  if (d.start_date && new Date(d.start_date) > now) return false;
-  if (d.end_date) {
-    const end = new Date(d.end_date);
-    end.setHours(23, 59, 59, 999);
-    if (end < now) return false;
-  }
-  return true;
-}
-
 export async function resolveHRBPManagerEmails(base44, hrbpEmail) {
   // 1. Own active portfolio assignments
   const ownPortfolios = await base44.asServiceRole.entities.HRBPPortfolio.filter({
@@ -285,12 +273,18 @@ export async function resolveHRBPManagerEmails(base44, hrbpEmail) {
   });
   const ownManagers = await resolvePortfolioManagers(base44, ownPortfolios);
 
-  // 2. Active delegations TO this HRBP (backup coverage)
-  const delegationsRaw = await base44.asServiceRole.entities.HRBPDelegation.filter({
+  // 2. Active delegations TO this HRBP (backup coverage). The validity window is
+  // part of the read: a delegation that has not started yet or whose last day has
+  // passed is not in force, so only usable delegations come back.
+  const today = new Date().toISOString().slice(0, 10);
+  const activeDelegations = await base44.asServiceRole.entities.HRBPDelegation.filter({
     to_hrbp_email: hrbpEmail,
     status: "active",
+    $and: [
+      { $or: [{ start_date: null }, { start_date: { $lte: today } }] },
+      { $or: [{ end_date: null }, { end_date: { $gte: today } }] },
+    ],
   });
-  const activeDelegations = delegationsRaw.filter(isDelegationActive);
 
   // 3. Resolve delegated managers (whole portfolio or single assignment)
   const delegatedManagers = [];
