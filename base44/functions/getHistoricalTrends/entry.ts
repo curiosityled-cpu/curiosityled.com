@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
 import { resolveActiveClient } from '../../shared/tenantContext.ts';
 import { tenantModuleState, recordModuleAttempt } from '../../shared/moduleGate.ts';
+import { cachedRows } from '../../shared/readCache.ts';
 
 /**
  * Retrieves historical trend data from stored analytics snapshots
@@ -69,8 +70,12 @@ Deno.serve(async (req) => {
 
     const dateRange = getDateRange(effectiveTimeframe);
 
-    // Fetch snapshots from the date range
-    let snapshots = await base44.asServiceRole.entities.AnalyticsSnapshot.list('-snapshot_date');
+    // Fetch snapshots from the date range. The snapshot history is the same for
+    // every caller and is written once a day, so the shared read is held for a
+    // minute and each caller scopes it below.
+    let snapshots = await cachedRows('analytics_snapshots', () =>
+      base44.asServiceRole.entities.AnalyticsSnapshot.list('-snapshot_date')
+    );
     
     // Security: scope snapshots to the caller's tenant. Platform Admin sees all;
     // every other role only sees their own organization's historical analytics.

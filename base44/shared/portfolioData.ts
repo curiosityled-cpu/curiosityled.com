@@ -7,6 +7,7 @@
  * free-text notes, full conversation transcripts) are stripped here — only
  * scores, trends, and commitment summaries are exposed to the HRBP.
  */
+import { cachedRows } from './readCache.ts';
 
 export async function fetchManagerSignals(base44, managerEmails) {
   if (!managerEmails || managerEmails.length === 0) {
@@ -247,7 +248,11 @@ export function resolveClientManagersFromUsers(allUsers, clientIds) {
  */
 export async function resolveBUManagers(base44, buScopes) {
   if (!buScopes || buScopes.length === 0) return [];
-  const allUsers = await base44.asServiceRole.entities.User.list(500);
+  // The directory is the same rows for every caller and is filtered by BU below,
+  // so the shared read is held for a minute rather than reloaded per caller.
+  const allUsers = await cachedRows('user_directory_500', () =>
+    base44.asServiceRole.entities.User.list(500)
+  );
   return resolveBUManagersFromUsers(allUsers, buScopes);
 }
 

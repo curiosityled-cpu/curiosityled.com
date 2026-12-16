@@ -20,6 +20,7 @@ import { resolveActiveClient, tenantBlockedResponse } from '../../shared/tenantC
 import { enforceModule } from '../../shared/moduleGate.ts';
 import { trendDirection, averageOf, isLoadGrowthDivergenceDay } from '../../shared/behaviorTrends.ts';
 import { resolveLihConfiguration } from '../../shared/lihConfiguration.ts';
+import { cachedRows } from '../../shared/readCache.ts';
 import {
   getEnabledMeasureKeys,
   customQuestionsEnabled,
@@ -94,8 +95,12 @@ Deno.serve(async (req) => {
       ? customQuestionRows
       : customQuestionRows?.items || [];
 
-    // Load all manager trends (aggregated signals only — never raw pulses)
-    let allTrends = await base44.asServiceRole.entities.ManagerTrends.list('-last_trend_computed_at', 500);
+    // Load all manager trends (aggregated signals only — never raw pulses).
+    // Every caller reads these same rows and then scopes them, so the shared
+    // read is held for a minute instead of repeated on every visit.
+    let allTrends = await cachedRows('manager_trends', () =>
+      base44.asServiceRole.entities.ManagerTrends.list('-last_trend_computed_at', 500)
+    );
 
     // Security: Tenant scoping — a resolved tenant sees only its own managers.
     if (tenantId) {

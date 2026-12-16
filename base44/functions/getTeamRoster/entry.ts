@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { resolveActiveClient, tenantBlockedResponse } from '../../shared/tenantContext.ts';
+import { cachedRows } from '../../shared/readCache.ts';
 
 /**
  * The roster, tenant-labelled by the server.
@@ -35,7 +36,12 @@ export default async function (req: Request): Promise<Response> {
     // selection. Anything else is refused rather than guessed at.
     if (!ctx.client_id && !ctx.is_platform) return tenantBlockedResponse(ctx);
 
-    let users = await base44.asServiceRole.entities.User.list('-created_date');
+    // The directory is the same rows for every caller and is scoped to the
+    // resolved tenant below, so the shared read is held for a minute instead of
+    // reloaded on every visit.
+    let users = await cachedRows('user_directory_created', () =>
+      base44.asServiceRole.entities.User.list('-created_date')
+    );
 
     if (ctx.client_id) {
       users = users.filter((u) => clientOf(u) === ctx.client_id);

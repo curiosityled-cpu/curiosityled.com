@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
 import { resolveActiveClient } from '../../shared/tenantContext.ts';
 import { enforceModule } from '../../shared/moduleGate.ts';
+import { cachedRows } from '../../shared/readCache.ts';
 
 // Credential and session fields must never leave the server: a temporary
 // password lets an onboarding-stage account be taken over.
@@ -63,9 +64,15 @@ Deno.serve(async (req) => {
       endDate
     } = await req.json();
 
-    // Fetch all data with service role
-    let allUsers = await base44.asServiceRole.entities.User.list();
-    const allGoals = await base44.asServiceRole.entities.Goal.list();
+    // Fetch all data with service role. The user directory and the goal list are
+    // the same rows for every caller and are scoped to the caller below, so each
+    // shared read is held for a minute rather than repeated on every visit.
+    let allUsers = await cachedRows('user_directory', () =>
+      base44.asServiceRole.entities.User.list()
+    );
+    const allGoals = await cachedRows('goal_directory', () =>
+      base44.asServiceRole.entities.Goal.list()
+    );
     const allCohorts = await base44.asServiceRole.entities.Cohort.list();
 
     // Scope data based on user role
