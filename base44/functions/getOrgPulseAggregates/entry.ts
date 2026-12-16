@@ -377,7 +377,6 @@ Deno.serve(async (req) => {
         function_name: 'getOrgPulseAggregates',
         timestamp: new Date().toISOString(),
         record_count: groupSize,
-        scope: userRole === 'HRBP' ? 'portfolio' : 'org_wide',
       }).catch(() => {});
 
       return Response.json({
@@ -506,7 +505,6 @@ Deno.serve(async (req) => {
       function_name: 'getOrgPulseAggregates',
       timestamp: new Date().toISOString(),
       record_count: totalManagers,
-      scope: userRole === 'HRBP' ? 'portfolio' : 'org_wide',
     });
 
     return Response.json({
