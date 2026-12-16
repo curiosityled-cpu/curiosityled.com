@@ -96,64 +96,42 @@ const BPO_ROLE_TO_PROSPECT_ROLE = {
   "Other": "Other",
 };
 
-// Push the diagnostic prospect into HubSpot CRM as a contact (create-or-update by email).
-async function pushProspectToHubspot(base44, leadInfo, scores) {
+// Push a *verified* diagnostic prospect into HubSpot CRM as a new contact.
+//
+// Two rules keep this safe on a publicly reachable function:
+//   1. It only runs after the recipient opened the signed verification link, so
+//      an anonymous caller can never name an address they do not control.
+//   2. It only ever creates. An existing contact is left exactly as it is: a lead
+//      form must never be able to rewrite a live CRM record's name or company.
+async function pushProspectToHubspot(base44, leadInfo) {
   const { accessToken } = await base44.asServiceRole.connectors.getConnection("hubspot");
   if (!accessToken) throw new Error("HubSpot connection not available");
 
-  const email = (leadInfo?.email || "").trim();
+  const clean = (value, max) => String(value ?? "").trim().slice(0, max);
+
+  const email = clean(leadInfo?.email, 254).toLowerCase();
   if (!email) throw new Error("No email provided for HubSpot contact");
 
-  const firstName = leadInfo?.firstName || "";
-  const fullName = leadInfo?.name || "";
-  const lastName = fullName.startsWith(firstName) ? fullName.slice(firstName.length).trim() : "";
+  const firstName = clean(leadInfo?.firstName, 100);
+  const fullName = clean(leadInfo?.name, 200);
+  const lastName = fullName.startsWith(firstName) ? clean(fullName.slice(firstName.length), 100) : "";
 
-  const props = {
-    email,
-    firstname: firstName || undefined,
-    lastname: lastName || undefined,
-    company: leadInfo?.organization || undefined,
-    phone: leadInfo?.phone || undefined,
-  };
-  Object.keys(props).forEach((k) => props[k] === undefined && delete props[k]);
-
-  // Look up an existing contact by email so we update rather than duplicate.
-  let contactId = null;
-  try {
-    const searchRes = await fetch("https://api.hubapi.com/crm/v3/objects/contacts/search", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        filterGroups: [{ filters: [{ value: email, propertyName: "email", operator: "EQ" }] }],
-        properties: ["email"],
-        limit: 1,
-      }),
-    });
-    if (searchRes.ok) {
-      const searchData = await searchRes.json();
-      if (searchData.results && searchData.results.length > 0) {
-        contactId = searchData.results[0].id;
-      }
-    }
-  } catch {
-    // Search failed — fall through to create.
-  }
-
-  if (contactId) {
-    const upd = await fetch(`https://api.hubapi.com/crm/v3/objects/contacts/${contactId}`, {
-      method: "PATCH",
-      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ properties: props }),
-    });
-    if (!upd.ok) throw new Error(`HubSpot update failed: ${await upd.text()}`);
-    return contactId;
-  }
+  const props: Record<string, string> = { email, lifecyclestage: "lead" };
+  if (firstName) props.firstname = firstName;
+  if (lastName) props.lastname = lastName;
+  const company = clean(leadInfo?.organization, 200);
+  if (company) props.company = company;
+  const phone = clean(leadInfo?.phone, 40);
+  if (phone) props.phone = phone;
 
   const createRes = await fetch("https://api.hubapi.com/crm/v3/objects/contacts", {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ properties: { ...props, lifecyclestage: "lead" } }),
+    body: JSON.stringify({ properties: props }),
   });
+
+  // 409 means the address is already a contact. Leave that record untouched.
+  if (createRes.status === 409) return null;
   if (!createRes.ok) throw new Error(`HubSpot create failed: ${await createRes.text()}`);
   const created = await createRes.json();
   return created.id;
@@ -181,6 +159,20 @@ Deno.serve(async (req) => {
       const prospect = prospects[0];
       if (!prospect) return new Response('<html><body><h2>Verification link not found.</h2></body></html>', { status: 404, headers: { 'Content-Type': 'text/html' } });
       if (prospect.lead_status === 'blueprint_sent') return html('Your report has already been sent. Check your email.');
+
+      // The one place a CRM contact may be created: the address is now proven to
+      // belong to the person who submitted it. Never fatal — the report still goes.
+      try {
+        await pushProspectToHubspot(base44, {
+          name: prospect.name,
+          email: prospect.email,
+          organization: prospect.organization || '',
+          phone: prospect.phone || '',
+        });
+      } catch (hubspotError) {
+        console.warn('HubSpot push skipped:', hubspotError.message);
+      }
+
       const variant = prospect.diagnostic_variant || 'general';
       const vcfgV = VARIANT_CONFIG[variant] || VARIANT_CONFIG.general;
       const pdfUrlV = prospect.blueprint_pdf_url || null;
@@ -280,11 +272,14 @@ Deno.serve(async (req) => {
     }
 
     // ── Create Prospect FIRST (lead capture must never be blocked by PDF/email failures) ──
+    // These values arrive from an anonymous caller, so they are trimmed and
+    // length-capped before being stored.
+    const cleanLead = (value, max) => String(value ?? "").trim().slice(0, max);
     const prospect = await base44.asServiceRole.entities.Prospect.create({
-      name: lead_info.name || "",
-      email: lead_info.email,
-      organization: lead_info.organization || "",
-      phone: lead_info.phone || "",
+      name: cleanLead(lead_info.name, 200),
+      email: cleanLead(lead_info.email, 254),
+      organization: cleanLead(lead_info.organization, 200),
+      phone: cleanLead(lead_info.phone, 40),
       role: isBpo
         ? (BPO_ROLE_TO_PROSPECT_ROLE[intake_answers?.role] || "Other")
         : (AREA_OF_FOCUS_TO_ROLE[intake_answers?.area_of_focus] || "Other"),
@@ -299,15 +294,12 @@ Deno.serve(async (req) => {
       },
     });
 
-    // ── Push prospect to HubSpot CRM (non-blocking, runs regardless of PDF/email) ──
-    let hubspot_contact_id = null;
-    let hubspot_error = null;
-    try {
-      hubspot_contact_id = await pushProspectToHubspot(base44, lead_info, scores);
-    } catch (e) {
-      hubspot_error = e.message;
-      console.warn("HubSpot push error:", hubspot_error);
-    }
+    // ── HubSpot CRM ──
+    // Deliberately not written here: this branch is reachable without a session,
+    // so a contact is created only once the recipient opens the signed
+    // verification link (see the GET branch). Fields kept for existing callers.
+    const hubspot_contact_id = null;
+    const hubspot_error = null;
 
     // ── Generate + upload PDF (non-fatal — a transient upload failure must not lose the lead) ──
     let pdf_url = null;
