@@ -15,15 +15,14 @@ export default function ProgramsDashboardCard() {
   useEffect(() => {
     const loadProgramData = async () => {
       try {
-        const allUsers = await User.list();
-        const programParticipants = allUsers.filter(u => 
-          u.app_role && (u.app_role.startsWith('User Level') || u.app_role.startsWith('Admin Level'))
-        );
-        
-        const allAssessments = await Assessment.list();
-        const participantAssessments = allAssessments.filter(a => 
-          programParticipants.some(p => p.email === a.email)
-        );
+        const programParticipants = await User.filter({
+          app_role: { $regex: '^(User Level|Admin Level)' }
+        }, undefined, 5000);
+        const participantEmails = programParticipants.map(p => p.email).filter(Boolean);
+
+        const participantAssessments = participantEmails.length > 0
+          ? await Assessment.filter({ email: { $in: participantEmails } }, undefined, 5000)
+          : [];
         
         const totalParticipants = programParticipants.length;
         const completionRate = totalParticipants > 0

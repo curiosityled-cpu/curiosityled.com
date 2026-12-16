@@ -15,15 +15,14 @@ export default function OrganizationalDashboardCard() {
   useEffect(() => {
     const loadOrgData = async () => {
       try {
-        const allUsers = await User.list();
-        const leaders = allUsers.filter(u => 
-          u.app_role && (u.app_role.startsWith('User Level') || u.app_role.startsWith('Admin Level'))
-        );
-        
-        const allAssessments = await Assessment.list();
-        const leaderAssessments = allAssessments.filter(a => 
-          leaders.some(l => l.email === a.email)
-        );
+        const leaders = await User.filter({
+          app_role: { $regex: '^(User Level|Admin Level)' }
+        }, undefined, 5000);
+        const leaderEmails = leaders.map(l => l.email).filter(Boolean);
+
+        const leaderAssessments = leaderEmails.length > 0
+          ? await Assessment.filter({ email: { $in: leaderEmails } }, undefined, 5000)
+          : [];
         
         const totalLeaders = leaders.length;
         const avgSIScore = leaderAssessments.length > 0

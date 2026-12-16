@@ -28,9 +28,20 @@ export default function AdminDashboardCard() {
         const { data: usersData } = await base44.functions.invoke('listAllUsers');
         const allUsers = usersData?.users || [];
         
-        const allResources = await base44.entities.LearningResource.list();
-        const allAssessments = await base44.entities.Assessment.list();
-        
+        const monthStart = new Date();
+        monthStart.setDate(1);
+        monthStart.setHours(0, 0, 0, 0);
+        const nextMonthStart = new Date(monthStart);
+        nextMonthStart.setMonth(nextMonthStart.getMonth() + 1);
+
+        const [totalResources, newResourcesThisMonth, totalAssessments] = await Promise.all([
+          base44.entities.LearningResource.count({}),
+          base44.entities.LearningResource.count({
+            created_date: { $gte: monthStart.toISOString(), $lt: nextMonthStart.toISOString() }
+          }),
+          base44.entities.Assessment.count({})
+        ]);
+
         // Calculate metrics
         const totalUsers = allUsers.length;
         const newUsersThisMonth = allUsers.filter(u => {
@@ -39,15 +50,8 @@ export default function AdminDashboardCard() {
           return created.getMonth() === now.getMonth() && created.getFullYear() === now.getFullYear();
         }).length;
         
-        const totalResources = allResources.length;
-        const newResourcesThisMonth = allResources.filter(r => {
-          const created = new Date(r.created_date);
-          const now = new Date();
-          return created.getMonth() === now.getMonth() && created.getFullYear() === now.getFullYear();
-        }).length;
-        
         const assessmentCompletion = totalUsers > 0
-          ? Math.round((allAssessments.length / totalUsers) * 100)
+          ? Math.round((totalAssessments / totalUsers) * 100)
           : 0;
         
         setAdminData({

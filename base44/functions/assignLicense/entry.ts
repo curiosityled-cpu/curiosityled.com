@@ -30,8 +30,8 @@ Deno.serve(async (req) => {
     }
 
     // Get target user
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const targetUser = allUsers.find(u => u.id === userId);
+    const targetUsers = await base44.asServiceRole.entities.User.filter({ id: userId });
+    const targetUser = targetUsers[0];
 
     if (!targetUser) {
       return Response.json({ error: 'User not found' }, { status: 404 });

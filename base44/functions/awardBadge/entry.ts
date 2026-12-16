@@ -58,8 +58,8 @@ Deno.serve(async (req) => {
       const tenant = await resolveActiveClient(base44, callerUser);
       const callerClientId = tenant.client_id || null;
       if (callerUser.app_role === 'Partner Business Administrator' && callerUser.partner_id) {
-        const clients = await base44.asServiceRole.entities.Client.list();
-        const partnerClientIds = clients.filter(c => c.partner_id === callerUser.partner_id).map(c => c.id);
+        const partnerClients = await base44.asServiceRole.entities.Client.filter({ partner_id: callerUser.partner_id }, undefined, 5000);
+        const partnerClientIds = partnerClients.map(c => c.id);
         if (targetUser && !partnerClientIds.includes(targetUser.client_id)) {
           return Response.json({ error: 'Forbidden — target user is outside your partner scope' }, { status: 403 });
         }

@@ -35,16 +35,13 @@ Deno.serve(async (req) => {
     const now = new Date().toISOString();
 
     // Find locked accounts where locked_until has passed
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const lockedUsers = allUsers.filter(u => u.account_status === 'locked');
-
     // Security: Only unlock accounts that have a lock expiry that has passed.
     // Accounts locked without an expiry (admin-locked-for-cause) are never
-    // auto-unlocked.
-    const usersToUnlock = lockedUsers.filter(user => {
-      if (!user.locked_until) return false; // Never auto-unlock without expiry
-      return new Date(user.locked_until) <= new Date(); // Unlock if expiry passed
-    });
+    // auto-unlocked, so the expiry is part of the query itself.
+    const usersToUnlock = await base44.asServiceRole.entities.User.filter({
+      account_status: 'locked',
+      locked_until: { $lte: now }
+    }, undefined, 5000);
 
     let unlockedCount = 0;
 

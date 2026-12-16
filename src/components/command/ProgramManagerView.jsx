@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -90,10 +89,9 @@ export default function ProgramManagerView() {
     }
 
     try {
-      const allAssessments = await base44.entities.Assessment.list();
-      const cohortAssessments = allAssessments.filter(a => 
-        cohort.participant_emails.includes(a.email)
-      );
+      const cohortAssessments = await base44.entities.Assessment.filter({
+        email: { $in: cohort.participant_emails }
+      }, undefined, 5000);
 
       const totalParticipants = cohort.participant_emails.length;
       
@@ -353,8 +351,9 @@ export default function ProgramManagerView() {
       toast.error('No participants selected for bulk action.');
       return;
     }
-    const allUsers = await base44.entities.User.list();
-    const users = allUsers.filter(u => selectedParticipants.includes(u.email));
+    const users = await base44.entities.User.filter({
+      email: { $in: selectedParticipants }
+    }, undefined, selectedParticipants.length);
     setTargetParticipant(users);
     
     switch(action) {
