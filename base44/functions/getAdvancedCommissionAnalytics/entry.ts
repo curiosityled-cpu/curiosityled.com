@@ -54,25 +54,37 @@ Deno.serve(async (req) => {
       query.client_id = (await resolveActiveClient(base44, user)).client_id || null;
     }
 
-    const allCommissions = await base44.asServiceRole.entities.PartnerCommission.filter(query);
-
-    // Filter by date range
+    // The date ranges are applied in the reads. A commission counts in a period
+    // when its invoice date, or the creation date of a record with none, falls
+    // inside that period's window.
     const fromDate = dateFrom ? new Date(dateFrom) : null;
     const toDate = dateTo ? new Date(dateTo) : null;
     const compareFromDate = compareDateFrom ? new Date(compareDateFrom) : null;
     const compareToDate = compareDateTo ? new Date(compareDateTo) : null;
 
-    const currentPeriod = allCommissions.filter(c => {
-      const date = new Date(c.invoice_date || c.created_date);
-      if (fromDate && date < fromDate) return false;
-      if (toDate && date > toDate) return false;
-      return true;
-    });
+    const dateRangeFilter = (from: Date | null, to: Date | null) => {
+      const range: Record<string, string> = {};
+      if (from) range.$gte = from.toISOString();
+      if (to) range.$lte = to.toISOString();
+      if (Object.keys(range).length === 0) return null;
+      return {
+        $or: [
+          { invoice_date: range },
+          { invoice_date: null, created_date: range },
+          { invoice_date: '', created_date: range }
+        ]
+      };
+    };
 
-    const comparisonPeriod = compareFromDate && compareToDate ? allCommissions.filter(c => {
-      const date = new Date(c.invoice_date || c.created_date);
-      return date >= compareFromDate && date <= compareToDate;
-    }) : [];
+    const fetchCommissions = (rangeFilter) =>
+      base44.asServiceRole.entities.PartnerCommission.filter(
+        rangeFilter ? { ...query, ...rangeFilter } : query
+      );
+
+    const currentPeriod = await fetchCommissions(dateRangeFilter(fromDate, toDate));
+    const comparisonPeriod = compareFromDate && compareToDate
+      ? await fetchCommissions(dateRangeFilter(compareFromDate, compareToDate))
+      : [];
 
     // Helper function to group data
     const groupData = (commissions, groupByField) => {

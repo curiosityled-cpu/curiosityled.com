@@ -55,13 +55,13 @@ Deno.serve(async (req) => {
     });
 
     // Check for existing questions to avoid duplicates
-    const existingQuestions = await base44.asServiceRole.entities.AssessmentQuestion.list();
-    
-    if (existingQuestions.length > 0) {
+    const existingCount = await base44.asServiceRole.entities.AssessmentQuestion.count({});
+
+    if (existingCount > 0) {
       return Response.json({
         success: true,
-        message: `${existingQuestions.length} questions already exist. Skipping import.`,
-        existing_count: existingQuestions.length
+        message: `${existingCount} questions already exist. Skipping import.`,
+        existing_count: existingCount
       });
     }
 

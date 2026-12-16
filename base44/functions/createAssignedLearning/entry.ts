@@ -47,12 +47,19 @@ Deno.serve(async (req) => {
         // Security: validate that all target users belong to the caller's
         // organization before creating assignments. Prevents managers from
         // assigning learning to arbitrary users across tenant boundaries.
-        const allUsers = await base44.asServiceRole.entities.User.list();
-        const allowedEmails = new Set(
-          allUsers
-            .filter(u => user.app_role === 'Platform Admin' || u.client_id === callerClientId)
-            .map(u => u.email)
-        );
+        // Only the named targets are fetched, narrowed to the caller's client
+        // unless the caller is a Platform Admin.
+        const targetUsers = user.app_role === 'Platform Admin'
+            ? await base44.asServiceRole.entities.User.filter({
+                email: { $in: userEmails }
+            })
+            : callerClientId
+              ? await base44.asServiceRole.entities.User.filter({
+                  email: { $in: userEmails },
+                  client_id: callerClientId
+                })
+              : [];
+        const allowedEmails = new Set(targetUsers.map(u => u.email));
         const validEmails = userEmails.filter(e => allowedEmails.has(e));
         const invalidEmails = userEmails.filter(e => !allowedEmails.has(e));
         if (validEmails.length === 0) {

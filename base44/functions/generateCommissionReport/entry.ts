@@ -53,18 +53,26 @@ Deno.serve(async (req) => {
       query.client_id = (await resolveActiveClient(base44, user)).client_id || null;
     }
 
-    const allCommissions = await base44.asServiceRole.entities.PartnerCommission.filter(query);
-
-    // Filter by date
+    // The date range is applied in the read. A commission counts when its
+    // invoice date, or the creation date of a record with none, falls inside
+    // the window.
     const fromDate = dateFrom ? new Date(dateFrom) : null;
     const toDate = dateTo ? new Date(dateTo) : null;
 
-    const filteredCommissions = allCommissions.filter(c => {
-      const date = new Date(c.invoice_date || c.created_date);
-      if (fromDate && date < fromDate) return false;
-      if (toDate && date > toDate) return false;
-      return true;
-    });
+    const dateRange: Record<string, string> = {};
+    if (fromDate) dateRange.$gte = fromDate.toISOString();
+    if (toDate) dateRange.$lte = toDate.toISOString();
+
+    const filteredCommissions = Object.keys(dateRange).length > 0
+      ? await base44.asServiceRole.entities.PartnerCommission.filter({
+          ...query,
+          $or: [
+            { invoice_date: dateRange },
+            { invoice_date: null, created_date: dateRange },
+            { invoice_date: '', created_date: dateRange }
+          ]
+        })
+      : await base44.asServiceRole.entities.PartnerCommission.filter(query);
 
     let reportData = {};
 

@@ -57,10 +57,18 @@ export default async function (req: Request): Promise<Response> {
     // belongs to the course the caller just proved they may act on — otherwise
     // a valid course_id plus a foreign progress id would reach another tenant.
     const scopedRows = async (ids: string[]) => {
-      const rows = await service.entities.CourseProgress.filter({ id: { $in: ids }, course_id });
-      return rows.filter(
-        (row) => !course.client_id || !row.client_id || row.client_id === course.client_id
-      );
+      // The tenant condition is part of the read: a row with no client, or one
+      // belonging to the course's client, is usable; anything else is another
+      // tenant's row.
+      const query: Record<string, unknown> = { id: { $in: ids }, course_id };
+      if (course.client_id) {
+        query.$or = [
+          { client_id: course.client_id },
+          { client_id: null },
+          { client_id: '' },
+        ];
+      }
+      return await service.entities.CourseProgress.filter(query);
     };
 
     // ── remind ──────────────────────────────────────────────────────────────

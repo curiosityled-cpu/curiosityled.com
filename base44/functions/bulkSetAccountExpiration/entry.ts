@@ -42,12 +42,18 @@ Deno.serve(async (req) => {
       total: userIds.length
     };
 
-    // Get all users
-    const allUsers = await base44.asServiceRole.entities.User.list();
+    // Get the target users in one read. Only well-formed ids can be queried;
+    // any other value is simply not a user, as the per-id lookup decided before.
+    const validIds = userIds.filter((id) => /^[0-9a-f]{24}$/i.test(String(id)));
+    const allUsers = validIds.length > 0
+      ? await base44.asServiceRole.entities.User.filter({ id: { $in: validIds } })
+      : [];
+    const usersById: Record<string, any> = {};
+    allUsers.forEach(u => { usersById[u.id] = u; });
 
     for (const userId of userIds) {
       try {
-        const targetUser = allUsers.find(u => u.id === userId);
+        const targetUser = usersById[userId];
         
         if (!targetUser) {
           results.failed.push({ userId, error: 'User not found' });

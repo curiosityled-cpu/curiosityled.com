@@ -83,9 +83,10 @@ export default async function(req: Request): Promise<Response> {
     const existing = await base44.asServiceRole.entities.DevelopmentPlan.filter({
       user_email: employee_email,
       client_id: cycle.client_id,
+      title: planTitle,
     });
 
-    const existingPlan = existing.find((p: any) => p.title === planTitle);
+    const existingPlan = existing[0];
     if (existingPlan) {
       return Response.json({
         development_plan: existingPlan,

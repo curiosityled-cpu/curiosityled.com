@@ -151,9 +151,15 @@ Deno.serve(async (req) => {
       return Response.json({ report: existing[0] });
     }
 
-    // Fetch the assessment
-    const assessments = await base44.asServiceRole.entities.Assessment.filter({ email: user.email });
-    const assessment = assessments.find(a => a.id === assessment_id);
+    // Fetch the assessment — the id and the owner are both part of the read, so
+    // another user's assessment is never returned. A malformed id is not found.
+    const assessments = /^[0-9a-f]{24}$/i.test(String(assessment_id))
+      ? await base44.asServiceRole.entities.Assessment.filter({
+          email: user.email,
+          id: assessment_id
+        })
+      : [];
+    const assessment = assessments[0];
     if (!assessment) return Response.json({ error: "Assessment not found" }, { status: 404 });
 
     // Normalize archetype label — strip leading "The " prefix if present

@@ -66,18 +66,27 @@ Deno.serve(async (req) => {
         // belong to the caller's tenant (or partner-managed clients).
         // Platform Admin may act cross-tenant.
         if (ADMIN_ROLES.includes(appRole) && appRole !== 'Platform Admin') {
+            // The scope check is part of the read: a target is in scope when it
+            // belongs to the caller's client, or — for a partner administrator —
+            // to one of the partner's clients. With no resolved client nothing
+            // is in scope, which is exactly what isUserInScope decides.
             const scope = resolveUserScope(currentUser);
+            let scopeQuery = null;
             if (scope.role === 'Partner Business Administrator') {
                 const clientsList = await base44.asServiceRole.entities.Client.list();
                 attachPartnerClientIds(scope, clientsList);
+                scopeQuery = { client_id: { $in: scope.partnerClientIds || [] } };
+            } else if (scope.client_id) {
+                scopeQuery = { client_id: scope.client_id };
             }
-            const targetUserRecords = await base44.asServiceRole.entities.User.filter({
-                email: { $in: targetUsers.map(e => e.toLowerCase()) }
-            });
+            const targetUserRecords = scopeQuery
+                ? await base44.asServiceRole.entities.User.filter({
+                    email: { $in: targetUsers.map(e => e.toLowerCase()) },
+                    ...scopeQuery
+                })
+                : [];
             const inScopeEmails = new Set(
-                targetUserRecords
-                    .filter(u => isUserInScope(u, scope))
-                    .map(u => (u.email || '').toLowerCase())
+                targetUserRecords.map(u => (u.email || '').toLowerCase())
             );
             const outOfScope = targetUsers.filter(e => !inScopeEmails.has(e.toLowerCase()));
             if (outOfScope.length > 0) {
