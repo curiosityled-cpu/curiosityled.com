@@ -42,10 +42,10 @@ export default async function (req) {
       const callerTenant = await resolveActiveClient(base44, user);
       const callerClientId = callerTenant.client_id || null;
       if (userRole === "Partner Business Administrator" && user.partner_id) {
-        const clients = await base44.asServiceRole.entities.Client.list();
-        const partnerClientIds = clients
-          .filter((c) => c.partner_id === user.partner_id)
-          .map((c) => c.id);
+        const clients = await base44.asServiceRole.entities.Client.filter({
+          partner_id: user.partner_id,
+        });
+        const partnerClientIds = clients.map((c) => c.id);
         if (!partnerClientIds.includes(targetUser.client_id)) {
           return Response.json({ error: "Forbidden — target HRBP is outside your partner scope" }, { status: 403 });
         }

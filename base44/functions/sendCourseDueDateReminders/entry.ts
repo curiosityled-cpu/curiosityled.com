@@ -23,10 +23,23 @@ export default async function (req: Request): Promise<Response> {
     const today = isoDate(Date.now());
     const warnOn = isoDate(Date.now() + 3 * 86400000);
 
-    const open = await service.entities.CourseProgress.filter({ status: { $ne: 'completed' } });
-    const due = open.filter((row) => row.due_date && !row.reminder_sent_at && row.due_date <= warnOn);
+    // The due condition is part of the read: a dated enrolment with no reminder
+    // sent yet whose date is today or sooner. Both figures are counts, not the
+    // length of the returned page.
+    const openQuery = { status: { $ne: 'completed' } };
+    const dueQuery = {
+      status: { $ne: 'completed' },
+      due_date: { $ne: null, $lte: warnOn },
+      reminder_sent_at: null,
+    };
 
-    const results = { checked: open.length, due: due.length, notified: 0, emailed: 0, failed: [] };
+    const [openCount, dueCount, due] = await Promise.all([
+      service.entities.CourseProgress.count(openQuery),
+      service.entities.CourseProgress.count(dueQuery),
+      service.entities.CourseProgress.filter(dueQuery),
+    ]);
+
+    const results = { checked: openCount, due: dueCount, notified: 0, emailed: 0, failed: [] };
 
     for (const row of due) {
       const overdue = row.due_date < today;

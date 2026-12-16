@@ -28,9 +28,12 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'userId is required' }, { status: 400 });
     }
 
-    // Get target user
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const targetUser = allUsers.find(u => u.id === userId);
+    // Get target user — only a well-formed id can be queried; any other value is
+    // simply not a user, as the per-record lookup decided before.
+    const targetUserRecords = /^[0-9a-f]{24}$/i.test(String(userId))
+      ? await base44.asServiceRole.entities.User.filter({ id: userId })
+      : [];
+    const targetUser = targetUserRecords[0];
 
     if (!targetUser) {
       return Response.json({ error: 'User not found' }, { status: 404 });

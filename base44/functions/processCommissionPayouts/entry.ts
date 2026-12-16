@@ -38,12 +38,15 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Get commissions
-    const commissions = await base44.asServiceRole.entities.PartnerCommission.filter({
-      partner_id: partnerId
-    });
-
-    const commissionsToProcess = commissions.filter(c => commissionIds.includes(c.id));
+    // Get the requested commissions — the partner and the ids are part of the
+    // read. Only well-formed ids can be queried; anything else is not a commission.
+    const validCommissionIds = commissionIds.filter((id) => /^[0-9a-f]{24}$/i.test(String(id)));
+    const commissionsToProcess = validCommissionIds.length > 0
+      ? await base44.asServiceRole.entities.PartnerCommission.filter({
+          partner_id: partnerId,
+          id: { $in: validCommissionIds }
+        })
+      : [];
 
     if (commissionsToProcess.length === 0) {
       return Response.json({ error: 'No valid commissions found' }, { status: 400 });

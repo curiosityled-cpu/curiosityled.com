@@ -122,8 +122,9 @@ export default async function(req: Request): Promise<Response> {
         effective_requirement_snapshot_id: mapping.effective_requirement_snapshot_id,
         status: "approved",
         is_current: true,
+        id: { $ne: mapping_id },
       });
-      const otherApproved = existing.find((m: any) => m.id !== mapping_id);
+      const otherApproved = existing[0];
       if (otherApproved) {
         // Retire the old one (create new version)
         await base44.asServiceRole.entities.LeadershipIndexRequirementMapping.update(otherApproved.id, {

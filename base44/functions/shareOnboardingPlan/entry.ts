@@ -74,12 +74,9 @@ Deno.serve(async (req) => {
         // addresses for phishing/spam.
         const normalizedRecipient = recipientEmail.trim().toLowerCase();
         const registeredUsers = await base44.asServiceRole.entities.User.filter({
-            email: { $in: [normalizedRecipient] }
+            email: normalizedRecipient
         });
-        const isRegistered = registeredUsers.some(
-            u => u.email.toLowerCase() === normalizedRecipient
-        );
-        if (!isRegistered) {
+        if (registeredUsers.length === 0) {
             return Response.json({ 
                 success: false, 
                 error: 'Recipient must be a registered user of the platform.' 

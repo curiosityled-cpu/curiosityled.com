@@ -240,10 +240,16 @@ async function handleChargeRefunded(base44, charge) {
     } else {
       // Idempotency: check if a negative adjustment already exists for this
       // charge (event retry) before creating a duplicate refund commission.
+      // The adjustment shape is part of the read: a negative commission on this
+      // invoice whose notes name this charge. The charge id is escaped so it can
+      // only ever match itself as text.
+      const chargeRef = String(charge.id).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const existingAdjustments = await base44.asServiceRole.entities.PartnerCommission.filter({
-        stripe_invoice_id: charge.invoice
+        stripe_invoice_id: charge.invoice,
+        commission_amount: { $lt: 0 },
+        notes: { $regex: chargeRef }
       });
-      if (existingAdjustments.some(c => c.commission_amount < 0 && c.notes && c.notes.includes(charge.id))) {
+      if (existingAdjustments.length > 0) {
         console.log('Refund adjustment already exists for charge, skipping (idempotent):', charge.id);
         return;
       }

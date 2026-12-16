@@ -138,15 +138,11 @@ Deno.serve(async (req) => {
       tenant_id: tenantId,
       email: normalizedEmail,
       apply_status: 'AWAITING_LOGIN'
-    });
+    }, '-created_date', 1);
 
     if (provUsers.length > 0) {
       // Update most recent
-      const sorted = provUsers.sort((a, b) => 
-        new Date(b.created_date).getTime() - new Date(a.created_date).getTime()
-      );
-      
-      await base44.asServiceRole.entities.ProvisioningUser.update(sorted[0].id, {
+      await base44.asServiceRole.entities.ProvisioningUser.update(provUsers[0].id, {
         apply_status: 'LINKED',
         base44_user_id: base44UserId,
         first_login_at: new Date().toISOString()

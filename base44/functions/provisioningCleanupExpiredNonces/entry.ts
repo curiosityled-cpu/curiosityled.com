@@ -35,9 +35,8 @@ Deno.serve(async (req) => {
       expires_at: { $lt: now }
     });
 
-    // Get total nonce count (for storage guardrail)
-    const allNonces = await base44.asServiceRole.entities.RequestNonce.filter({});
-    const totalNonceCount = allNonces.length;
+    // Get total nonce count (for storage guardrail) — a count, not a page length
+    const totalNonceCount = await base44.asServiceRole.entities.RequestNonce.count({});
 
     console.log(`[${requestId}] Found ${expiredNonces.length} expired nonces, ${totalNonceCount} total`);
 
