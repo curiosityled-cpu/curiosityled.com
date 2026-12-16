@@ -18,6 +18,9 @@ import {
   seoRows,
   research,
   positioning,
+  buyerVoice,
+  liveToday,
+  roadmap,
   screenshotChecklist,
   openQuestions,
   PRODUCT_URL,
@@ -205,6 +208,25 @@ export default function WebsiteBuildKit() {
               ))}
             </div>
 
+            <h3 className="mb-2 text-[13px] font-bold uppercase tracking-[0.1em] text-[#6c727f]">In the buyer's words</h3>
+            <p className="mb-3 max-w-2xl text-[12.5px] leading-relaxed text-[#6c727f]">
+              Verbatim from the December 2026 sessions. Borrow the phrasing; do not publish the
+              sentences without written permission.
+            </p>
+            <div className="mb-6 space-y-2">
+              {buyerVoice.map((q) => (
+                <div
+                  key={q.quote}
+                  className="rounded-xl border-l-2 border-[#0202ff] bg-white px-4 py-3"
+                >
+                  <p className="text-[13.5px] italic leading-relaxed text-[#0f1115]">“{q.quote}”</p>
+                  <p className="mt-1.5 text-[11.5px] text-[#6c727f]">
+                    {q.who} — {q.context}
+                  </p>
+                </div>
+              ))}
+            </div>
+
             <h3 className="mb-2 text-[13px] font-bold uppercase tracking-[0.1em] text-[#6c727f]">Messaging rules</h3>
             <ul className="mb-6 space-y-1.5">
               {positioning.messagingRules.map((r) => (
@@ -223,6 +245,32 @@ export default function WebsiteBuildKit() {
                   </li>
                 ))}
               </ul>
+            </div>
+
+            <h3 className="mb-2 text-[13px] font-bold uppercase tracking-[0.1em] text-[#6c727f]">Live today vs roadmap</h3>
+            <div className="mb-6 grid gap-3 sm:grid-cols-2">
+              <Card>
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0202ff]">
+                  Demonstrated in the pilot
+                </p>
+                {liveToday.map((l) => (
+                  <p key={l} className="flex gap-2 py-1 text-[12.5px] leading-relaxed text-[#3b414d]">
+                    <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-[#0202ff]" />
+                    {l}
+                  </p>
+                ))}
+              </Card>
+              <Card>
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6c727f]">
+                  Discussed, not built
+                </p>
+                {roadmap.map((r) => (
+                  <p key={r} className="flex gap-2 py-1 text-[12.5px] leading-relaxed text-[#6c727f]">
+                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#6c727f]" />
+                    {r}
+                  </p>
+                ))}
+              </Card>
             </div>
 
             <h3 className="mb-2 text-[13px] font-bold uppercase tracking-[0.1em] text-[#6c727f]">Decisions for you</h3>

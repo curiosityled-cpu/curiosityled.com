@@ -168,31 +168,34 @@ export const pageCopy = [
     name: "Home",
     purpose: "Orient a cold visitor in five seconds and route them to their own audience page.",
     blocks: [
-      { h: "Eyebrow", p: "Leadership intelligence" },
-      { h: "Headline", p: "Leadership development you can prove." },
+      { h: "Eyebrow", p: "Manager intelligence" },
+      { h: "Headline", p: "Reviews stop being subjective." },
       {
         h: "Subhead",
-        p: "Curiosity Led turns the signals your managers and teams already give off into evidence you can act on, then shows you whether the action worked.",
+        p: "Curiosity Led captures how your managers and their teams are actually performing, consistently, all year, so a review reflects the record instead of the mood of the week.",
       },
       { h: "Primary CTA", p: "See how it works — links to /how-it-works. Secondary: Sign in — links to " + PRODUCT_URL },
       { h: "Audience card 1 — business", p: "For business leaders. See which managers are carrying load and which are quietly losing it, before it shows up in attrition." },
-      { h: "Audience card 2 — BPO", p: "For BPO and contact centres. Attrition has a price and a pattern. We make the pattern visible while you can still act on it." },
+      { h: "Audience card 2 — BPO", p: "For BPO and contact centres. A consistent, agnostic record of how each team is performing against the deliverables in the client contract." },
       { h: "Audience card 3 — healthcare", p: "For healthcare. Protect the people who protect patients, without turning care into a surveillance dashboard." },
-      { h: "The problem — heading", p: "Most leadership programmes end with a survey and a story." },
+      { h: "The problem — heading", p: "Ask a manager in March and you get a memory. Ask every week and you get a record." },
       {
         h: "The problem — body",
-        p: "You run the assessment. You read the themes. You write the action plan. Six months later nobody can say whether anything changed, because nothing was measured before the change started. The gap is not effort. It is evidence.",
+        p: "Performance review is usually one subjective question, asked once a year. Whoever is in front of you that week sets the score. Someone consistently strong can fall off for three weeks and lose the year, and nobody can prove otherwise. The fix is not a better review form. It is a record collected while the work was happening.",
       },
-      { h: "Capability 1", p: "Daily signal, not an annual survey. Short check-ins capture how work actually feels, in the rhythm people already work in." },
-      { h: "Capability 2", p: "Interpretation with a privacy floor. Managers see patterns at team level. Nothing is reported below the minimum group size you set, and individuals are never scored." },
-      { h: "Capability 3", p: "Interventions recorded before results. Every change is logged when it is decided, with the expected effect written down, so the effect can be measured rather than claimed." },
+      { h: "The problem — quote", p: "From a BPO operator in a December 2026 working session: 'If I look at your record throughout the entire year, I'll see that you've been consistently acing it.' [CONFIRM: written permission to quote, even unattributed.]" },
+      { h: "Capability 1", p: "A record, not a memory. Short check-ins capture how the work is going, in the rhythm people already work in, so the year has evidence behind it." },
+      { h: "Capability 2", p: "Quantitative and qualitative together. Role-specific KPI questions sit alongside a short wellbeing check, so a number never stands on its own." },
+      { h: "Capability 3", p: "Development, not punishment. Where the record dips, the next step is a development conversation, a goal or a support plan, not a surprise at review time." },
+      { h: "Capability 4", p: "One dashboard. Check-ins, goals, KPIs, reviews and development in one place instead of five systems and a spreadsheet. [CONFIRM: confirm this matches the shipped navigation.]" },
+      { h: "Capability 5", p: "Frontline access without a login. People who are not at a desk complete a check-in from a web link or Teams, with nothing to install." },
       { h: "How it works — step 1", p: "Signal. Short check-ins, goal movement and assessment results show where pressure is building, at team level." },
       { h: "How it works — step 2", p: "Decide. The Hub names the pattern, the population it applies to, and what it would cost to leave alone." },
       { h: "How it works — step 3", p: "Prove. The intervention is logged with its expectation, then read against what actually moved." },
-      { h: "Differentiation 1", p: "We measure the intervention, not just the mood." },
+      { h: "Differentiation 1", p: "The record, not the mood. We measure what happened across the year, not what someone remembers in review week." },
       { h: "Differentiation 2", p: "Built for shift-based and frontline teams, not only for people at desks." },
-      { h: "Differentiation 3", p: "Aggregates only, by design, with a floor you set and can raise." },
-      { h: "Differentiation 4", p: "Your cost assumptions are visible and challengeable, never hidden inside a score." },
+      { h: "Differentiation 3", p: "Aggregates only, by design, with a floor you set and can raise. A manager sees the pattern, never a named person's score." },
+      { h: "Differentiation 4", p: "Your data comes back out. Every record exports, so no one is held by their own history. [CONFIRM: confirm CSV export covers every record type before publishing.]" },
       { h: "Closing CTA", p: "Bring us a real problem. A 30-minute walkthrough on your own numbers. Links to /contact." },
     ],
   },
@@ -224,11 +227,17 @@ export const pageCopy = [
         h: "Subhead",
         p: "By the time a team lead resigns, the pattern was already there for weeks. Curiosity Led reads the pattern while it is still cheap to act on.",
       },
+      { h: "The problem", p: "At review time, a team lead's view of a person is a memory of the last few weeks. A client complaint from March is forgotten by November. The record that would have settled it was never kept." },
+      { h: "You define the KPIs, not the client", p: "Deliverables come from the contract. The role is sold to do a defined set of things, and that is what gets tracked. If a client wants more, the contract changes first and the measure changes with it." },
       { h: "The economics", p: "Frontline attrition has a replacement cost and a ramp cost. The Hub models exposure from your own assumptions: replacement cost per seat, your baseline annual attrition, your ramp months. Change an assumption and every figure moves with it, visibly." },
       { h: "Account level truth", p: "Attrition is rarely uniform. The Hub reads it per customer account, against the ceiling written into that account's contract, so a blended company average never hides the account that is about to breach." },
       { h: "Frontline check-ins that fit a shift", p: "Short check-ins designed for people who are not at a desk. Delivered on the cadence your operation runs, with the option of custom operational questions instead of a standard set." },
       { h: "Manager capability across accounts", p: "Team leads are where retention is won. The Hub shows where manager capability is thin across accounts and shifts, and which leads are carrying more than their share." },
       { h: "The ledger, applied per account", p: "Change the one-to-one cadence on one account. Log it with an expected effect. Read the result against exactly that population, not against the whole company." },
+      { h: "What the business gets — top performers", p: "The people who are consistently strong become visible, so they can be put in the position to thrive rather than discovered by accident." },
+      { h: "What the business gets — a bench", p: "When a new account lands, you know who is ready and who is next in line to take the baton, because the record already says so." },
+      { h: "What the business gets — cross-trained teams", p: "A lead who has brought one account up to speed can move to the next and run the same play. That is how cross-trained teams get built rather than hoped for." },
+      { h: "What is not on this page yet", p: "[ROADMAP — do not publish: client records, staff-to-client assignment, client-facing feedback forms, a client review step, per-client dashboards and Salesforce import were all discussed in the December 2026 sessions and are not built. This page must sell the manager record, not client-level reporting.]" },
       { h: "Go Flat Bridge", p: "[CONFIRM: the owner must confirm how the Go Flat Bridge engagement may be described, including whether the name, the account names or any outcome may appear. Until confirmed, describe the BPO capability only, with no named client.]" },
       { h: "Closing CTA", p: "Bring one account and its attrition number. We will show you what the Hub would have flagged and when. Links to /contact." },
     ],
@@ -302,7 +311,7 @@ export const pageCopy = [
 ];
 
 export const seoRows = [
-  { page: "/", title: "Curiosity Led | Leadership development you can prove", desc: "Turn the signals your managers and teams already give off into evidence you can act on, then measure whether the action worked.", intent: "Brand and category discovery", kw: "leadership intelligence platform, prove leadership development impact" },
+  { page: "/", title: "Curiosity Led | Reviews stop being subjective", desc: "Capture how your managers and teams are actually performing, consistently all year, so a review reflects the record instead of the mood of the week.", intent: "Brand and category discovery", kw: "objective performance reviews, manager performance record, manager intelligence platform" },
   { page: "/business", title: "Manager effectiveness and evidence for business leaders", desc: "See which managers are carrying load and which are quietly losing it, with team-level wellbeing and an intervention ledger that measures results.", intent: "Commercial investigation, HR and L&D buyer", kw: "manager effectiveness, measure leadership development ROI" },
   { page: "/bpo", title: "BPO attrition visibility and frontline retention | Curiosity Led", desc: "Model attrition exposure from your own assumptions, read it per customer account, and see the pattern while it is still cheap to act on.", intent: "High-intent, vertical problem search", kw: "BPO attrition rate, contact centre agent retention, frontline attrition cost" },
   { page: "/healthcare", title: "Workforce stability for healthcare shift teams | Curiosity Led", desc: "Support the supervisors holding shifts together, with team-level signals and a privacy model built for clinical leadership.", intent: "Vertical problem search, workforce and HR leadership", kw: "healthcare workforce retention, supervisor burnout support" },
@@ -346,6 +355,10 @@ export const positioning = {
     "Do not claim 'proactive' detection beyond what the product does today. [CONFIRM with the owner what is live.]",
     "Do not state that Workday, Skillsoft or others lack a capability. The reports say gaps are strategic opportunities, not verified deficiencies.",
     "Do not use the four-stage maturity model as fact. It is a conceptual model, not a validated assessment.",
+    "Do not claim client-level reporting of any kind: client records, staff-to-client assignment, client feedback forms, client reviews or per-client dashboards. Discussed in December 2026, not built.",
+    "Do not claim Salesforce, CRM, Slack or Homebase integration as live. Salesforce and Slack are roadmap; Homebase is unconfirmed and blocked on vendor documentation.",
+    "Do not claim attendance is already part of the performance measure. The buyer asked for it; the integration is not confirmed.",
+    "Do not name Go Flat Bridge, its accounts or its people as a client reference without written permission. The December sessions were a pilot, not a signed reference.",
   ],
   tensions: [
     "The reports position Curiosity Led as a manager intelligence and development platform. The earlier master prompt said leadership intelligence platform. The prompt is now updated to the reports' wording.",
@@ -353,6 +366,51 @@ export const positioning = {
     "Reports name the AI assistant Atreus. Decide whether Atreus is a public brand name on the site.",
   ],
 };
+
+// Verbatim from the December 2026 implementation sessions. Every quote needs written
+// permission before it appears on the public site, attributed or not.
+export const buyerVoice = [
+  { who: "BPO operator", context: "The core pain", quote: "It's having a very agnostic overview of the performance of my staff. Captured on a consistent basis." },
+  { who: "BPO operator", context: "Why reviews fail", quote: "Right now it's a subjective question that's asked. If I'm pissed with you as my employer under me, I'm going to give you a bad review." },
+  { who: "BPO operator", context: "What he wants instead", quote: "But if I look at your record throughout the entire year, I'll see that you've been consistently acing it." },
+  { who: "BPO operator", context: "Development, not punishment", quote: "You may have fallen off in the past three weeks, but again that's where the development or the PIPs come into play." },
+  { who: "BPO operator", context: "The outcome", quote: "To be able to have a true reflection of how the employee is performing." },
+  { who: "BPO operator", context: "What he does with it", quote: "Once I can understand how my employees perform, I then can improve on that by giving him development roles and tools to enhance where needed. Maybe this guy's a seven, I'll pick him from a seven to a nine." },
+  { who: "BPO operator", context: "The business case", quote: "Identify my top performers so I can potentially put them in the position to thrive." },
+  { who: "BPO operator", context: "The business case", quote: "Who's next in line to take the baton." },
+  { who: "BPO operator", context: "The business case", quote: "What you're creating is cross-trained teams across the board." },
+  { who: "BPO operator", context: "Consolidation", quote: "A single viewpoint, a single dashboard, if you may." },
+  { who: "Founder", context: "The frame", quote: "This becomes more than just a performance tool. It's to help managers lead their team." },
+  { who: "BPO operator", context: "Whose KPIs count", quote: "The tail can't wag the dog." },
+  { who: "BPO operator", context: "The exit objection", quote: "Suppose I decide to cut you in three years, can I get my information back out?" },
+];
+
+// Demonstrated in the live pilot, December 2026. These are safe to describe.
+export const liveToday = [
+  "Morning and evening check-ins with the day's three priorities, rolled over or ticked off.",
+  "Frontline check-in by web link or Teams, with no login and no app to install.",
+  "Staff added without an account, singly or by CSV upload.",
+  "Role-specific check-ins: four quantitative KPI questions plus a short wellbeing check.",
+  "Team view: one place to capture staff performance and read progress.",
+  "Performance area covering goals, KPIs, check-ins and missed check-ins.",
+  "One-on-one preparation briefs drawn from check-in notes, plus follow-up.",
+  "HR Business Partner area for performance issues, PIPs and documentation.",
+  "Develop: catalogs, courses, resources, certificates and conversational learning.",
+  "Leadership reporting by stage and level, from aggregated signals only.",
+  "Reports, scheduled board packs and CSV export of the record.",
+  "Compliance readiness tracking for SOC 2, ISO 27001 and ISO 42001.",
+];
+
+// Discussed in the same sessions and NOT built. Do not put these on the site.
+export const roadmap = [
+  "Client records and staff-to-client assignment, including multiple assignments and client-specific emails.",
+  "Client review step, client feedback form and periodic client check-ins.",
+  "Per-client dashboard view.",
+  "Salesforce or other CRM import for client and assignment data.",
+  "Slack component.",
+  "Homebase attendance sync — vendor documentation still outstanding, technically unconfirmed.",
+  "Broader external activity data (Outlook, phone systems, chat) and outage resynchronisation.",
+];
 
 export const research = {
   competitors: [
@@ -408,4 +466,10 @@ export const openQuestions = [
   "Are there any real customer outcomes you have written permission to publish? If not, the site should lead with method rather than proof, and say so honestly.",
   "Do you want the contact form to book a meeting directly, or to collect an enquiry for you to answer?",
   "Which existing landing pages should be retired once the new site is live, so the two do not compete in search?",
+  "Pricing: the December session discussed $5,000 against roughly $7,200 a year for 60 seats, about $83 a seat against $120. Publish a price, publish 'from', or keep it behind a conversation?",
+  "Which audience leads? The only real buyer conversation so far is BPO. Make BPO the primary audience and business and healthcare secondary until a second vertical exists?",
+  "May any quote from the December sessions appear on the site, attributed or anonymous? Get it in writing first.",
+  "Data portability: the buyer asked whether he could get his data back out. Should 'every record exports' be a stated commitment, with the format named?",
+  "Microsoft: the buyer sells on being Microsoft-focused. Should Teams and Microsoft 365 sign-in be a headline claim once SSO is confirmed working?",
+  "Which integrations may be named at all? Homebase is unconfirmed and Salesforce and Slack are roadmap, so an integrations page could lose a technical evaluation rather than win one.",
 ];
