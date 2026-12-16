@@ -406,9 +406,12 @@ export default function ManagerToday() {
   const runsMorning = checkInTypes !== "evening";
   const runsEvening = checkInTypes !== "morning";
 
-  const showMorningCheckIn = isMorningWindow && !todayRecord?.morning_completed;
+  // The two windows only cover the whole day between them. When an organisation
+  // runs just one type, its single card has no second card to hand over to, so it
+  // stays available all day instead of vanishing for the other type's window.
+  const showMorningCheckIn = (isMorningWindow || !runsEvening) && !todayRecord?.morning_completed;
   const showMiddayLoop = isMiddayWindow && !todayRecord?.midday_loop_completed;
-  const showEveningCheckIn = isEveningWindow && !todayRecord?.evening_completed;
+  const showEveningCheckIn = (isEveningWindow || !runsMorning) && !todayRecord?.evening_completed;
 
   const allDone = todayRecord?.morning_completed && todayRecord?.evening_completed;
   const hasHistoricalData = checkInHistory.length >= 1;
