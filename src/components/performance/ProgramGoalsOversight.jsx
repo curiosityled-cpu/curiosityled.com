@@ -59,28 +59,28 @@ export default function ProgramGoalsOversight({ user, refreshTrigger }) {
     setLoading(true);
     try {
       // Load programs managed by this user
-      const allPrograms = await base44.entities.Program.list();
-      const managedPrograms = allPrograms.filter(p => 
-        p.manager_emails?.includes(user.email) || 
-        p.primary_manager_email === user.email ||
-        p.program_manager_email === user.email
-      );
+      const managedPrograms = await base44.entities.Program.filter({
+        $or: [
+          { manager_emails: user.email },
+          { primary_manager_email: user.email },
+          { program_manager_email: user.email }
+        ]
+      }, undefined, 5000);
       setPrograms(managedPrograms);
 
       // Get program IDs
       const programIds = managedPrograms.map(p => p.id);
       
       // Load cohorts for these programs
-      const allCohorts = await base44.entities.Cohort.list();
-      const programCohorts = allCohorts.filter(c => programIds.includes(c.program_id));
+      const programCohorts = programIds.length > 0
+        ? await base44.entities.Cohort.filter({ program_id: { $in: programIds } }, undefined, 5000)
+        : [];
       setCohorts(programCohorts);
 
       // Load goals linked to these programs
-      const allGoals = await base44.entities.Goal.list();
-      const programGoals = allGoals.filter(g => 
-        programIds.includes(g.program_id) || 
-        g.coach_email === user.email
-      );
+      const goalFilters = [{ coach_email: user.email }];
+      if (programIds.length > 0) goalFilters.push({ program_id: { $in: programIds } });
+      const programGoals = await base44.entities.Goal.filter({ $or: goalFilters }, undefined, 5000);
       setGoals(programGoals);
 
       // Get unique participant emails from programs and cohorts
@@ -94,8 +94,12 @@ export default function ProgramGoalsOversight({ user, refreshTrigger }) {
 
       // Load participant details
       if (participantEmails.size > 0) {
-        const allUsers = await base44.entities.User.list();
-        const programParticipants = allUsers.filter(u => participantEmails.has(u.email));
+        const emails = [...participantEmails];
+        const programParticipants = await base44.entities.User.filter(
+          { email: { $in: emails } },
+          undefined,
+          emails.length
+        );
         setParticipants(programParticipants);
       }
     } catch (error) {

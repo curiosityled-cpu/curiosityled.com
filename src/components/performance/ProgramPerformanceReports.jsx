@@ -49,19 +49,21 @@ export default function ProgramPerformanceReports({ user, refreshTrigger }) {
     setLoading(true);
     try {
       // Load programs managed by this user
-      const allPrograms = await base44.entities.Program.list();
-      const managedPrograms = allPrograms.filter(p => 
-        p.manager_emails?.includes(user.email) || 
-        p.primary_manager_email === user.email ||
-        p.program_manager_email === user.email
-      );
+      const managedPrograms = await base44.entities.Program.filter({
+        $or: [
+          { manager_emails: user.email },
+          { primary_manager_email: user.email },
+          { program_manager_email: user.email }
+        ]
+      }, undefined, 5000);
       setPrograms(managedPrograms);
 
       const programIds = managedPrograms.map(p => p.id);
       
       // Load cohorts
-      const allCohorts = await base44.entities.Cohort.list();
-      const programCohorts = allCohorts.filter(c => programIds.includes(c.program_id));
+      const programCohorts = programIds.length > 0
+        ? await base44.entities.Cohort.filter({ program_id: { $in: programIds } }, undefined, 5000)
+        : [];
       setCohorts(programCohorts);
 
       // Get participant emails
@@ -73,40 +75,42 @@ export default function ProgramPerformanceReports({ user, refreshTrigger }) {
         c.participant_emails?.forEach(e => participantEmails.add(e));
       });
 
+      const participantList = [...participantEmails];
+
       // Load goals
-      const allGoals = await base44.entities.Goal.list();
-      const programGoals = allGoals.filter(g => 
-        programIds.includes(g.program_id) || 
-        participantEmails.has(g.created_by)
-      );
+      const goalFilters = [];
+      if (programIds.length > 0) goalFilters.push({ program_id: { $in: programIds } });
+      if (participantList.length > 0) goalFilters.push({ created_by: { $in: participantList } });
+      const programGoals = goalFilters.length > 0
+        ? await base44.entities.Goal.filter({ $or: goalFilters }, undefined, 5000)
+        : [];
       setGoals(programGoals);
 
       // Load assessments
-      const allAssessments = await base44.entities.Assessment.list();
-      const programAssessments = allAssessments.filter(a => 
-        participantEmails.has(a.email)
-      );
+      const programAssessments = participantList.length > 0
+        ? await base44.entities.Assessment.filter({ email: { $in: participantList } }, undefined, 5000)
+        : [];
       setAssessments(programAssessments);
 
       // Load learning assignments
-      const allLearning = await base44.entities.AssignedLearning.list();
-      const programLearning = allLearning.filter(l => 
-        participantEmails.has(l.user_email)
-      );
+      const programLearning = participantList.length > 0
+        ? await base44.entities.AssignedLearning.filter({ user_email: { $in: participantList } }, undefined, 5000)
+        : [];
       setLearningAssignments(programLearning);
 
       // Load coaching sessions
-      const allCoaching = await base44.entities.CoachingSession.list();
-      const programCoaching = allCoaching.filter(s => 
-        s.coach_email === user.email || 
-        participantEmails.has(s.participant_email)
-      );
+      const coachingFilters = [{ coach_email: user.email }];
+      if (participantList.length > 0) coachingFilters.push({ participant_email: { $in: participantList } });
+      const programCoaching = await base44.entities.CoachingSession.filter({ $or: coachingFilters }, undefined, 5000);
       setCoachingSessions(programCoaching);
 
       // Load participants
-      if (participantEmails.size > 0) {
-        const allUsers = await base44.entities.User.list();
-        const programParticipants = allUsers.filter(u => participantEmails.has(u.email));
+      if (participantList.length > 0) {
+        const programParticipants = await base44.entities.User.filter(
+          { email: { $in: participantList } },
+          undefined,
+          participantList.length
+        );
         setParticipants(programParticipants);
       }
     } catch (error) {

@@ -42,8 +42,8 @@ Deno.serve(async (req) => {
     // Resolve and authorize the target BEFORE reading any of their telemetry.
     // The tenant check has to gate the data itself, not just the profile block,
     // or a foreign email would still yield that person's login and activity logs.
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const targetUser = allUsers.find(u => u.email === userEmail);
+    const targetUsers = await base44.asServiceRole.entities.User.filter({ email: userEmail });
+    const targetUser = targetUsers[0];
     if (!targetUser) {
       return Response.json({ error: 'User not found' }, { status: 404 });
     }
@@ -62,8 +62,11 @@ Deno.serve(async (req) => {
 
     // Fetch login history
     if (includeLoginHistory) {
-      const allLoginHistory = await base44.asServiceRole.entities.LoginHistory.list('-login_timestamp');
-      let loginHistory = allLoginHistory.filter(l => l.user_email === userEmail);
+      let loginHistory = await base44.asServiceRole.entities.LoginHistory.filter(
+        { user_email: userEmail },
+        '-login_timestamp',
+        5000
+      );
 
       // Apply date filtering if specified
       if (startDate || endDate) {
@@ -88,9 +91,10 @@ Deno.serve(async (req) => {
 
     // Fetch activity logs
     if (includeActivityLog) {
-      const allActivityLogs = await base44.asServiceRole.entities.ActivityLog.list('-timestamp');
-      let activityLogs = allActivityLogs.filter(l => 
-        l.initiator_user_email === userEmail || l.target_user_email === userEmail
+      let activityLogs = await base44.asServiceRole.entities.ActivityLog.filter(
+        { $or: [{ initiator_user_email: userEmail }, { target_user_email: userEmail }] },
+        '-timestamp',
+        5000
       );
 
       // Apply date filtering if specified

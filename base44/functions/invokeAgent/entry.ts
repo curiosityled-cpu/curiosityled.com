@@ -1178,10 +1178,8 @@ async function executeExplainBadgeCriteria(base44, user, params) {
 
   if (badgeTemplates.length === 0) {
     // Search for partial match
-    const allBadges = await base44.asServiceRole.entities.BadgeTemplate.filter({ is_active: true });
-    const partialMatch = allBadges.find(b => 
-      b.badge_name.toLowerCase().includes(badgeName.toLowerCase())
-    );
+    const partialMatches = await base44.asServiceRole.entities.BadgeTemplate.filter({ is_active: true, badge_name: { $regex: badgeName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } }, undefined, 1);
+    const partialMatch = partialMatches[0];
 
     if (!partialMatch) {
       return {
@@ -1764,14 +1762,10 @@ async function executeSuggestLearningForGaps(base44, user, params) {
 
   const targetCompetencies = competencyIds || gaps;
 
-  const resources = await base44.entities.LearningResource.filter({
+  const ranked = await base44.entities.LearningResource.filter({
     competencies: { $in: targetCompetencies },
     is_active: true
-  });
-
-  const ranked = resources
-    .sort((a, b) => (b.year || 2020) - (a.year || 2020))
-    .slice(0, maxResources);
+  }, '-year', maxResources);
 
   return {
     message: `**Learning Recommendations for ${userEmail}:**\n\n🎯 **Competency Gaps:** ${gaps.join(', ')}\n\n📚 **Recommended Resources (${ranked.length}):**\n${ranked.map((r, i) => `${i + 1}. **${r.title}**\n   Type: ${r.type} | Duration: ${r.duration_string || 'N/A'}\n   Competencies: ${r.competencies.join(', ')}`).join('\n\n')}`,
@@ -1941,10 +1935,14 @@ async function executeAnalyzeFormSubmissions(base44, user, params) {
   let forms = []; try { forms = await base44.entities.CustomForm.filter({ id: formId }); } catch (e) {}
   if (!forms[0] || (user.app_role !== 'Platform Admin' && forms[0].client_id && forms[0].client_id !== (user.client_id || user.data?.client_id)) || (user.app_role !== 'Platform Admin' && !adminRoles.includes(user.app_role) && forms[0].created_by !== user.email)) return { message: 'Form not found or outside your tenant.' };
   const cid = user.app_role !== 'Platform Admin' ? (user.client_id || user.data?.client_id) : null;
-  const submissions = await base44.asServiceRole.entities.CustomFormSubmission.filter({ form_id: formId, ...(cid ? { client_id: cid } : {}) });
-  const prompt = `Analyze these form submissions (${submissions.length} responses):\n\nAnalysis Type: ${analysisType}\nDate Range: ${dateRange}\n\nSubmissions Summary: ${JSON.stringify(submissions.slice(0, 50).map(s => s.responses))}\n\nProvide:\n1. Key findings (3-5 bullets)\n2. Patterns or trends\n3. Notable insights\n4. Recommendations`;
+  const submissionQuery = { form_id: formId, ...(cid ? { client_id: cid } : {}) };
+  const [submissionCount, submissions] = await Promise.all([
+    base44.asServiceRole.entities.CustomFormSubmission.count(submissionQuery),
+    base44.asServiceRole.entities.CustomFormSubmission.filter(submissionQuery, undefined, 50)
+  ]);
+  const prompt = `Analyze these form submissions (${submissionCount} responses):\n\nAnalysis Type: ${analysisType}\nDate Range: ${dateRange}\n\nSubmissions Summary: ${JSON.stringify(submissions.map(s => s.responses))}\n\nProvide:\n1. Key findings (3-5 bullets)\n2. Patterns or trends\n3. Notable insights\n4. Recommendations`;
   const analysis = await base44.asServiceRole.integrations.Core.InvokeLLM({ prompt, response_json_schema: { type: "object", properties: { summary: { type: "string" }, findings: { type: "array", items: { type: "string" } }, patterns: { type: "array", items: { type: "string" } }, recommendations: { type: "array", items: { type: "string" } } } } });
-  return { message: `**Form Analysis (${submissions.length} responses):**\n\n${analysis.summary}\n\n**Key Findings:**\n${analysis.findings.map(f => `• ${f}`).join('\n')}\n\n**Recommendations:**\n${analysis.recommendations.map(r => `• ${r}`).join('\n')}`, analysis_data: analysis };
+  return { message: `**Form Analysis (${submissionCount} responses):**\n\n${analysis.summary}\n\n**Key Findings:**\n${analysis.findings.map(f => `• ${f}`).join('\n')}\n\n**Recommendations:**\n${analysis.recommendations.map(r => `• ${r}`).join('\n')}`, analysis_data: analysis };
 }
 
 async function executeExportFormData(base44, user, params) {
@@ -2613,18 +2611,18 @@ async function executeAnalyzeJourneyEffectiveness(base44, user, params) {
     }
   }
 
-  const enrollments = await base44.asServiceRole.entities.JourneyEnrollment.filter({
-    journey_id: actualJourneyId
-  });
-
-  const completed = enrollments.filter(e => e.status === 'completed').length;
-  const inProgress = enrollments.filter(e => e.status === 'in_progress').length;
-  const completionRate = enrollments.length > 0 ? Math.round((completed / enrollments.length) * 100) : 0;
+  const enrollmentQuery = { journey_id: actualJourneyId };
+  const [totalEnrolled, completed, inProgress] = await Promise.all([
+    base44.asServiceRole.entities.JourneyEnrollment.count(enrollmentQuery),
+    base44.asServiceRole.entities.JourneyEnrollment.count({ ...enrollmentQuery, status: 'completed' }),
+    base44.asServiceRole.entities.JourneyEnrollment.count({ ...enrollmentQuery, status: 'in_progress' })
+  ]);
+  const completionRate = totalEnrolled > 0 ? Math.round((completed / totalEnrolled) * 100) : 0;
 
   return {
-    message: `**Journey Effectiveness Analysis:**\n\n📊 **Completion:**\n• Total Enrolled: ${enrollments.length}\n• Completed: ${completed}\n• In Progress: ${inProgress}\n• Completion Rate: ${completionRate}%\n\n${includeCompetencyGrowth ? '💡 Competency growth data requires assessment comparison (feature coming soon)' : ''}`,
+    message: `**Journey Effectiveness Analysis:**\n\n📊 **Completion:**\n• Total Enrolled: ${totalEnrolled}\n• Completed: ${completed}\n• In Progress: ${inProgress}\n• Completion Rate: ${completionRate}%\n\n${includeCompetencyGrowth ? '💡 Competency growth data requires assessment comparison (feature coming soon)' : ''}`,
     effectiveness_data: {
-      total: enrollments.length,
+      total: totalEnrolled,
       completed,
       completion_rate: completionRate
     }

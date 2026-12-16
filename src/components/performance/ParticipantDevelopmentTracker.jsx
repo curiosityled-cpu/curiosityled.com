@@ -34,12 +34,13 @@ export default function ParticipantDevelopmentTracker({ programId, onClose }) {
     setLoading(true);
     try {
       // Get programs managed by current user
-      const allPrograms = await base44.entities.Program.list();
-      const managedPrograms = allPrograms.filter(p => 
-        p.manager_emails?.includes(currentUser.email) || 
-        p.primary_manager_email === currentUser.email ||
-        p.program_manager_email === currentUser.email
-      );
+      const managedPrograms = await base44.entities.Program.filter({
+        $or: [
+          { manager_emails: currentUser.email },
+          { primary_manager_email: currentUser.email },
+          { program_manager_email: currentUser.email }
+        ]
+      }, undefined, 5000);
 
       // Filter by specific program if provided
       const programs = programId 
@@ -53,16 +54,22 @@ export default function ParticipantDevelopmentTracker({ programId, onClose }) {
       });
 
       // Get cohorts too
-      const allCohorts = await base44.entities.Cohort.list();
-      const programCohorts = allCohorts.filter(c => programs.some(p => p.id === c.program_id));
+      const programIds = programs.map(p => p.id);
+      const programCohorts = programIds.length > 0
+        ? await base44.entities.Cohort.filter({ program_id: { $in: programIds } }, undefined, 5000)
+        : [];
       programCohorts.forEach(c => {
         c.participant_emails?.forEach(e => participantEmails.add(e));
       });
 
       // Load user details
       if (participantEmails.size > 0) {
-        const allUsers = await base44.entities.User.list();
-        const programParticipants = allUsers.filter(u => participantEmails.has(u.email));
+        const emails = [...participantEmails];
+        const programParticipants = await base44.entities.User.filter(
+          { email: { $in: emails } },
+          undefined,
+          emails.length
+        );
         setParticipants(programParticipants);
       }
     } catch (error) {
