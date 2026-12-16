@@ -1,21 +1,23 @@
 import React from 'react';
 import { Building2, Loader2, ArrowRight } from 'lucide-react';
 import { useClient } from '@/components/contexts/ClientContext';
-import ProfileRecoveryScreen from '@/components/ProfileRecoveryScreen';
+import ClientAssignmentGate from '@/components/mvp/ClientAssignmentGate';
 
 /**
  * Holds back a partner administrator's screens until they have chosen which
  * organisation they are working in. Nothing is loaded against a guessed tenant:
  * the server returns `needs_selection` and no active client for exactly this case.
+ *
+ * Everything else — no organisation at all, a lookup that failed, or a context
+ * still resolving — is decided by ClientAssignmentGate, which shows the waiting
+ * screen instead of the app.
  */
 export default function ClientSelectionGate({ children }) {
   const {
     needsSelection,
-    blockedReason,
     authorizedClients,
     selectClient,
     switching,
-    refreshContext,
   } = useClient();
 
   // Nothing to choose from is the same dead end as no organisation at all.
@@ -63,17 +65,5 @@ export default function ClientSelectionGate({ children }) {
     );
   }
 
-  // No organisation — or a portfolio that resolved to nothing — is a recovery
-  // state with two ways out, never an empty app with an unresponsive shell.
-  if (blockedReason === 'TENANT_NOT_ASSIGNED' || (needsSelection && !hasPortfolio)) {
-    return (
-      <ProfileRecoveryScreen
-        title="No organisation assigned"
-        message="Your account is not linked to an organisation yet. Ask your administrator to assign one, then retry — or sign out and use another account."
-        onRetry={refreshContext}
-      />
-    );
-  }
-
-  return children;
+  return <ClientAssignmentGate>{children}</ClientAssignmentGate>;
 }

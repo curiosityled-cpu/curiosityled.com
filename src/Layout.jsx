@@ -12,6 +12,7 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import { motion, AnimatePresence } from "framer-motion";
 import { base44 } from "@/api/base44Client";
 import { ContextProviders } from "@/components/contexts/ContextProviders";
+import ClientAssignmentGate from "@/components/mvp/ClientAssignmentGate";
 import ImpersonationBanner from "@/components/ImpersonationBanner";
 import PointsDisplay from "@/components/gamification/PointsDisplay";
 import { usePageIntelligence } from "@/components/ai/usePageIntelligence";
@@ -1460,7 +1461,11 @@ function LayoutContent({ children }) {
 export default function Layout({ children }) {
   return (
     <ContextProviders>
-      <LayoutContent>{children}</LayoutContent>
+      {/* No organisation resolved for this person: nothing behind this shell is
+          reachable until an administrator links the account to a client. */}
+      <ClientAssignmentGate>
+        <LayoutContent>{children}</LayoutContent>
+      </ClientAssignmentGate>
     </ContextProviders>
   );
 }
