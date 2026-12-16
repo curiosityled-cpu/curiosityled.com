@@ -37,7 +37,15 @@ This app is ONLY the website. It is not the product. There are no app screens, n
 
 ## 1. The business
 
-Curiosity Led is a leadership intelligence platform. It helps an organisation see how its managers and teams are actually doing, decide what to change, and then measure whether the change worked.
+Curiosity Led is the manager intelligence and development platform that connects managerial judgment, everyday behavior, and business performance to build more effective managers. It turns workforce and performance signals into targeted manager development, measurable behavioral improvement, and stronger business outcomes. It helps an organisation see how its managers and teams are actually doing, decide what to change, and then measure whether the change worked.
+
+Positioning rules (from the owner's competitive analysis):
+- The distinction is what Curiosity Led measures and improves, not where or how it delivers development. AI coaching, learning in the flow of work and personalised journeys are becoming industry expectations, so never lead with them.
+- Lead with the closed loop: signal, intervention, measured behavioral change, business outcome.
+- Managers first. Complementary to the customer's existing HR system, never a replacement for it.
+- Employee sentiment is aggregated and permission-controlled and never sets a manager's competency rating.
+- Do not name competitors on the site. Do not state that any vendor lacks a capability.
+- Do not present roadmap items (a signal engine, a manager intelligence graph, Microsoft Copilot access, importing sentiment from other platforms) as shipped. Mark any proactive-detection claim [CONFIRM].
 
 The product's centre is a Leadership Intelligence Hub, which combines:
 - A manager effectiveness view, built from aggregated team signals rather than individual scoring.
@@ -305,8 +313,50 @@ export const seoRows = [
   { page: "/contact", title: "Talk to Curiosity Led", desc: "Tell us what you are trying to change and we will show you what the Hub would measure. Business, BPO and healthcare.", intent: "Conversion", kw: "leadership platform demo" },
 ];
 
+// Source: Competitive Watch alerts of Dec 10 and Dec 14, 2026 (supplied by the owner).
+export const suppliedCompetitors = [
+  { name: "Workday (Peakon, Talent Sentiment Agent, Sana Coach)", angle: "Talent Sentiment Agent generally available Dec 9, 2026. Detects emerging disengagement patterns and gives managers insights. Direction: sentiment-led, employees and people leaders, HCM ecosystem expansion. Highest relevance." },
+  { name: "Skillsoft", angle: "Skills Intelligence in early access; AI Coach in Microsoft Teams and discoverable in Copilot (Q3 FY2027 earnings, Dec 9, 2026). Moving from content to an intelligence and development platform. Pricing and full coaching scope unverified." },
+  { name: "Cornerstone", angle: "Previously reported readiness capabilities (November release). Nothing further verified from the Dec 10 webinar description." },
+  { name: "LEADx, Rival/SilkRoad, SumTotal, Engagedly, LMS365/Zensai", angle: "No new qualifying change verified. Public coverage limited; pricing and unpublished releases unverified." },
+];
+
+export const positioning = {
+  source: "Competitive Watch alerts, Dec 10 and Dec 14, 2026. Strategic comparisons of direction, not verified feature parity.",
+  statement: "Curiosity Led turns workforce and performance signals into targeted manager development, measurable behavioral improvement, and stronger business outcomes.",
+  shift: "Both reports agree: AI coaching, learning in the flow of work and personalised journeys are becoming table stakes. The defensible ground is what is measured and improved, not where or how development is delivered.",
+  declining: ["AI-powered coaching", "Learning in the flow of work", "Personalized development journeys"],
+  strong: ["Managerial judgment diagnostics", "Competency-to-KPI alignment", "Evidence-based behavioral improvement"],
+  vs: [
+    { dim: "Intelligence", them: "Workforce sentiment", us: "Managerial judgment and behavior" },
+    { dim: "Primary user", them: "Employees and people leaders", us: "Managers first" },
+    { dim: "Intervention", them: "Contextual recommendations", us: "Competency-linked development" },
+    { dim: "Measurement", them: "Engagement and workforce outcomes", us: "Behavioral improvement and operational KPIs" },
+    { dim: "Commercial approach", them: "HCM ecosystem expansion", us: "HCM-agnostic manager enablement" },
+  ],
+  loop: ["Signal", "Intervention", "Behavioral change", "Business outcome"],
+  messagingRules: [
+    "Lead with the closed loop: signal, intervention, measured change, business outcome. Never lead with 'AI coaching'.",
+    "Position as complementary to the customer's existing HR system. Never ask them to replace it.",
+    "Managers first. Employee sentiment is aggregated and permission-controlled and never sets a manager's competency rating.",
+    "Do not name competitors on the public site. Compare on method, not on vendors.",
+  ],
+  doNotClaim: [
+    "Do not present the Atreus Signal Engine, Manager Intelligence Graph, Copilot/MCP access, or sentiment import as shipped. The reports list them as proposed roadmap.",
+    "Do not claim 'proactive' detection beyond what the product does today. [CONFIRM with the owner what is live.]",
+    "Do not state that Workday, Skillsoft or others lack a capability. The reports say gaps are strategic opportunities, not verified deficiencies.",
+    "Do not use the four-stage maturity model as fact. It is a conceptual model, not a validated assessment.",
+  ],
+  tensions: [
+    "The reports position Curiosity Led as a manager intelligence and development platform. The earlier master prompt said leadership intelligence platform. The prompt is now updated to the reports' wording.",
+    "The reports centre manager development and behavior. The Hub centres team signals, wellbeing aggregates and cost exposure. Both can be true, but the owner should decide which leads the homepage.",
+    "Reports name the AI assistant Atreus. Decide whether Atreus is a public brand name on the site.",
+  ],
+};
+
 export const research = {
   competitors: [
+    ...suppliedCompetitors,
     { name: "Lattice, 15Five, Leapsome, Culture Amp, Workleap", angle: "Category incumbents for engagement, reviews and manager effectiveness. Compare on whether they measure the effect of an intervention or only the state of engagement." },
     { name: "Qualtrics EX, Workday Peakon", angle: "Enterprise listening. Compare on aggregation and privacy depth, and on whether cost exposure is modelled at all." },
     { name: "Betterworks, Perdoo", angle: "Goals and OKR tooling. Compare on whether goals connect to a retention or capability measure." },

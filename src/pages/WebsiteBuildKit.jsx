@@ -7,6 +7,7 @@ import {
   FileText,
   HelpCircle,
   Search,
+  Target,
   Type,
 } from "lucide-react";
 import CopyBlock from "@/components/buildkit/CopyBlock";
@@ -16,6 +17,7 @@ import {
   pageCopy,
   seoRows,
   research,
+  positioning,
   screenshotChecklist,
   openQuestions,
   PRODUCT_URL,
@@ -24,6 +26,7 @@ import {
 const TABS = [
   { id: "plan", label: "Plan", icon: ClipboardList },
   { id: "prompt", label: "Master prompt", icon: Code2 },
+  { id: "positioning", label: "Positioning", icon: Target },
   { id: "copy", label: "Page copy", icon: Type },
   { id: "seo", label: "SEO", icon: Search },
   { id: "research", label: "Research", icon: FileText },
@@ -151,6 +154,86 @@ export default function WebsiteBuildKit() {
               not have to be re-explained.
             </p>
             <CopyBlock text={masterPrompt} label="Master prompt" />
+          </section>
+        )}
+
+        {tab === "positioning" && (
+          <section>
+            <SectionTitle kicker={positioning.source}>Positioning brief</SectionTitle>
+            <Card className="mb-5 border-[#0202ff]/25 bg-[#0202ff]/[0.04]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6c727f]">Core statement</p>
+              <p className="mt-1.5 text-[15px] font-semibold leading-relaxed text-[#0f1115]">{positioning.statement}</p>
+              <p className="mt-3 text-[13px] leading-relaxed text-[#3b414d]">{positioning.shift}</p>
+            </Card>
+
+            <div className="mb-5 grid gap-3 sm:grid-cols-2">
+              <Card>
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6c727f]">Becoming table stakes</p>
+                {positioning.declining.map((d) => (
+                  <p key={d} className="py-1 text-[13px] text-[#3b414d]">{d}</p>
+                ))}
+              </Card>
+              <Card>
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0202ff]">Strong potential to lead with</p>
+                {positioning.strong.map((d) => (
+                  <p key={d} className="py-1 text-[13px] font-medium text-[#0f1115]">{d}</p>
+                ))}
+              </Card>
+            </div>
+
+            <Card className="mb-5 overflow-x-auto">
+              <div className="grid min-w-[520px] grid-cols-3 gap-x-4 gap-y-2 text-[13px]">
+                <p className="font-bold text-[#6c727f]">Dimension</p>
+                <p className="font-bold text-[#6c727f]">Workday's direction</p>
+                <p className="font-bold text-[#0202ff]">Curiosity Led's opportunity</p>
+                {positioning.vs.map((r) => (
+                  <React.Fragment key={r.dim}>
+                    <p className="font-semibold text-[#0f1115]">{r.dim}</p>
+                    <p className="text-[#3b414d]">{r.them}</p>
+                    <p className="text-[#0f1115]">{r.us}</p>
+                  </React.Fragment>
+                ))}
+              </div>
+            </Card>
+
+            <div className="mb-5 flex flex-wrap items-center gap-2">
+              {positioning.loop.map((s, i) => (
+                <React.Fragment key={s}>
+                  <span className="rounded-full border border-[#0202ff]/30 bg-white px-3 py-1 text-[12.5px] font-semibold text-[#0202ff]">{s}</span>
+                  {i < positioning.loop.length - 1 && <ArrowRight className="h-3.5 w-3.5 text-[#6c727f]" />}
+                </React.Fragment>
+              ))}
+            </div>
+
+            <h3 className="mb-2 text-[13px] font-bold uppercase tracking-[0.1em] text-[#6c727f]">Messaging rules</h3>
+            <ul className="mb-6 space-y-1.5">
+              {positioning.messagingRules.map((r) => (
+                <li key={r} className="flex gap-2 text-[13px] leading-relaxed text-[#3b414d]">
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0202ff]" />{r}
+                </li>
+              ))}
+            </ul>
+
+            <h3 className="mb-2 text-[13px] font-bold uppercase tracking-[0.1em] text-[#6c727f]">Do not claim</h3>
+            <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4">
+              <ul className="space-y-2">
+                {positioning.doNotClaim.map((c) => (
+                  <li key={c} className="flex gap-2 text-[13px] leading-relaxed text-amber-900">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-600" />{c}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <h3 className="mb-2 text-[13px] font-bold uppercase tracking-[0.1em] text-[#6c727f]">Decisions for you</h3>
+            <div className="space-y-2">
+              {positioning.tensions.map((t) => (
+                <div key={t} className="flex gap-3 rounded-lg border border-[#e4e1da] bg-white px-4 py-3">
+                  <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#0202ff]" />
+                  <p className="text-[13px] leading-relaxed text-[#3b414d]">{t}</p>
+                </div>
+              ))}
+            </div>
           </section>
         )}
 
