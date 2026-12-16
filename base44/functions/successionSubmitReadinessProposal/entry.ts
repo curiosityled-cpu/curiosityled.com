@@ -70,23 +70,26 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({ error: "Rationale is required to submit a proposal" }, { status: 400 });
     }
 
-    // ── Load citations ──
-    const citations = await base44.asServiceRole.entities.ReadinessEvidenceCitation.filter({
+    // ── Count citations — the role breakdown is totalled in the read ──
+    const citationBase = {
       readiness_conclusion_id: conclusion_id, client_id: auth.client_id, integrity_status: "active",
-    });
+    };
+    const [citationCount, supportingCount, contraryCount] = await Promise.all([
+      base44.asServiceRole.entities.ReadinessEvidenceCitation.count(citationBase),
+      base44.asServiceRole.entities.ReadinessEvidenceCitation.count({ ...citationBase, citation_role: "supporting" }),
+      base44.asServiceRole.entities.ReadinessEvidenceCitation.count({ ...citationBase, citation_role: "contrary" }),
+    ]);
 
     // ── If proposed_value !== insufficient_evidence, require ≥1 supporting citation ──
     if (conclusion.proposed_value !== "insufficient_evidence") {
-      const supporting = citations.filter(c => c.citation_role === "supporting");
-      if (supporting.length === 0) {
+      if (supportingCount === 0) {
         await failOperation(base44, opResult.operation.id, "supporting_evidence_required");
         return Response.json({ error: "At least one supporting citation is required for this proposed value" }, { status: 400 });
       }
     }
 
     // ── Contrary evidence must be visibly represented ──
-    const contrary = citations.filter(c => c.citation_role === "contrary");
-    if (contrary.length === 0 && (!conclusion.conflicting_evidence || !conclusion.conflicting_evidence.trim())) {
+    if (contraryCount === 0 && (!conclusion.conflicting_evidence || !conclusion.conflicting_evidence.trim())) {
       // If there is no contrary citation, conflicting_evidence must document why
       // This is a soft check — we allow it but warn. Only block if there ARE contrary
       // citations that haven't been documented. Actually per the rules: "Contrary
@@ -111,9 +114,9 @@ export default async function(req: Request): Promise<Response> {
         candidacy_id: conclusion.candidacy_id,
         proposed_value: conclusion.proposed_value,
         version: conclusion.version,
-        citation_count: citations.length,
-        supporting_count: citations.filter(c => c.citation_role === "supporting").length,
-        contrary_count: contrary.length,
+        citation_count: citationCount,
+        supporting_count: supportingCount,
+        contrary_count: contraryCount,
       },
       operation_id, event_key: { action: "readiness_proposal_submitted", conclusion_id },
       event_type: "domain_action_completed", target_record_id: conclusion_id, attempt_number: 1,
@@ -125,7 +128,7 @@ export default async function(req: Request): Promise<Response> {
 
     return Response.json({
       operation_id, conclusion_id, status: "proposed",
-      citation_count: citations.length,
+      citation_count: citationCount,
     });
   } catch (error) {
     await failOperation(base44, opResult.operation.id, "submit_readiness_proposal_failed");

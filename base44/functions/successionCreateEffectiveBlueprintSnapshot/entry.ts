@@ -100,12 +100,10 @@ export default async function(req: Request): Promise<Response> {
     // Include all non-withdrawn, active requirements on this exact blueprint.
     // The status field is a lifecycle tracker — effectiveness is derived from
     // the parent blueprint being approved.
-    const allCanonicalReqs = await base44.asServiceRole.entities.RoleRequirement.filter({
+    const canonicalReqs = await base44.asServiceRole.entities.RoleRequirement.filter({
       client_id: auth.client_id, blueprint_id, integrity_status: "active",
+      status: { $nin: ["withdrawn", "rejected", "superseded"] },
     });
-    const canonicalReqs = allCanonicalReqs.filter((r: any) =>
-      r.status !== "withdrawn" && r.status !== "rejected" && r.status !== "superseded"
-    );
 
     // ── VALIDATION: at least one eligible canonical requirement ──────────
     if (canonicalReqs.length === 0) {

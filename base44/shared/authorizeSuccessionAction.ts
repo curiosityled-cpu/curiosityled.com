@@ -203,18 +203,21 @@ export async function authorizeSuccessionAction(
 
     // Check for an active CrossTenantAccessGrant (service-role read, RLS-denied
     // for app users so we must use asServiceRole here).
+    // The grant window is part of the read: a grant that has not started yet or
+    // has already expired is not active, so only a usable grant comes back.
+    const now = new Date();
+    const nowIso = now.toISOString();
     const grants = await base44.asServiceRole.entities.CrossTenantAccessGrant.filter({
       client_id: target_client_id,
       grantee_profile_id: auth.profile_id,
       status: "active",
-    });
+      $and: [
+        { $or: [{ expires_at: null }, { expires_at: { $gte: nowIso } }] },
+        { $or: [{ starts_at: null }, { starts_at: { $lte: nowIso } }] },
+      ],
+    }, undefined, 1);
 
-    const now = new Date();
-    const activeGrant = grants.find((g: any) => {
-      if (g.expires_at && new Date(g.expires_at) < now) return false;
-      if (g.starts_at && new Date(g.starts_at) > now) return false;
-      return true;
-    });
+    const activeGrant = grants[0];
 
     if (!activeGrant) {
       await writeSuccessionAuditEvent({

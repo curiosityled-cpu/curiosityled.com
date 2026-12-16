@@ -97,7 +97,7 @@ export default async function(req: Request): Promise<Response> {
 
     // Check for existing current approved mapping with the same fingerprint
     const fingerprint = computeMappingFingerprint(cid, assessment_definition_id, fwVersion, assessment_leadership_level, competency_id, effective_requirement_snapshot_id);
-    const existingMappings = await base44.asServiceRole.entities.LeadershipIndexRequirementMapping.filter({
+    const currentMappingKey = {
       client_id: cid,
       assessment_definition_id,
       assessment_framework_version: fwVersion,
@@ -105,12 +105,20 @@ export default async function(req: Request): Promise<Response> {
       competency_id,
       effective_requirement_snapshot_id,
       is_current: true,
-    });
+    };
+    const [approvedRows, draftRows] = await Promise.all([
+      base44.asServiceRole.entities.LeadershipIndexRequirementMapping.filter(
+        { ...currentMappingKey, status: "approved" }, undefined, 1
+      ),
+      base44.asServiceRole.entities.LeadershipIndexRequirementMapping.filter(
+        { ...currentMappingKey, status: "draft" }, undefined, 1
+      ),
+    ]);
 
-    const existingApproved = existingMappings.find((m: any) => m.status === "approved");
+    const existingApproved = approvedRows[0];
     if (existingApproved) { await failOperation(base44, opResult.operation.id, "current_approved_exists"); return Response.json({ error: "A current approved mapping already exists for this source competency + framework version + leadership level + target requirement" }, { status: 409 }); }
 
-    const existingDraft = existingMappings.find((m: any) => m.status === "draft");
+    const existingDraft = draftRows[0];
     if (existingDraft) { await failOperation(base44, opResult.operation.id, "draft_already_exists"); return Response.json({ error: "A draft mapping already exists for this combination. Update it instead." }, { status: 409 }); }
 
     // Determine version number (increment from any existing retired/approved)

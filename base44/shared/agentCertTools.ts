@@ -24,8 +24,10 @@ async function verifyTenantScope(base44, caller, targetEmail) {
   const callerClientId = caller.client_id || caller.data?.client_id;
 
   if (caller.app_role === 'Partner Business Administrator' && caller.partner_id) {
-    const clients = await base44.asServiceRole.entities.Client.list();
-    const partnerClientIds = clients.filter(c => c.partner_id === caller.partner_id).map(c => c.id);
+    const clients = await base44.asServiceRole.entities.Client.filter({
+      partner_id: caller.partner_id
+    });
+    const partnerClientIds = clients.map(c => c.id);
     if (!targetUser || !partnerClientIds.includes(targetUser.client_id)) {
       return { ok: false, message: 'Forbidden — target user is outside your partner scope.' };
     }

@@ -43,8 +43,8 @@ Deno.serve(async (req) => {
 
     // Resolve the workspace this account belongs to, so sign-in history and live
     // sessions stay scoped to one tenant instead of being readable tenant-wide.
-    const loginUsers = await base44.asServiceRole.entities.User.list();
-    const loginUser = loginUsers.find(u => u.email === userEmail);
+    const loginUsers = await base44.asServiceRole.entities.User.filter({ email: userEmail });
+    const loginUser = loginUsers[0];
     const loginClientId = membershipClientId(loginUser);
 
     // Log the login attempt

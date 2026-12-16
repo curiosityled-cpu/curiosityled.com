@@ -85,10 +85,10 @@ Deno.serve(async (req) => {
                         error: 'Access denied - Partner scope not configured' 
                     }, { status: 403 });
                 }
-                const allClients = await base44.asServiceRole.entities.Client.list();
-                const partnerClientIds = allClients
-                    .filter(c => c.partner_id === currentUser.partner_id)
-                    .map(c => c.id);
+                const allClients = await base44.asServiceRole.entities.Client.filter({
+                    partner_id: currentUser.partner_id
+                });
+                const partnerClientIds = allClients.map(c => c.id);
                 if (!partnerClientIds.includes(targetUser.client_id)) {
                     return Response.json({ 
                         success: false, 

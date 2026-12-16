@@ -139,17 +139,47 @@ export default async function(req: Request): Promise<Response> {
       session_id, client_id: auth.client_id, integrity_status: "active",
     });
 
-    // For each case, get judgment counts (blind — no judgment values revealed)
+    // Judgment counts per case, totalled in the read (blind — no judgment values
+    // revealed). One grouped count per eligibility status plus the caller's own.
+    const caseIds = cases.map((c: any) => c.id);
+    const judgmentBase = {
+      calibration_case_id: { $in: caseIds },
+      client_id: auth.client_id,
+      integrity_status: "active",
+    };
+    const [eligibleAgg, abstainedAgg, disqualifiedAgg, mineAgg] = caseIds.length > 0
+      ? await Promise.all([
+          base44.asServiceRole.entities.CalibrationJudgment.aggregate({
+            query: { ...judgmentBase, eligibility_status: "eligible" }, groupBy: "calibration_case_id",
+          }),
+          base44.asServiceRole.entities.CalibrationJudgment.aggregate({
+            query: { ...judgmentBase, eligibility_status: "abstained_due_to_coi" }, groupBy: "calibration_case_id",
+          }),
+          base44.asServiceRole.entities.CalibrationJudgment.aggregate({
+            query: { ...judgmentBase, eligibility_status: "disqualified" }, groupBy: "calibration_case_id",
+          }),
+          base44.asServiceRole.entities.CalibrationJudgment.aggregate({
+            query: { ...judgmentBase, panelist_profile_id: auth.profile_id }, groupBy: "calibration_case_id",
+          }),
+        ])
+      : [{ rows: [] }, { rows: [] }, { rows: [] }, { rows: [] }];
+
+    const countsByCase = (agg: any) => {
+      const map: Record<string, number> = {};
+      for (const row of agg?.rows || []) map[row.calibration_case_id] = row.count;
+      return map;
+    };
+    const eligibleByCase = countsByCase(eligibleAgg);
+    const abstainedByCase = countsByCase(abstainedAgg);
+    const disqualifiedByCase = countsByCase(disqualifiedAgg);
+    const mineByCase = countsByCase(mineAgg);
+
     const caseSummaries = [];
     for (const c of cases) {
-      const judgments = await base44.asServiceRole.entities.CalibrationJudgment.filter({
-        calibration_case_id: c.id, client_id: auth.client_id, integrity_status: "active",
-      });
-
-      const eligibleCount = judgments.filter(j => j.eligibility_status === "eligible").length;
-      const abstentionCount = judgments.filter(j => j.eligibility_status === "abstained_due_to_coi").length;
-      const disqualifiedCount = judgments.filter(j => j.eligibility_status === "disqualified").length;
-      const hasMyJudgment = judgments.some(j => j.panelist_profile_id === auth.profile_id);
+      const eligibleCount = eligibleByCase[c.id] || 0;
+      const abstentionCount = abstainedByCase[c.id] || 0;
+      const disqualifiedCount = disqualifiedByCase[c.id] || 0;
+      const hasMyJudgment = (mineByCase[c.id] || 0) > 0;
 
       caseSummaries.push({
         case_id: c.id,

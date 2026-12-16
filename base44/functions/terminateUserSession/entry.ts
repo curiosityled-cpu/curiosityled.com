@@ -29,10 +29,10 @@ Deno.serve(async (req) => {
     if (isAdmin && !isSelf && currentUser.app_role !== 'Platform Admin') {
       const scope = resolveUserScope(currentUser);
       if (scope.role === 'Partner Business Administrator') {
-        const allClients = await base44.asServiceRole.entities.Client.list();
-        scope.partnerClientIds = allClients
-          .filter(c => c.partner_id === scope.partner_id)
-          .map(c => c.id);
+        const partnerClients = await base44.asServiceRole.entities.Client.filter({
+          partner_id: scope.partner_id
+        });
+        scope.partnerClientIds = partnerClients.map(c => c.id);
       }
       const targetUsers = await base44.asServiceRole.entities.User.filter({ email: userEmail }).catch(() => []);
       if (targetUsers.length === 0 || !isUserInScope(targetUsers[0], scope)) {
