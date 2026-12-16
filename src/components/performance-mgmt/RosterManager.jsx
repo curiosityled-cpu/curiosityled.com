@@ -50,7 +50,7 @@ function AddParticipantModal({ isOpen, onClose, cycleId, cycle, clientId, onAdde
   const loadUsers = async () => {
     setLoadingUsers(true);
     try {
-      const userList = await base44.entities.User.list(500);
+      const userList = await base44.entities.User.filter({ email: { $ne: null } }, undefined, 500);
       let profiles = [];
       try {
         profiles = await base44.entities.UserProfile.filter({ tenant_id: clientId }, "-created_date", 500);
@@ -58,7 +58,6 @@ function AddParticipantModal({ isOpen, onClose, cycleId, cycle, clientId, onAdde
       const profileMap = {};
       profiles.forEach(p => { if (p.email) profileMap[p.email.toLowerCase()] = p; });
       const enriched = userList
-        .filter(u => u.email)
         .map(u => {
           const profile = profileMap[u.email.toLowerCase()];
           return {

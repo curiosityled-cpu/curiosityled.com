@@ -27,9 +27,10 @@ export default function InviteMemberModal({ isOpen, onClose, goal, onMemberAdded
   const loadUsers = async () => {
     setIsLoading(true);
     try {
-      const allUsers = await base44.entities.User.list();
       const existingMemberEmails = goal?.members?.map(m => m.user_email) || [];
-      const availableUsers = allUsers.filter(u => !existingMemberEmails.includes(u.email));
+      const availableUsers = await base44.entities.User.filter({
+        email: { $nin: existingMemberEmails }
+      });
       setUsers(availableUsers);
     } catch (error) {
       console.error("Error loading users:", error);

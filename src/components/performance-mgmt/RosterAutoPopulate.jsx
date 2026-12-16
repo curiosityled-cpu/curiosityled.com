@@ -40,8 +40,8 @@ export default function RosterAutoPopulate({ isOpen, onClose, cycle, user, onPop
   const loadUsers = async () => {
     setLoading(true);
     try {
-      // Fetch tenant users
-      const userList = await base44.entities.User.list(500);
+      // Fetch tenant users, excluding yourself in the read
+      const userList = await base44.entities.User.filter({ email: { $ne: user.email } }, undefined, 500);
       // Fetch user profiles for department/manager info
       let profiles = [];
       try {
@@ -58,7 +58,7 @@ export default function RosterAutoPopulate({ isOpen, onClose, cycle, user, onPop
 
       // Enrich users with department and manager info
       const enriched = userList
-        .filter(u => u.email && u.email !== user.email) // exclude self
+        .filter(u => u.email)
         .map(u => {
           const profile = profileMap[u.email.toLowerCase()];
           return {

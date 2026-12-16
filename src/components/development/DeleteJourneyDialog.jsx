@@ -25,10 +25,10 @@ export default function DeleteJourneyDialog({ open, onClose, plan, onDeleted }) 
         if (resourceIds.length > 0) {
           // Find and delete AssignedLearning records for these resources
           const me = await base44.auth.me();
-          const assignments = await base44.entities.AssignedLearning.filter({
+          const toDelete = await base44.entities.AssignedLearning.filter({
             user_email: me?.email,
+            learning_resource_id: { $in: resourceIds },
           });
-          const toDelete = assignments.filter(a => resourceIds.includes(a.learning_resource_id));
           await Promise.all(toDelete.map(a => base44.entities.AssignedLearning.delete(a.id)));
         }
       }

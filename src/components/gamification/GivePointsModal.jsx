@@ -32,10 +32,11 @@ export default function GivePointsModal({ open, onOpenChange, recipientEmail = n
   const loadRecipients = async () => {
     try {
       const users = await base44.entities.User.filter({
-        client_id: activeClientId
+        client_id: activeClientId,
+        email: { $ne: user.email }
       });
-      
-      setRecipients(users.filter(u => u.email !== user.email));
+
+      setRecipients(users);
     } catch (error) {
       console.error("Error loading recipients:", error);
     }

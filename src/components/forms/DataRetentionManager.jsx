@@ -60,13 +60,10 @@ export default function DataRetentionManager({ form, onUpdate }) {
       const cutoffDate = new Date();
       cutoffDate.setDate(cutoffDate.getDate() - retention.retention_days);
 
-      const submissions = await base44.entities.CustomFormSubmission.filter({
-        form_id: form.id
+      const oldSubmissions = await base44.entities.CustomFormSubmission.filter({
+        form_id: form.id,
+        created_date: { $lt: cutoffDate.toISOString() }
       });
-
-      const oldSubmissions = submissions.filter(sub => 
-        sub.created_date && new Date(sub.created_date) < cutoffDate
-      );
 
       if (oldSubmissions.length === 0) {
         toast.info("No old submissions to clean up");

@@ -86,12 +86,12 @@ export default function ResourceCard({
 
             // Check prerequisites
             if (resource.prerequisite_resource_ids && resource.prerequisite_resource_ids.length > 0) {
-                const prereqProgress = await base44.entities.LearnerProgress.filter({
+                const completedPrereqs = await base44.entities.LearnerProgress.filter({
                     user_email: user.email,
-                    learning_resource_id: { $in: resource.prerequisite_resource_ids }
+                    learning_resource_id: { $in: resource.prerequisite_resource_ids },
+                    status: 'completed'
                 });
 
-                const completedPrereqs = prereqProgress.filter(p => p.status === 'completed');
                 if (completedPrereqs.length < resource.prerequisite_resource_ids.length) {
                     setIsLocked(true);
                 }

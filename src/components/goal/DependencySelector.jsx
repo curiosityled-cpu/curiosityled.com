@@ -17,9 +17,10 @@ export default function DependencySelector({ value = [], onChange, goalId, curre
 
   const loadTasks = async () => {
     try {
-      const allTasks = await base44.entities.Item.filter({ board_id: goalId });
-      // Exclude current task from dependencies
-      const availableTasks = allTasks.filter(t => t.id !== currentTaskId);
+      // The current task is excluded in the read, not after it
+      const query = { board_id: goalId };
+      if (currentTaskId) query.id = { $ne: currentTaskId };
+      const availableTasks = await base44.entities.Item.filter(query);
       setTasks(availableTasks);
     } catch (error) {
       console.error("Error loading tasks:", error);

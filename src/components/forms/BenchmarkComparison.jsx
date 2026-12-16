@@ -29,18 +29,20 @@ export default function BenchmarkComparison({ form }) {
           }, '-created_date', 1000)
         : [];
 
-      // Current form stats
-      const currentSubmissions = await base44.entities.CustomFormSubmission.filter({
-        form_id: form.id
-      });
+      // Current form stats — totalled in the read, not counted in the browser
+      const [currentTotal, currentSubmittedCount, currentTimeAgg] = await Promise.all([
+        base44.entities.CustomFormSubmission.count({ form_id: form.id }),
+        base44.entities.CustomFormSubmission.count({ form_id: form.id, status: "submitted" }),
+        base44.entities.CustomFormSubmission.aggregate({
+          query: { form_id: form.id },
+          avg: ["completion_time_seconds"]
+        })
+      ]);
 
-      const currentWithTime = currentSubmissions.filter(s => s.completion_time_seconds);
-      const currentAvgTime = currentWithTime.length > 0
-        ? currentWithTime.reduce((sum, s) => sum + s.completion_time_seconds, 0) / currentWithTime.length
-        : 0;
+      const currentAvgTime = currentTimeAgg?.rows?.[0]?.avg_completion_time_seconds || 0;
 
-      const currentCompletionRate = currentSubmissions.length > 0
-        ? ((currentSubmissions.filter(s => s.status === "submitted").length / currentSubmissions.length) * 100)
+      const currentCompletionRate = currentTotal > 0
+        ? ((currentSubmittedCount / currentTotal) * 100)
         : 0;
 
       // Benchmark stats
@@ -57,7 +59,7 @@ export default function BenchmarkComparison({ form }) {
         current: {
           avgTime: Math.round(currentAvgTime),
           completionRate: currentCompletionRate.toFixed(1),
-          totalSubmissions: currentSubmissions.length
+          totalSubmissions: currentTotal
         },
         benchmark: {
           avgTime: Math.round(benchmarkAvgTime),
