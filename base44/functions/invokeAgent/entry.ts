@@ -1,5 +1,5 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
-import { getOrgEmails, getDirectReportEmails } from '../../shared/orgScope.ts';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { getOrgEmails, getDirectReportEmails } from '../../shared/orgScope.ts'; import { filterAll } from '../../shared/listAll.ts';
 import { escapeHtml } from '../../shared/safeResponses.ts'; import { canAssignRole } from '../../shared/userScope.ts';
 import { executeVerifyCertification, executeProcessExternalAssessment, executeRecommendCareerPathFromCerts } from '../../shared/agentCertTools.ts'; import { executeIdentifyOutliers, executeCompareDepartments } from '../../shared/agentAnalyticsTools.ts';
 /**
@@ -950,7 +950,7 @@ async function executeBulkAssignLearning(base44, user, params) {
         actualResourceTitle = resources[0].title;
       } else {
         // Try partial match
-        const allResources = await base44.entities.LearningResource.filter({});
+        const allResources = await filterAll(base44.entities.LearningResource, {});
         const match = allResources.find(r => 
           r.title.toLowerCase().includes(learningResourceId.toLowerCase()) ||
           learningResourceId.toLowerCase().includes(r.title.toLowerCase())
@@ -2293,7 +2293,7 @@ async function executeAlignGoalsToCareerPath(base44, user, params) {
     roles = await base44.entities.Role.filter({ id: targetRoleId });
   } catch (error) {
     // Try searching by title
-    const allRoles = await base44.entities.Role.filter({});
+    const allRoles = await filterAll(base44.entities.Role, {});
     const matchedByTitle = allRoles.find(r => 
       r.title.toLowerCase().includes(targetRoleId.toLowerCase()) ||
       targetRoleId.toLowerCase().includes(r.title.toLowerCase())
@@ -2306,7 +2306,7 @@ async function executeAlignGoalsToCareerPath(base44, user, params) {
   
   if (roles.length === 0) {
     return {
-      message: `Role not found. Available roles:\n\n${(await base44.entities.Role.filter({})).map(r => `• ${r.title}`).join('\n')}\n\nPlease specify one of the above.`
+      message: `Role not found. Available roles:\n\n${(await filterAll(base44.entities.Role, {})).map(r => `• ${r.title}`).join('\n')}\n\nPlease specify one of the above.`
     };
   }
 
@@ -2469,7 +2469,7 @@ async function executeSuggestContentGating(base44, user, params) {
     journeys = await base44.entities.LearningJourney.filter({ id: journeyId });
   } catch (error) {
     // Try searching by title
-    const allJourneys = await base44.entities.LearningJourney.filter({});
+    const allJourneys = await filterAll(base44.entities.LearningJourney, {});
     const matchedByTitle = allJourneys.find(j => 
       j.title.toLowerCase().includes(journeyId.toLowerCase()) ||
       journeyId.toLowerCase().includes(j.title.toLowerCase())
@@ -2482,7 +2482,7 @@ async function executeSuggestContentGating(base44, user, params) {
   
   if (journeys.length === 0) {
     return {
-      message: `Journey not found. Available journeys:\n\n${(await base44.entities.LearningJourney.filter({})).map(j => `• ${j.title}`).join('\n')}\n\nPlease specify one of the above.`
+      message: `Journey not found. Available journeys:\n\n${(await filterAll(base44.entities.LearningJourney, {})).map(j => `• ${j.title}`).join('\n')}\n\nPlease specify one of the above.`
     };
   }
 
@@ -2577,7 +2577,7 @@ async function executeAddJourneyMilestones(base44, user, params) {
   let actualJourneyId = journeyId;
   try { await base44.entities.LearningJourney.filter({ id: journeyId }); }
   catch (error) {
-    const allJourneys = await base44.entities.LearningJourney.filter({});
+    const allJourneys = await filterAll(base44.entities.LearningJourney, {});
     const matchedByTitle = allJourneys.find(j => j.title.toLowerCase().includes(journeyId.toLowerCase()) || journeyId.toLowerCase().includes(j.title.toLowerCase()));
     if (matchedByTitle) { actualJourneyId = matchedByTitle.id; }
     else return { message: `Journey not found. Available journeys:\n\n${allJourneys.map(j => `• ${j.title}`).join('\n')}\n\nPlease specify one of the above.` };
@@ -2596,7 +2596,7 @@ async function executeAnalyzeJourneyEffectiveness(base44, user, params) {
     await base44.entities.LearningJourney.filter({ id: journeyId });
   } catch (error) {
     // Try searching by title
-    const allJourneys = await base44.entities.LearningJourney.filter({});
+    const allJourneys = await filterAll(base44.entities.LearningJourney, {});
     const matchedByTitle = allJourneys.find(j => 
       j.title.toLowerCase().includes(journeyId.toLowerCase()) ||
       journeyId.toLowerCase().includes(j.title.toLowerCase())
@@ -2636,11 +2636,11 @@ async function executeCloneJourneyAsTemplate(base44, user, params) {
   let journeys = [];
   try { journeys = await base44.entities.LearningJourney.filter({ id: journeyId }); }
   catch (error) {
-    const allJourneys = await base44.entities.LearningJourney.filter({});
+    const allJourneys = await filterAll(base44.entities.LearningJourney, {});
     const matchedByTitle = allJourneys.find(j => j.title.toLowerCase().includes(journeyId.toLowerCase()) || journeyId.toLowerCase().includes(j.title.toLowerCase()));
     if (matchedByTitle) journeys = [matchedByTitle];
   }
-  if (journeys.length === 0) return { message: `Journey not found. Available journeys:\n\n${(await base44.entities.LearningJourney.filter({})).map(j => `• ${j.title}`).join('\n')}\n\nPlease specify one of the above.` };
+  if (journeys.length === 0) return { message: `Journey not found. Available journeys:\n\n${(await filterAll(base44.entities.LearningJourney, {})).map(j => `• ${j.title}`).join('\n')}\n\nPlease specify one of the above.` };
   const original = journeys[0];
   const template = await base44.asServiceRole.entities.LearningJourney.create({ title: templateName, description: `Template based on: ${original.title}`, target_competencies: original.target_competencies, estimated_duration_weeks: original.estimated_duration_weeks, milestones: original.milestones, resources: original.resources, status: 'template', is_template: true, is_public: makePublic, created_by: user.email, client_id: user.client_id });
   return { message: `Created template "${templateName}" from journey${makePublic ? ' (public)' : ' (private)'}`, template_id: template.id };
@@ -2884,7 +2884,7 @@ async function executeMapCompetencyToAssessment(base44, user, params) {
     competencies = await base44.entities.Competency.filter({ id: competencyId });
   } catch (error) {
     // If exact ID fails, try searching by partial name match
-    const allComps = await base44.entities.Competency.filter({});
+    const allComps = await filterAll(base44.entities.Competency, {});
     const matchedByName = allComps.find(c => 
       c.name.toLowerCase().includes(competencyId.toLowerCase()) ||
       competencyId.toLowerCase().includes(c.name.toLowerCase())
@@ -2897,7 +2897,7 @@ async function executeMapCompetencyToAssessment(base44, user, params) {
   
   if (competencies.length === 0) {
     return {
-      message: `Competency not found. Available competencies:\n\n${(await base44.entities.Competency.filter({})).map(c => `• ${c.name}`).join('\n')}\n\nPlease specify one of the above.`
+      message: `Competency not found. Available competencies:\n\n${(await filterAll(base44.entities.Competency, {})).map(c => `• ${c.name}`).join('\n')}\n\nPlease specify one of the above.`
     };
   }
 
@@ -3021,7 +3021,7 @@ async function executeSuggestCompetencyDevelopment(base44, user, params) {
     competencies = await base44.entities.Competency.filter({ id: competencyId });
   } catch (error) {
     // If exact ID fails, try searching by partial name match
-    const allComps = await base44.entities.Competency.filter({});
+    const allComps = await filterAll(base44.entities.Competency, {});
     const matchedByName = allComps.find(c => 
       c.name.toLowerCase().includes(competencyId.toLowerCase()) ||
       competencyId.toLowerCase().includes(c.name.toLowerCase())
@@ -3034,7 +3034,7 @@ async function executeSuggestCompetencyDevelopment(base44, user, params) {
   
   if (competencies.length === 0) {
     return {
-      message: `Competency not found. Available competencies:\n\n${(await base44.entities.Competency.filter({})).map(c => `• ${c.name}`).join('\n')}\n\nPlease specify one of the above or create a new competency first.`
+      message: `Competency not found. Available competencies:\n\n${(await filterAll(base44.entities.Competency, {})).map(c => `• ${c.name}`).join('\n')}\n\nPlease specify one of the above or create a new competency first.`
     };
   }
 

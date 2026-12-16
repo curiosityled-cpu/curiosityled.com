@@ -1,5 +1,6 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { resolveActiveClient } from '../../shared/tenantContext.ts';
+import { listAll, filterAll } from '../../shared/listAll.ts';
 
 // Recursive function to get all subordinates up to maxDepth
 function getAllSubordinateEmails(managerEmail, allUsers, maxDepth = 10, currentDepth = 0, visited = new Set()) {
@@ -55,9 +56,10 @@ Deno.serve(async (req) => {
     const isPartnerBA = user.app_role === 'Partner Business Administrator';
     let partnerClientIds: string[] = [];
     if (isPartnerBA) {
-      const allClients = await base44.asServiceRole.entities.Client.filter({
-        partner_id: user.partner_id
-      });
+      const allClients = await filterAll(
+        base44.asServiceRole.entities.Client,
+        { partner_id: user.partner_id }
+      );
       partnerClientIds = allClients.map(c => c.id);
     }
 
@@ -108,12 +110,12 @@ Deno.serve(async (req) => {
       coachingSessions
     ] = await Promise.all([
       fetchWithTimeout(
-        base44.asServiceRole.entities.LearningJourney.list('-updated_date'),
+        listAll(base44.asServiceRole.entities.LearningJourney, { sort: '-updated_date' }),
         10000,
         'Journeys'
       ),
       fetchWithTimeout(
-        base44.asServiceRole.entities.JourneyEnrollment.list('-enrolled_date'),
+        listAll(base44.asServiceRole.entities.JourneyEnrollment, { sort: '-enrolled_date' }),
         10000,
         'Enrollments'
       ),
@@ -123,47 +125,49 @@ Deno.serve(async (req) => {
         'Users'
       ),
       fetchWithTimeout(
-        base44.asServiceRole.entities.Client.list(),
+        listAll(base44.asServiceRole.entities.Client),
         10000,
         'Clients'
       ),
       fetchWithTimeout(
-        base44.asServiceRole.entities.Assessment.list(),
+        listAll(base44.asServiceRole.entities.Assessment),
         10000,
         'Assessments'
       ),
       fetchWithTimeout(
-        base44.asServiceRole.entities.Goal.list(),
+        listAll(base44.asServiceRole.entities.Goal),
         10000,
         'Goals'
       ),
       fetchWithTimeout(
-        base44.asServiceRole.entities.LearningResource.list(),
+        listAll(base44.asServiceRole.entities.LearningResource),
         10000,
         'Learning Resources'
       ),
       fetchWithTimeout(
-        base44.asServiceRole.entities.Program.list('-updated_date'),
+        listAll(base44.asServiceRole.entities.Program, { sort: '-updated_date' }),
         10000,
         'Programs'
       ),
       fetchWithTimeout(
-        base44.asServiceRole.entities.Cohort.list('-updated_date'),
+        listAll(base44.asServiceRole.entities.Cohort, { sort: '-updated_date' }),
         10000,
         'Cohorts'
       ),
       fetchWithTimeout(
-        base44.asServiceRole.entities.Class.list('-updated_date'),
+        listAll(base44.asServiceRole.entities.Class, { sort: '-updated_date' }),
         10000,
         'Classes'
       ),
       fetchWithTimeout(
-        base44.asServiceRole.entities.CoachingEngagement.list('-updated_date'),
+        listAll(base44.asServiceRole.entities.CoachingEngagement, { sort: '-updated_date' }),
         10000,
         'Coaching Engagements'
       ),
       fetchWithTimeout(
-        base44.asServiceRole.entities.CoachingSession.list('-session_date'),
+        // session_date is not a field on CoachingSession, so the old sort was
+        // ignored; cursor paging needs a declared field, so it stays unsorted.
+        listAll(base44.asServiceRole.entities.CoachingSession),
         10000,
         'Coaching Sessions'
       )
