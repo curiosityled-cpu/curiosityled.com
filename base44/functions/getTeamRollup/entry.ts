@@ -531,14 +531,6 @@ export default async function (req) {
       }
       // Per-person signals already fetched for the scope, indexed once so every
       // node in the chart can be opened and read without another round trip.
-      const goalsByEmail = new Map<string, { total: number; completed: number }>();
-      for (const g of goals) {
-        if (!g.created_by) continue;
-        const cur = goalsByEmail.get(g.created_by) || { total: 0, completed: 0 };
-        cur.total += 1;
-        if (g.status === "completed") cur.completed += 1;
-        goalsByEmail.set(g.created_by, cur);
-      }
       const assessmentByEmail = new Map<string, number>();
       for (const a of assessments) {
         if (a.overall_pct == null || !a.email) continue;
@@ -548,6 +540,40 @@ export default async function (req) {
       for (const c of checkins) {
         if (!c.employee_email) continue;
         checkinsByEmail.set(c.employee_email, (checkinsByEmail.get(c.employee_email) || 0) + 1);
+      }
+      // The chart carries the same per-person signals the flat roster rows read,
+      // so opening anyone in the tree shows their detail without another request.
+      const goalsDetailByEmail = new Map<string, { total: number; completed: number; in_progress: number; avg_progress: number }>();
+      for (const g of goals) {
+        if (!g.created_by) continue;
+        const cur = goalsDetailByEmail.get(g.created_by) || { total: 0, completed: 0, in_progress: 0, avg_progress: 0 };
+        cur.total += 1;
+        cur.avg_progress += (g.progress_percentage || g.progress || 0);
+        if (g.status === "completed") cur.completed += 1;
+        if (g.status === "active" || g.status === "in_progress") cur.in_progress += 1;
+        goalsDetailByEmail.set(g.created_by, cur);
+      }
+      const journeysByEmail = new Map<string, { enrolled: number; in_progress: number; completed: number }>();
+      for (const j of journeys) {
+        if (!j.user_email) continue;
+        const cur = journeysByEmail.get(j.user_email) || { enrolled: 0, in_progress: 0, completed: 0 };
+        cur.enrolled += 1;
+        if (j.status === "in_progress") cur.in_progress += 1;
+        if (j.status === "completed") cur.completed += 1;
+        journeysByEmail.set(j.user_email, cur);
+      }
+      const assessmentCountByEmail = new Map<string, number>();
+      for (const a of assessments) {
+        if (!a.email) continue;
+        assessmentCountByEmail.set(a.email, (assessmentCountByEmail.get(a.email) || 0) + 1);
+      }
+      const lpByEmail = new Map<string, { started: number; completed: number }>();
+      for (const l of learnerProgress) {
+        if (!l.user_email) continue;
+        const cur = lpByEmail.get(l.user_email) || { started: 0, completed: 0 };
+        cur.started += 1;
+        if (l.status === "completed") cur.completed += 1;
+        lpByEmail.set(l.user_email, cur);
       }
 
       const atRiskSet = new Set(atRisk.map((r) => r.email));
@@ -561,18 +587,41 @@ export default async function (req) {
           if (!u?.email || seen.has(u.email)) continue;
           seen.add(u.email);
           const kids = childrenOf.get(u.email) || [];
+          const gDetail = goalsDetailByEmail.get(u.email) || { total: 0, completed: 0, in_progress: 0, avg_progress: 0 };
           hierarchy.push({
             email: u.email,
             full_name: u.full_name || u.email,
             current_role: u.current_role || u.app_role || "",
+            app_role: u.app_role || "",
             parent_email: parentOf.get(u.email) || null,
             depth,
             report_count: kids.length,
             is_root: depth === 0,
+            is_frontline: false,
             at_risk: atRiskSet.has(u.email),
-            goals: goalsByEmail.get(u.email) || { total: 0, completed: 0 },
-            assessment_pct: assessmentByEmail.get(u.email) ?? null,
-            checkins: checkinsByEmail.get(u.email) || 0,
+            goals: {
+              total: gDetail.total,
+              completed: gDetail.completed,
+              in_progress: gDetail.in_progress,
+              avg_progress: gDetail.total > 0 ? Math.round(gDetail.avg_progress / gDetail.total) : 0,
+            },
+            journeys: journeysByEmail.get(u.email) || { enrolled: 0, in_progress: 0, completed: 0 },
+            assessments: {
+              count: assessmentCountByEmail.get(u.email) || 0,
+              latest_overall_pct: assessmentByEmail.get(u.email) ?? null,
+            },
+            checkins: { submitted_count: checkinsByEmail.get(u.email) || 0 },
+            learner_progress: { ...(lpByEmail.get(u.email) || { started: 0, completed: 0 }), in_progress: 0 },
+            kpis: scopedKpis.filter((k) => k.owner_email === u.email).map((k) => ({
+              id: k.id,
+              title: k.title,
+              current_value: k.current_value,
+              target_value: k.target_value,
+              unit: k.unit,
+              progress: k.progress,
+              direction: k.direction,
+              status: k.status,
+            })),
           });
           if (depth < 8) {
             for (const k of kids) next.push({ user: k, depth: depth + 1 });
@@ -609,6 +658,41 @@ export default async function (req) {
           preferred_channel: ic.preferred_channel || "both",
           last_check_in_at: ic.last_check_in_at || null,
         }));
+    }
+
+    // ── Frontline staff join the same tree ──────────────────────────────
+    // Roster-only staff are part of the reporting line even though they never
+    // log in, so they sit under the manager they are aligned to rather than in a
+    // separate list beside the chart.
+    if (hierarchy.length > 0 && frontlineMembers.length > 0) {
+      const nodeByEmail = new Map<string, any>(hierarchy.map((n) => [n.email, n]));
+      const rootEmail = (hierarchy.find((n) => n.is_root) || hierarchy[0]).email;
+      for (const ic of frontlineMembers) {
+        if (!ic.email || nodeByEmail.has(ic.email)) continue;
+        const parentNode = (ic.manager_email && nodeByEmail.get(ic.manager_email)) || nodeByEmail.get(rootEmail);
+        const node = {
+          email: ic.email,
+          full_name: ic.name,
+          current_role: ic.job_title || ic.team || "",
+          parent_email: parentNode?.email || null,
+          depth: (parentNode?.depth || 0) + 1,
+          report_count: 0,
+          is_root: false,
+          is_frontline: true,
+          at_risk: false,
+          teams_connected: ic.teams_connected,
+          last_check_in_at: ic.last_check_in_at,
+          goals: { total: 0, completed: 0, in_progress: 0, avg_progress: 0 },
+          journeys: { enrolled: 0, in_progress: 0, completed: 0 },
+          assessments: { count: 0, latest_overall_pct: null },
+          checkins: { submitted_count: 0 },
+          learner_progress: { started: 0, completed: 0, in_progress: 0 },
+          kpis: [],
+        };
+        if (parentNode) parentNode.report_count = (parentNode.report_count || 0) + 1;
+        hierarchy.push(node);
+        nodeByEmail.set(ic.email, node);
+      }
     }
 
     // ── Team Pulse synthesis (structured signals → natural-language read) ──

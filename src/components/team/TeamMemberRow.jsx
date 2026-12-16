@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { ChevronDown, ChevronUp, Target, BookOpen, BarChart3, Calendar, AlertCircle, Gauge } from "lucide-react";
-import OwnedKpiList from "@/components/team/OwnedKpiList";
+import { ChevronDown, ChevronUp, Target, BarChart3, AlertCircle } from "lucide-react";
+import MemberDetailPanel from "@/components/team/MemberDetailPanel";
 
 function StatPill({ icon: Icon, label, value, color }) {
   return (
@@ -47,49 +47,9 @@ export default function TeamMemberRow({ member, isAtRisk }) {
 
       {open && (
         <div className="px-4 pb-4 pt-1 bg-muted/30">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-2">
-            <div className="bg-white border border-gray-100 rounded-xl p-3">
-              <div className="flex items-center gap-1.5 mb-1">
-                <Target className="w-3.5 h-3.5 text-[#0202ff]" />
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Goals</p>
-              </div>
-              <p className="text-xs font-semibold text-gray-900">{m.goals.completed} done · {m.goals.in_progress} active</p>
-              <p className="text-[10px] text-gray-500">{m.goals.avg_progress}% avg progress</p>
-            </div>
-            <div className="bg-white border border-gray-100 rounded-xl p-3">
-              <div className="flex items-center gap-1.5 mb-1">
-                <BarChart3 className="w-3.5 h-3.5 text-emerald-600" />
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Assessment</p>
-              </div>
-              <p className="text-xs font-semibold text-gray-900">{m.assessments.latest_overall_pct != null ? `${m.assessments.latest_overall_pct}%` : "None"}</p>
-              <p className="text-[10px] text-gray-500">{m.assessments.count} on file</p>
-            </div>
-            <div className="bg-white border border-gray-100 rounded-xl p-3">
-              <div className="flex items-center gap-1.5 mb-1">
-                <BookOpen className="w-3.5 h-3.5 text-amber-600" />
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Journeys</p>
-              </div>
-              <p className="text-xs font-semibold text-gray-900">{m.journeys.in_progress} active</p>
-              <p className="text-[10px] text-gray-500">{m.journeys.completed} completed</p>
-            </div>
-            <div className="bg-white border border-gray-100 rounded-xl p-3">
-              <div className="flex items-center gap-1.5 mb-1">
-                <Calendar className="w-3.5 h-3.5 text-purple-600" />
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Check-ins</p>
-              </div>
-              <p className="text-xs font-semibold text-gray-900">{m.checkins.submitted_count} submitted</p>
-              <p className="text-[10px] text-gray-500">{m.learner_progress.completed} resources done</p>
-            </div>
+          <div className="mt-2">
+            <MemberDetailPanel member={m} />
           </div>
-          {m.kpis?.length > 0 && (
-            <div className="mt-3 bg-white border border-gray-100 rounded-xl p-3">
-              <div className="flex items-center gap-1.5 mb-2">
-                <Gauge className="w-3.5 h-3.5 text-[#0202ff]" />
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Owned KPIs</p>
-              </div>
-              <OwnedKpiList kpis={m.kpis} />
-            </div>
-          )}
         </div>
       )}
     </div>
