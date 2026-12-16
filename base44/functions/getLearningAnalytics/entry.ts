@@ -1,5 +1,6 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { resolveActiveClient } from '../../shared/tenantContext.ts';
+import { listAll } from '../../shared/listAll.ts';
 
 // Recursive function to get all subordinates up to maxDepth
 function getAllSubordinateEmails(managerEmail, allUsers, maxDepth = 50, currentDepth = 0, visited = new Set()) {
@@ -79,10 +80,10 @@ Deno.serve(async (req) => {
     // Fetch all data using service role for comprehensive access
     const [allUsers, allClients, assignedLearning, learningResources, assessments] = await Promise.all([
       base44.asServiceRole.entities.User.list().catch(() => []),
-      base44.asServiceRole.entities.Client.list().catch(() => []),
-      base44.asServiceRole.entities.AssignedLearning.list().catch(() => []),
-      base44.asServiceRole.entities.LearningResource.list().catch(() => []),
-      base44.asServiceRole.entities.Assessment.list().catch(() => [])
+      listAll(base44.asServiceRole.entities.Client).catch(() => []),
+      listAll(base44.asServiceRole.entities.AssignedLearning).catch(() => []),
+      listAll(base44.asServiceRole.entities.LearningResource).catch(() => []),
+      listAll(base44.asServiceRole.entities.Assessment).catch(() => [])
     ]);
 
     // Determine scope based on user's role

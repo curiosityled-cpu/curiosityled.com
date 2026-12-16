@@ -11,6 +11,7 @@ import {
   Link2, Send, Pencil, MessageSquare, UserCog, Layers, Merge
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { filterAll } from "@/lib/listAll";
 import { useActiveClientId } from "@/components/contexts/ClientContext";
 import { useAuth } from "@/components/useAuth";
 import { withAuthProtection } from "@/components/hoc/withAuthProtection";
@@ -184,12 +185,12 @@ function UserManagement({ embedded = false }) {
       reloadStaff();
 
       const [clientsList, partnersList, addonRolesList, certsList, extAssessmentsList, accountsList] = await Promise.all([
-        base44.entities.Client.list('-created_date'),
-        base44.entities.Partner.list('-created_date'),
+        filterAll(base44.entities.Client, {}, { sort: '-created_date' }),
+        filterAll(base44.entities.Partner, {}, { sort: '-created_date' }),
         base44.entities.CustomRole.filter({ is_addon: true, is_active: true }),
         base44.entities.Certification.filter({ status: 'verified' }),
         base44.entities.ExternalAssessmentResult.filter({ status: 'verified' }),
-        base44.entities.CustomerAccount.list('-created_date')
+        filterAll(base44.entities.CustomerAccount, {}, { sort: '-created_date' })
       ]);
       setClients(clientsList || []);
       setCustomerAccounts(accountsList || []);
@@ -200,7 +201,7 @@ function UserManagement({ embedded = false }) {
 
       const [perms, customRoles] = await Promise.all([
         base44.entities.Permission.list(),
-        base44.entities.CustomRole.list('-created_date')
+        filterAll(base44.entities.CustomRole, {}, { sort: '-created_date' })
       ]);
       setPermissions(perms || []);
       setRoles(customRoles || []);
@@ -1042,7 +1043,7 @@ function UserManagement({ embedded = false }) {
         addonRoles={addonRoles} isPlatformAdmin={isPlatformAdmin} allUsers={users}
         customerAccounts={customerAccounts}
         onCustomerCreated={async () => {
-          const accounts = await base44.entities.CustomerAccount.list('-created_date');
+          const accounts = await filterAll(base44.entities.CustomerAccount, {}, { sort: '-created_date' });
           setCustomerAccounts(accounts || []);
         }}
       />

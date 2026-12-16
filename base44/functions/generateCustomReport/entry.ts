@@ -1,5 +1,6 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.7.1';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { jsPDF } from 'npm:jspdf@2.5.1';
+import { listAll } from '../../shared/listAll.ts';
 
 // Security: credential and reset material must never leave the server, whichever
 // field name a report selects. These are stripped at the fetch layer, so both the
@@ -119,10 +120,10 @@ async function fetchFilteredData(base44, currentUser, filters) {
     // Fetch ALL data using service role
     const [rawUsers, allAssessments, allGoals, allLearning, allJourneys] = await Promise.all([
         base44.asServiceRole.entities.User.list(),
-        base44.asServiceRole.entities.Assessment.list(),
-        base44.asServiceRole.entities.Goal.list(),
-        base44.asServiceRole.entities.AssignedLearning.list(),
-        base44.asServiceRole.entities.JourneyEnrollment.list()
+        listAll(base44.asServiceRole.entities.Assessment),
+        listAll(base44.asServiceRole.entities.Goal),
+        listAll(base44.asServiceRole.entities.AssignedLearning),
+        listAll(base44.asServiceRole.entities.JourneyEnrollment)
     ]);
 
     // Credential fields never reach the export, whatever fields were selected.

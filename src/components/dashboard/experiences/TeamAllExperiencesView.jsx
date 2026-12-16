@@ -17,6 +17,7 @@ import AssignJourneyModal from "@/components/assignment/AssignJourneyModal";
 import { motion } from "framer-motion";
 import { useAuth } from "@/components/useAuth";
 import { base44 } from "@/api/base44Client";
+import { filterAll } from "@/lib/listAll";
 import { format } from "date-fns";
 import { createPageUrl } from "@/utils";
 
@@ -55,11 +56,11 @@ export default function TeamAllExperiencesView() {
 
       const [members, enrollments, journeysData, programsData, classesData, coachingData] = await Promise.all([
         base44.entities.User.filter({ email: { $in: subordinateEmails } }),
-        base44.entities.JourneyEnrollment.list('-enrolled_date'),
-        base44.entities.LearningJourney.list('-created_date'),
-        base44.entities.Program.list('-created_date'),
-        base44.entities.Class.list('-scheduled_date'),
-        base44.entities.CoachingSession.list('-scheduled_date')
+        filterAll(base44.entities.JourneyEnrollment, {}, { sort: '-enrolled_date' }),
+        filterAll(base44.entities.LearningJourney, {}, { sort: '-created_date' }),
+        filterAll(base44.entities.Program, {}, { sort: '-created_date' }),
+        filterAll(base44.entities.Class, {}, { sort: '-scheduled_date' }),
+        filterAll(base44.entities.CoachingSession, {}, { sort: '-scheduled_date' })
       ]);
 
       setTeamMembers(members || []);

@@ -1,7 +1,8 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { resolveActiveClient } from '../../shared/tenantContext.ts';
 import { enforceModule } from '../../shared/moduleGate.ts';
 import { cachedRows } from '../../shared/readCache.ts';
+import { listAll, filterAll } from '../../shared/listAll.ts';
 
 // Credential and session fields must never leave the server: a temporary
 // password lets an onboarding-stage account be taken over.
@@ -71,9 +72,9 @@ Deno.serve(async (req) => {
       base44.asServiceRole.entities.User.list()
     );
     const allGoals = await cachedRows('goal_directory', () =>
-      base44.asServiceRole.entities.Goal.list()
+      listAll(base44.asServiceRole.entities.Goal)
     );
-    const allCohorts = await base44.asServiceRole.entities.Cohort.list();
+    const allCohorts = await listAll(base44.asServiceRole.entities.Cohort);
 
     // Scope data based on user role
     let scopedUsers = allUsers;
@@ -103,7 +104,7 @@ Deno.serve(async (req) => {
       // partner's clients. Previously these roles received the full platform-
       // wide user list, exposing every tenant's HR data.
       if (user.app_role === 'Partner Business Administrator' && user.partner_id) {
-        const partnerClients = await base44.asServiceRole.entities.Client.filter({ partner_id: user.partner_id }, undefined, 5000);
+        const partnerClients = await filterAll(base44.asServiceRole.entities.Client, { partner_id: user.partner_id });
         const partnerClientIds = partnerClients.map(c => c.id);
         scopedUsers = allUsers.filter(u => partnerClientIds.includes(u.client_id));
         scopeLabel = 'Partner Clients';

@@ -1,5 +1,6 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.7.1';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { resolveActiveClient } from '../../shared/tenantContext.ts';
+import { listAll } from '../../shared/listAll.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -79,10 +80,10 @@ Deno.serve(async (req) => {
 
     // Fetch team data
     const [assessments, goals, assignedLearning, journeyEnrollments] = await Promise.all([
-      base44.asServiceRole.entities.Assessment.list(),
-      base44.asServiceRole.entities.Goal.list(),
-      base44.asServiceRole.entities.AssignedLearning.list(),
-      base44.asServiceRole.entities.JourneyEnrollment.list()
+      listAll(base44.asServiceRole.entities.Assessment),
+      listAll(base44.asServiceRole.entities.Goal),
+      listAll(base44.asServiceRole.entities.AssignedLearning),
+      listAll(base44.asServiceRole.entities.JourneyEnrollment)
     ]);
 
     // Filter data for direct reports and time range

@@ -1,5 +1,6 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { resolveActiveClient } from '../../shared/tenantContext.ts';
+import { filterAll } from '../../shared/listAll.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -33,10 +34,10 @@ Deno.serve(async (req) => {
     // Querying Organization throws "Entity schema Organization not found" (500).
     const [users, assessments, goals, partners, clients] = await Promise.all([
       base44.asServiceRole.entities.User.filter({}),
-      base44.asServiceRole.entities.Assessment.filter({}),
-      base44.asServiceRole.entities.Goal.filter({}),
-      base44.asServiceRole.entities.Partner.filter({}),
-      base44.asServiceRole.entities.Client.filter({})
+      filterAll(base44.asServiceRole.entities.Assessment, {}),
+      filterAll(base44.asServiceRole.entities.Goal, {}),
+      filterAll(base44.asServiceRole.entities.Partner, {}),
+      filterAll(base44.asServiceRole.entities.Client, {})
     ]);
 
     // Client is the sole tenant entity in this app.
