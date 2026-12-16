@@ -30,13 +30,11 @@ async function pageThrough(read: (cursor: string | null) => Promise<any>): Promi
 
 /** Every record of an entity read, one page at a time. */
 export function listAll(entity: any, options: { sort?: string } = {}): Promise<any[]> {
-  return pageThrough((cursor) =>
-    entity.list({
-      ...(options.sort ? { sort: options.sort } : {}),
-      limit: PAGE_SIZE,
-      ...(cursor ? { cursor } : {}),
-    }),
-  );
+  // `list` takes positional arguments only; handing it the paged options object
+  // made the data layer read that object as a filter and refuse the query
+  // ("Invalid query"). The paged options form belongs to `filter`, so the whole
+  // entity is read with an empty query.
+  return filterAll(entity, {}, options);
 }
 
 /** Every record matching a query, one page at a time. */
