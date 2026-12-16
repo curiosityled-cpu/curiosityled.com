@@ -55,8 +55,10 @@ Deno.serve(async (req) => {
     const isPartnerBA = user.app_role === 'Partner Business Administrator';
     let partnerClientIds: string[] = [];
     if (isPartnerBA) {
-      const allClients = await base44.asServiceRole.entities.Client.list();
-      partnerClientIds = allClients.filter(c => c.partner_id === user.partner_id).map(c => c.id);
+      const allClients = await base44.asServiceRole.entities.Client.filter({
+        partner_id: user.partner_id
+      });
+      partnerClientIds = allClients.map(c => c.id);
     }
 
     // Fail-closed: non-Platform-Admin roles (except User Level 2 which uses

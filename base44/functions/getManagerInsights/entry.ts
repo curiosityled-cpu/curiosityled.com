@@ -55,10 +55,10 @@ Deno.serve(async (req) => {
     const clientId = tenant.client_id || '';
 
     // Fetch users in the caller's organisation to identify direct reports
-    const rawUsers = await base44.asServiceRole.entities.User.list();
+    // The tenant is part of the read, so another organisation's people never load.
     const allUsers = clientId
-      ? rawUsers.filter(u => (u.client_id ?? u?.data?.client_id ?? null) === clientId)
-      : rawUsers.filter(u => u.email === user.email);
+      ? await base44.asServiceRole.entities.User.filter({ client_id: clientId })
+      : await base44.asServiceRole.entities.User.filter({ email: user.email });
     
     // Find direct reports (users where manager_email equals current user's email)
     const directReports = allUsers.filter(u => u.manager_email === user.email);

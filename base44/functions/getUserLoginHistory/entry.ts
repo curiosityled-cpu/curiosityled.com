@@ -32,11 +32,13 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Fetch login history using list() to bypass RLS completely
-    const allLoginHistory = await base44.asServiceRole.entities.LoginHistory.list('-login_timestamp');
-    const loginHistory = allLoginHistory
-      .filter(l => l.user_email === userEmail)
-      .slice(0, limit);
+    // Fetch this user's login history — the owner and the newest-first order are
+    // part of the read, and the page is limited to the requested number of rows.
+    const loginHistory = await base44.asServiceRole.entities.LoginHistory.filter(
+      { user_email: userEmail },
+      '-login_timestamp',
+      limit
+    );
 
     // Calculate statistics
     const successfulLogins = loginHistory.filter(l => l.status === 'success').length;

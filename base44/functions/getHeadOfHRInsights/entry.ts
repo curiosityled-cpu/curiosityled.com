@@ -37,8 +37,10 @@ export default async function(req) {
     });
     if (userRole !== "Platform Admin") {
       if (userRole === "Partner Business Administrator" && user.partner_id) {
-        const clients = await base44.asServiceRole.entities.Client.list();
-        const partnerClientIds = clients.filter((c) => c.partner_id === user.partner_id).map((c) => c.id);
+        const clients = await base44.asServiceRole.entities.Client.filter({
+          partner_id: user.partner_id,
+        });
+        const partnerClientIds = clients.map((c) => c.id);
         allPortfolios = allPortfolios.filter((p) => partnerClientIds.includes(p.client_id));
       } else if (callerClientId) {
         allPortfolios = allPortfolios.filter((p) => p.client_id === callerClientId);

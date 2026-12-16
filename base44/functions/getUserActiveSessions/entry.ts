@@ -32,9 +32,14 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Fetch active sessions using list() to bypass RLS completely
-    const allSessions = await base44.asServiceRole.entities.ActiveSession.list('-last_activity');
-    const activeSessions = allSessions.filter(s => s.user_email === userEmail && s.is_active);
+    // Fetch this user's active sessions — the owner and the active flag are part
+    // of the read, so no other session is loaded. The count is its own number,
+    // not the length of the returned page.
+    const sessionQuery = { user_email: userEmail, is_active: true };
+    const [activeSessions, sessionCount] = await Promise.all([
+      base44.asServiceRole.entities.ActiveSession.filter(sessionQuery, '-last_activity'),
+      base44.asServiceRole.entities.ActiveSession.count(sessionQuery)
+    ]);
 
     // Calculate session durations
     const sessionsWithDuration = activeSessions.map(session => {
@@ -52,7 +57,7 @@ Deno.serve(async (req) => {
     return Response.json({
       success: true,
       sessions: sessionsWithDuration,
-      count: activeSessions.length
+      count: sessionCount
     });
   } catch (error) {
     console.error('Error fetching active sessions:', error);

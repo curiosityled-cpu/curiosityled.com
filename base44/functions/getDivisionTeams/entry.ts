@@ -29,8 +29,10 @@ Deno.serve(async (req) => {
     // tenants' users. Platform Admin retains full access.
     if (currentUser.app_role !== 'Platform Admin') {
       if (currentUser.app_role === 'Partner Business Administrator' && currentUser.partner_id) {
-        const clients = await base44.asServiceRole.entities.Client.list();
-        const partnerClientIds = clients.filter(c => c.partner_id === currentUser.partner_id).map(c => c.id);
+        const clients = await base44.asServiceRole.entities.Client.filter({
+          partner_id: currentUser.partner_id
+        });
+        const partnerClientIds = clients.map(c => c.id);
         allUsers = allUsers.filter(u => partnerClientIds.includes(u.client_id));
       } else if (currentUser.client_id) {
         allUsers = allUsers.filter(u => u.client_id === currentUser.client_id);
