@@ -302,11 +302,18 @@ function LearningAnalyticsDashboard() {
     if (!user) return;
 
     try {
-      const allUsers = await base44.entities.User.list();
-      const team = allUsers.filter(u => 
-        u.email !== user.email && 
-        (user.subordinate_emails?.includes(u.email) || u.department === user.department)
-      );
+      // Team membership is matched in the read: direct reports by email, plus the
+      // same department, never the person themselves.
+      const scopeClauses = [{ department: user.department ?? null }];
+      if (user.subordinate_emails?.length) {
+        scopeClauses.push({ email: { $in: user.subordinate_emails } });
+      }
+      const team = await base44.entities.User.filter({
+        $and: [
+          { email: { $ne: user.email } },
+          { $or: scopeClauses }
+        ]
+      });
 
       setTeamMembers(team);
 

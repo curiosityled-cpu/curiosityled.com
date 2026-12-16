@@ -128,15 +128,16 @@ export default function UATTestingGuide() {
       if (!user?.email || !user?.uat_cycle) return;
       
       try {
-        const subs = await base44.entities.UATSubmission.filter({
+        const submissionScope = {
           tester_email: user.email,
           uat_cycle: user.uat_cycle
-        });
-        setSubmissionStats({
-          passCount: subs.filter(s => s.status === 'pass').length,
-          failCount: subs.filter(s => s.status === 'fail').length,
-          blockedCount: subs.filter(s => s.status === 'blocked').length
-        });
+        };
+        const [passCount, failCount, blockedCount] = await Promise.all([
+          base44.entities.UATSubmission.count({ ...submissionScope, status: 'pass' }),
+          base44.entities.UATSubmission.count({ ...submissionScope, status: 'fail' }),
+          base44.entities.UATSubmission.count({ ...submissionScope, status: 'blocked' })
+        ]);
+        setSubmissionStats({ passCount, failCount, blockedCount });
       } catch (error) {
         console.error("Error fetching submission stats:", error);
       }

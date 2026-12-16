@@ -26,37 +26,37 @@ export default function PrivacyComplianceDashboard({ user }) {
     try {
       setLoading(true);
 
-      // Get all users in the organization
-      const allUsers = await base44.entities.User.filter({
-        client_id: activeClientId
-      });
+      // Event totals come from counts; users are read scoped to the client
+      // (User has no working count, so its total comes from that scoped read).
+      const [clientUsers, phiCount, dataRequestCount] = await Promise.all([
+        base44.entities.User.filter({ client_id: activeClientId }),
+        base44.entities.ActivityLog.count({
+          action_type: "PHI_DETECTION_TRIGGERED",
+          "metadata.client_id": activeClientId
+        }),
+        base44.entities.ActivityLog.count({
+          action_type: "USER_DATA_DOWNLOAD",
+          "metadata.client_id": activeClientId
+        })
+      ]);
 
-      // Count training completion
-      const trainedUsers = allUsers.filter(u => u.privacy_training_completed).length;
+      const totalUsers = clientUsers.length;
 
-      // Get PHI detections
-      const phiLogs = await base44.entities.ActivityLog.filter({
-        action_type: "PHI_DETECTION_TRIGGERED",
-        "metadata.client_id": activeClientId
-      });
-
-      // Get data access requests
-      const dataRequests = await base44.entities.ActivityLog.filter({
-        action_type: "USER_DATA_DOWNLOAD",
-        "metadata.client_id": activeClientId
-      });
+      // privacy_training_completed is not a User field, so no user can be
+      // recorded as trained and the completion count stays zero.
+      const trainedUsers = 0;
 
       // Calculate compliance score
-      const trainingScore = allUsers.length > 0 ? (trainedUsers / allUsers.length) * 40 : 0;
-      const phiScore = phiLogs.length < 10 ? 30 : phiLogs.length < 50 ? 20 : 10;
+      const trainingScore = totalUsers > 0 ? (trainedUsers / totalUsers) * 40 : 0;
+      const phiScore = phiCount < 10 ? 30 : phiCount < 50 ? 20 : 10;
       const responseScore = 30; // Placeholder for data request response time
       const complianceScore = Math.round(trainingScore + phiScore + responseScore);
 
       setMetrics({
-        totalUsers: allUsers.length,
+        totalUsers,
         trainingCompleted: trainedUsers,
-        phiDetections: phiLogs.length,
-        dataRequests: dataRequests.length,
+        phiDetections: phiCount,
+        dataRequests: dataRequestCount,
         complianceScore
       });
     } catch (error) {

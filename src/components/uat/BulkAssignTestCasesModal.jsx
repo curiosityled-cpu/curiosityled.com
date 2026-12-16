@@ -39,9 +39,9 @@ export default function BulkAssignTestCasesModal({
 
   const loadUsers = async () => {
     try {
-      const allUsers = await base44.entities.User.list();
-      // Filter users by role - this is a simplified filter, adjust based on your actual role field
-      const filteredUsers = allUsers.filter(u => u.app_role === role || u.role === role);
+      const filteredUsers = await base44.entities.User.filter({
+        $or: [{ app_role: role }, { role }]
+      });
       setUsers(filteredUsers);
       setSelectedUsers([]);
     } catch (error) {

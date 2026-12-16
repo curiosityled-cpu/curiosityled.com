@@ -98,8 +98,9 @@ export default function MyJourneys() {
       }
 
       try {
-        const enrollmentsList = await base44.entities.JourneyEnrollment.list('-enrolled_date');
-        const userEnrollments = enrollmentsList.filter(e => e.user_email === user.email);
+        const userEnrollments = await base44.entities.JourneyEnrollment.filter(
+          { user_email: user.email }, '-enrolled_date'
+        );
         setEnrollments(userEnrollments || []);
       } catch (enrollError) {
         console.warn('Could not load enrollments:', enrollError);

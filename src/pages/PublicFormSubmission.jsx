@@ -40,10 +40,11 @@ export default function PublicFormSubmission() {
     try {
       const forms = await base44.entities.CustomForm.filter({
         public_access_enabled: true,
-        status: "published"
-      });
+        status: "published",
+        "public_access_config.token": token
+      }, undefined, 1);
 
-      const matchingForm = forms.find(f => f.public_access_config?.token === token);
+      const matchingForm = forms[0];
 
       if (!matchingForm) {
         setError("Form not found or access has been disabled");

@@ -51,8 +51,8 @@ export default function ManagerAdvisorPanel({ managerBundle, advisorEmail }) {
       const results = await base44.entities.HRBPIntervention.filter({
         hrbp_email: hrbpEmail,
         manager_email: managerEmail,
-      });
-      setInterventions(results.sort((a, b) => new Date(b.created_date) - new Date(a.created_date)));
+      }, '-created_date');
+      setInterventions(results);
     } catch (e) {
       console.warn("Could not fetch interventions:", e.message);
     } finally {
