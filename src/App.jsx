@@ -18,6 +18,7 @@ import LandingBPO from './pages/LandingBPO';
 import LandingHealthcare from './pages/LandingHealthcare';
 import LandingCoaching from './pages/LandingCoaching';
 import PrivacyPolicy from './pages/PrivacyPolicy';
+import Unsubscribe from './pages/Unsubscribe';
 import TermsOfService from './pages/TermsOfService';
 import OfferPage from './pages/OfferPage';
 import BpoOfferPage from './pages/BpoOfferPage';
@@ -198,6 +199,9 @@ const AuthenticatedApp = () => {
       {/* Public Journal — no login required so the nav link works for visitors */}
       <Route path="/blog" element={<Blog />} />
       <Route path="/blog/:slug" element={<BlogPost />} />
+
+      {/* Public email unsubscribe — token-gated, no login required */}
+      <Route path="/unsubscribe" element={<Unsubscribe />} />
 
       {/* Public pricing and packaging — no login required */}
       <Route path="/pricing" element={<Pricing />} />
