@@ -7,7 +7,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { saveCheckInToHistory } from "@/lib/checkInStore";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, Moon, ChevronRight, CheckCircle2, ChevronDown, ChevronUp, Plus } from "lucide-react";
+import { Loader2, Moon, Lock, ChevronRight, CheckCircle2, ChevronDown, ChevronUp, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CHECK_IN_PRESETS, SCALE_LABELS, withStandardMeasuresFallback } from "@/lib/checkInPresets";
 import { useCustomCheckInQuestions } from "@/hooks/useCustomCheckInQuestions";
@@ -231,7 +231,7 @@ function clearDraft(userEmail) {
   try { localStorage.removeItem(getDraftKey(userEmail)); } catch {}
 }
 
-export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goals = [], isActiveWindow = true, measures = DEFAULT_MEASURES, fallbackMeasures = DEFAULT_MEASURES }) {
+export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goals = [], isActiveWindow = true, locked = false, opensAtLabel = "", measures = DEFAULT_MEASURES, fallbackMeasures = DEFAULT_MEASURES }) {
   // The organisation the day belongs to, stamped on the record so the org's own
   // check-in reporting can see it. The record itself stays owner-only.
   const activeClientId = useActiveClientId();
@@ -321,7 +321,9 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
     // measures are back in play and the normal flow runs.
     if (MEASURES.length === 0) {
       if (customLoading) return;
-      fetchInitiatedRef.current = true;
+      // Only mark the flow as started once it is actually open: a card held
+      // closed must still fetch its questions the moment it unlocks.
+      fetchInitiatedRef.current = isActiveWindow;
       if (isActiveWindow && customQs.length > 0) {
         setStep(1);
         setCustomPending(true);
@@ -343,7 +345,8 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
     }
 
     if (!isActiveWindow) {
-      fetchInitiatedRef.current = true;
+      // Held closed: park on the planning step without marking the flow as
+      // started, so unlocking still fetches the evening questions.
       setStep(6);
       return;
     }
@@ -456,6 +459,29 @@ export default function EveningCheckIn({ onComplete, todayRecord, userEmail, goa
       }
     } catch (err) { console.error(err); }
   };
+
+  // The card is on the page all day, but it only opens at the evening time the
+  // organisation set in its check-in schedule.
+  if (locked && !alreadyDone) {
+    return (
+      <div className="ld-card px-5 py-3.5 flex items-center gap-3">
+        <div className="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center flex-shrink-0">
+          <Lock className="w-4 h-4 text-indigo-600" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-foreground">Evening check-in</p>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {opensAtLabel
+              ? `Opens at ${opensAtLabel} — your end-of-day reflection and Big 3 for tomorrow.`
+              : "Opens this evening — your end-of-day reflection and Big 3 for tomorrow."}
+          </p>
+        </div>
+        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex-shrink-0">
+          Locked
+        </span>
+      </div>
+    );
+  }
 
   if (showRetroactive) {
     // While proxying, the day belongs to the person being proxied, so the card

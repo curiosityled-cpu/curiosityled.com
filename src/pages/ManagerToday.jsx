@@ -61,6 +61,14 @@ function getFirstName(user) {
   return raw && raw.trim() && !raw.includes('@') ? raw.split(' ')[0] : 'there';
 }
 
+// "17:00" → minutes since midnight. Anything unreadable falls back to the
+// platform default, so a missing setting never closes a card for the day.
+function timeToMinutes(value, fallback) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(String(value ?? '').trim());
+  if (!match) return fallback;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
 export default function ManagerToday() {
   const { user } = useAuth();
   const activeClientId = useActiveClientId();
@@ -397,21 +405,37 @@ export default function ManagerToday() {
 
   const isMorningWindow = hour >= 5 && hour < 15;
   const isMiddayWindow = hour >= 11 && hour < 14;
-  const isEveningWindow = hour >= 15 || hour < 5;
 
   // The organisation's own choice of which check-ins run applies to everyone in
   // it, so an evening-only organisation is never offered a morning check-in.
   // An organisation that has never chosen keeps both, as before.
-  const checkInTypes = clientOrg?.settings?.check_in_config?.ic_automation_type || "both";
+  const checkInConfig = clientOrg?.settings?.check_in_config || {};
+  const checkInTypes = checkInConfig.ic_automation_type || "both";
   const runsMorning = checkInTypes !== "evening";
   const runsEvening = checkInTypes !== "morning";
 
-  // The two windows only cover the whole day between them. When an organisation
-  // runs just one type, its single card has no second card to hand over to, so it
-  // stays available all day instead of vanishing for the other type's window.
-  const showMorningCheckIn = (isMorningWindow || !runsEvening) && !todayRecord?.morning_completed;
+  // Every card is on the page from the start of the day: what waits is the
+  // notification, not the card. Only the evening check-in is held closed, until
+  // the time this organisation set in its check-in schedule.
+  const nowMinutes = timeToMinutes(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/New_York', hourCycle: 'h23', hour: '2-digit', minute: '2-digit'
+    }).format(new Date()),
+    hour * 60
+  );
+  const eveningOpensAt = timeToMinutes(checkInConfig.evening_send_time, 17 * 60);
+  const eveningOpen = nowMinutes >= eveningOpensAt;
+  const eveningOpensLabel = new Date(2000, 0, 1, Math.floor(eveningOpensAt / 60), eveningOpensAt % 60)
+    .toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+  const morningDone = !!todayRecord?.morning_completed;
+  const eveningDone = !!todayRecord?.evening_completed;
+
+  const showMorningCheckIn = runsMorning && !morningDone;
+  // Running both types, the evening card appears once the morning check-in is
+  // submitted; an evening-only organisation sees it from the start of the day.
+  const showEveningCheckIn = runsEvening && !eveningDone && (!runsMorning || morningDone);
   const showMiddayLoop = isMiddayWindow && !todayRecord?.midday_loop_completed;
-  const showEveningCheckIn = (isEveningWindow || !runsMorning) && !todayRecord?.evening_completed;
 
   const allDone = todayRecord?.morning_completed && todayRecord?.evening_completed;
   const hasHistoricalData = checkInHistory.length >= 1;
@@ -430,7 +454,7 @@ export default function ManagerToday() {
   // ── Zone 1 content (Today's Rhythm) ──
   const rhythmContent = (
     <>
-      {runsMorning && (showMorningCheckIn || todayRecord?.morning_completed) && (
+      {runsMorning && (showMorningCheckIn || morningDone) && (
         <MorningCheckIn
           todayRecord={todayRecord}
           userEmail={user?.email}
@@ -456,7 +480,7 @@ export default function ManagerToday() {
           </div>
         </div>
       )}
-      {runsEvening && (showEveningCheckIn || todayRecord?.evening_completed) && (
+      {runsEvening && (showEveningCheckIn || eveningDone) && (
         <EveningCheckIn
           todayRecord={todayRecord}
           userEmail={user?.email}
@@ -464,7 +488,9 @@ export default function ManagerToday() {
           measures={preset.measures}
           fallbackMeasures={standardMeasures}
           onComplete={handleCheckInComplete}
-          isActiveWindow={isEveningWindow}
+          isActiveWindow={eveningOpen}
+          locked={!eveningOpen}
+          opensAtLabel={eveningOpensLabel}
         />
       )}
       {!!user?.email && (
