@@ -198,6 +198,8 @@ const emptyAggregates = () => ({
   kpis: [],
 });
 
+// A manager's own tree is read inside the organisation the screen is working
+// in, so the reporting line and the frontline roster always belong together.
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -332,6 +334,24 @@ export default async function (req) {
       hierarchy: [],
       team_pulse: null,
     };
+
+    // A manager in a delivery operation often leads frontline staff who never
+    // log in. The roster is their team even when no registered person reports
+    // to them, so the tree is built from the roster instead of answering with
+    // an empty card.
+    if (scopeEmails.length === 0 && scopeType === "vertical") {
+      const icRows = await base44.asServiceRole.entities.ICRoster
+        .filter({ is_active: true, manager_email: currentUser.email }, "-created_date", 200)
+        .catch(() => []);
+      const frontlineEmails = (icRows || [])
+        .filter((ic: any) => !clientId || ic.client_id === clientId)
+        .map((ic: any) => ic.email)
+        .filter(Boolean);
+      if (frontlineEmails.length > 0) {
+        scopeEmails = frontlineEmails;
+        base.scope_size = scopeEmails.length;
+      }
+    }
 
     if (scopeEmails.length === 0) {
       return Response.json(base);
