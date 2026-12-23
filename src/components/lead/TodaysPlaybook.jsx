@@ -16,7 +16,6 @@ import Big3QuickSet from "@/components/lead/Big3QuickSet";
 import DecisionJournalCard from "@/components/lead/DecisionJournalCard";
 import PlaybookInsights from "@/components/lead/PlaybookInsights";
 import LeadCard from "@/components/lead/ui/LeadCard";
-import TeamReadLine from "@/components/lead/TeamReadLine";
 import { toast } from "sonner";
 
 // ─── Big 3 item with status toggle ───────────────────────────────────────────
@@ -174,7 +173,7 @@ function DecisionLoopItem({ decision, onOutcomeSaved, onOpenAtreus }) {
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
-export default function TodaysPlaybook({ pulse, todayRecord, yesterdayBig3 = [], trends, goals, assignments, pulses, pendingDecisions = [], topPattern, crossToolData, teamRead = null, insight, hasInAppPatterns = false, onDecisionCommitted, onDecisionOutcomeSaved, onOpenAtreus, onRefresh, onBig3Saved, userEmail, isMorningWindow }) {
+export default function TodaysPlaybook({ pulse, todayRecord, yesterdayBig3 = [], trends, goals, assignments, pulses, pendingDecisions = [], topPattern, crossToolData, insight, hasInAppPatterns = false, onDecisionCommitted, onDecisionOutcomeSaved, onOpenAtreus, onRefresh, onBig3Saved, userEmail, isMorningWindow }) {
   const [loopExpanded, setLoopExpanded] = useState(() => {
     try { const s = localStorage.getItem("cl_collapse_playbook_loop"); return s !== null ? JSON.parse(s) : true; } catch { return true; }
   });
@@ -230,17 +229,6 @@ export default function TodaysPlaybook({ pulse, todayRecord, yesterdayBig3 = [],
       {/* ── Content area ─────────────────────────────────────────────── */}
       {playbookExpanded && (
       <div className="px-5 pb-5 space-y-4 border-t border-[var(--ld-border)] pt-4">
-
-        {/* ── The team's week, beside your own ───────────────────────── */}
-        {teamRead && (
-          <TeamReadLine
-            items={[
-              { value: `${teamRead.participation}%`, label: "of team checked in" },
-              { value: teamRead.checkins, label: "check-ins" },
-              { value: `${teamRead.goalsPct}%`, label: "goals complete" },
-            ]}
-          />
-        )}
 
         {/* ── BIG 3 block ────────────────────────────────────────────── */}
         <div className="border-t border-[var(--ld-border)] pt-3 first:border-t-0 first:pt-0">

@@ -67,7 +67,7 @@ function SectionLink({ to, label }) {
   );
 }
 
-export default function TalentScorecard({ kpis = [], cascadedGoals = [], goals = [], teamRead = null }) {
+export default function TalentScorecard({ kpis = [], cascadedGoals = [], goals = [] }) {
   const { user } = useAuth();
   const activeClientId = useActiveClientId();
   const [kpiExpanded, setKpiExpanded] = useState(() => {
@@ -108,7 +108,7 @@ export default function TalentScorecard({ kpis = [], cascadedGoals = [], goals =
   const activeGoals = goals.filter(g => g.status === "active" && g.goal_type !== "kpi");
   const hasPerfData = topKpis.length > 0 || activeCascaded.length > 0 || activeGoals.length > 0;
   const hasDevData = devStats.journeys > 0 || devStats.learning > 0 || devStats.experiences > 0;
-  const hasAnyData = hasPerfData || hasDevData || !!teamRead;
+  const hasAnyData = hasPerfData || hasDevData;
 
   return (
     <LeadCard padded={false} className="overflow-hidden">
@@ -145,35 +145,6 @@ export default function TalentScorecard({ kpis = [], cascadedGoals = [], goals =
               <span className="text-muted-foreground/30">·</span>
               <SectionLink to="/my-development" label="Set up development" />
             </div>
-          </div>
-        )}
-
-        {/* ── Your team ──────────────────────────────────────────────── */}
-        {teamRead && (
-          <div className="border-t border-[var(--ld-border)] pt-3 first:border-t-0 first:pt-0">
-            <div className="flex items-center justify-between">
-              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Your team</p>
-              <SectionLink to="/team" label="Open" />
-            </div>
-            <div className="grid grid-cols-3 gap-2 mt-2">
-              <div>
-                <p className="text-sm font-semibold text-[var(--ld-text)]">{teamRead.participation}%</p>
-                <p className="text-[9px] text-muted-foreground uppercase tracking-wide">Checked in</p>
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-[var(--ld-text)]">{teamRead.checkins}</p>
-                <p className="text-[9px] text-muted-foreground uppercase tracking-wide">Check-ins</p>
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-[var(--ld-text)]">{teamRead.goalsDone}/{teamRead.goalsTotal}</p>
-                <p className="text-[9px] text-muted-foreground uppercase tracking-wide">Goals done</p>
-              </div>
-            </div>
-            {teamRead.kpis.length > 0 && (
-              <div className="divide-y divide-border/40 mt-2">
-                {teamRead.kpis.slice(0, 3).map((k) => <KpiRow key={k.id} kpi={k} />)}
-              </div>
-            )}
           </div>
         )}
 

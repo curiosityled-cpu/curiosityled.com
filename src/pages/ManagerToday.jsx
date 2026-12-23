@@ -30,9 +30,7 @@ import { runBpoPatternEngine } from "@/components/patterns/bpoPatternEngine";
 import TodaysPlaybook from "@/components/lead/TodaysPlaybook";
 import CheckInTrendDashboard from "@/components/patterns/CheckInTrendDashboard";
 import TalentScorecard from "@/components/lead/TalentScoreCard";
-import TeamReadLine from "@/components/lead/TeamReadLine";
 import TeamOverviewSection from "@/components/team/TeamOverviewSection";
-import useTeamRead from "@/hooks/useTeamRead";
 import DecisionJournalCard from "@/components/lead/DecisionJournalCard";
 import { useActiveClientId } from "@/components/contexts/ClientContext";
 
@@ -387,8 +385,18 @@ export default function ManagerToday() {
     enabled: !!user?.email, staleTime: 5 * 60 * 1000,
   });
 
-  // The team's aggregates sit beside the viewer's own numbers in the cards below.
-  const { rollup: teamRollup, teamRead } = useTeamRead();
+  const { data: teamRollup } = useQuery({
+    queryKey: ["teamRollup", user?.email, activeClientId],
+    queryFn: async () => {
+      const res = await base44.functions.invoke(
+        "getTeamRollup",
+        activeClientId ? { client_id: activeClientId } : {}
+      );
+      return res.data;
+    },
+    enabled: !!user?.email,
+    staleTime: 60_000,
+  });
 
   const firstName = getFirstName(user);
   const hour = parseInt(new Intl.DateTimeFormat('en-US', {
@@ -497,7 +505,6 @@ export default function ManagerToday() {
           pendingDecisions={pendingDecisions}
           topPattern={topPattern}
           crossToolData={crossToolData}
-          teamRead={teamRead}
           insight={insight}
           hasInAppPatterns={inAppPatternsForCrossTool.length > 0}
           onDecisionCommitted={refetchDecisions}
@@ -535,20 +542,6 @@ export default function ManagerToday() {
   // ── Zone 3 content (Reflect) ──
   const reflectContent = (
     <>
-      {teamRead && (
-        <TeamReadLine
-          items={[
-            { value: `${teamRead.participation}%`, label: "of team checked in" },
-            { value: teamRead.checkins, label: "check-ins" },
-            {
-              value: teamRead.lastCheckIn
-                ? new Date(`${teamRead.lastCheckIn}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })
-                : null,
-              label: "last check-in",
-            },
-          ]}
-        />
-      )}
       <CheckInTrendDashboard checkIns={(() => {
         const ids = new Set(checkInHistory.map(r => r.check_in_date));
         const hasToday = ids.has(todayET);
@@ -596,7 +589,7 @@ export default function ManagerToday() {
         </div>
 
         <div className="space-y-4">
-          <TalentScorecard kpis={kpis} cascadedGoals={cascadedGoals} goals={goals} teamRead={teamRead} />
+          <TalentScorecard kpis={kpis} cascadedGoals={cascadedGoals} goals={goals} />
           <ZoneCard
             title="Reflect"
             icon={Lightbulb}

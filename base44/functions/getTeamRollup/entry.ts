@@ -198,8 +198,6 @@ const emptyAggregates = () => ({
   kpis: [],
 });
 
-// A manager's own tree is read inside the organisation the screen is working
-// in, so the reporting line and the frontline roster always belong together.
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -335,26 +333,6 @@ export default async function (req) {
       team_pulse: null,
     };
 
-    // A manager in a delivery operation often leads frontline staff who never
-    // log in. The roster is their team even when no registered person reports
-    // to them, so the tree is built from the roster instead of answering with
-    // no card at all.
-    let rosterOnlyTeam = false;
-    if (scopeEmails.length === 0) {
-      const icRows = await base44.asServiceRole.entities.ICRoster
-        .filter({ is_active: true, manager_email: currentUser.email }, "-created_date", 200)
-        .catch(() => []);
-      const frontlineEmails = (icRows || [])
-        .filter((ic: any) => !clientId || ic.client_id === clientId)
-        .map((ic: any) => ic.email)
-        .filter(Boolean);
-      if (frontlineEmails.length > 0) {
-        scopeEmails = frontlineEmails;
-        base.scope_size = scopeEmails.length;
-        rosterOnlyTeam = true;
-      }
-    }
-
     if (scopeEmails.length === 0) {
       return Response.json(base);
     }
@@ -362,12 +340,11 @@ export default async function (req) {
     const emailIn = { $in: scopeEmails };
 
     // ── Fetch all scoped data in parallel ──────────────────────────────
-    const [goalsRaw, journeysRaw, assessmentsRaw, checkinsRaw, dailyCheckinsRaw, learnerProgressRaw, kpisScoped] = await Promise.all([
+    const [goalsRaw, journeysRaw, assessmentsRaw, checkinsRaw, learnerProgressRaw, kpisScoped] = await Promise.all([
       base44.asServiceRole.entities.Goal.filter({ created_by: emailIn }, "-created_date", 500),
       base44.asServiceRole.entities.JourneyEnrollment.filter({ user_email: emailIn }, "-created_date", 500),
       base44.asServiceRole.entities.Assessment.filter({ email: emailIn }, "-submission_ts", 500),
       base44.asServiceRole.entities.WeeklyCheckIn.filter({ employee_email: emailIn }, "-week_of", 500),
-      base44.asServiceRole.entities.DailyCheckIn.filter({ user_email: emailIn }, "-check_in_date", 500),
       base44.asServiceRole.entities.LearnerProgress.filter({ user_email: emailIn }, "-created_date", 500),
       role === "Platform Admin"
         ? base44.asServiceRole.entities.KPI.list(500).then((rows) => inTenant(rows))
@@ -381,20 +358,7 @@ export default async function (req) {
     const goals = inTenant(goalsRaw);
     const journeys = inTenant(journeysRaw);
     const assessments = inTenant(assessmentsRaw);
-    // The daily rhythm writes DailyCheckIn (one row a day, morning or evening);
-    // the older weekly reflection writes WeeklyCheckIn. Both are the person's own
-    // check-in record, so they are read together and normalised to one shape
-    // before anything is counted — reading only the weekly table made an
-    // organisation that checks in daily look like it had never checked in, and
-    // every card built on that count read zero.
-    const checkins = inTenant([
-      ...(checkinsRaw || []),
-      ...(dailyCheckinsRaw || []).map((c: any) => ({
-        ...c,
-        employee_email: c.user_email,
-        week_of: c.check_in_date,
-      })),
-    ]);
+    const checkins = inTenant(checkinsRaw);
     const learnerProgress = inTenant(learnerProgressRaw);
     const kpisRaw = kpisScoped;
 
@@ -547,7 +511,7 @@ export default async function (req) {
     if (detailLevel !== "aggregated") {
       const rootEmail = currentUser.email;
       const scopedUsers = allUsers.filter(
-        (u) => u.email && (scopeEmails.includes(u.email) || ((scopeType === "vertical" || rosterOnlyTeam) && u.email === rootEmail))
+        (u) => u.email && (scopeEmails.includes(u.email) || (scopeType === "vertical" && u.email === rootEmail))
       );
       const byEmail = new Map(scopedUsers.map((u) => [u.email, u]));
       const parentOf = new Map<string, string | null>();
@@ -721,9 +685,7 @@ export default async function (req) {
           goals: { total: 0, completed: 0, in_progress: 0, avg_progress: 0 },
           journeys: { enrolled: 0, in_progress: 0, completed: 0 },
           assessments: { count: 0, latest_overall_pct: null },
-          checkins: {
-            submitted_count: checkins.filter((c) => c.employee_email === ic.email).length,
-          },
+          checkins: { submitted_count: 0 },
           learner_progress: { started: 0, completed: 0, in_progress: 0 },
           kpis: [],
         };
