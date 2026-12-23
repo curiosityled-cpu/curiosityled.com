@@ -11,6 +11,8 @@
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Loader2, ChevronRight, ChevronLeft, Plus } from "lucide-react";
+import TeamReadLine from "@/components/lead/TeamReadLine";
+import useTeamRead from "@/hooks/useTeamRead";
 
 function NumberInput({ q, value, onChange }) {
   return (
@@ -160,6 +162,7 @@ export default function CustomQuestionsCard({
   icon,
 }) {
   const [index, setIndex] = useState(0);
+  const { teamRead } = useTeamRead();
   if (questions.length === 0) return null;
 
   const q = questions[Math.min(index, questions.length - 1)];
@@ -240,6 +243,15 @@ export default function CustomQuestionsCard({
           value={notes?.[key]}
           onChange={(v) => onNoteChange?.(key, v)}
         />
+
+        {teamRead && (
+          <TeamReadLine
+            items={[
+              { value: `${teamRead.participation}%`, label: "of team checked in" },
+              { value: teamRead.checkins, label: "check-ins" },
+            ]}
+          />
+        )}
 
         <div className="flex gap-2 pt-1">
           {index > 0 && (
