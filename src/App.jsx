@@ -52,6 +52,7 @@ import GrowthStrategyBrief from './pages/GrowthStrategyBrief';
 import Pricing from './pages/Pricing';
 import Explore from './pages/Explore';
 import TenantCleanup from './pages/TenantCleanup';
+import DemoConsole from './pages/DemoConsole';
 
 
 import LeadershipIntelligenceHub from './pages/LeadershipIntelligenceHub';
@@ -299,6 +300,8 @@ const AuthenticatedApp = () => {
       <Route path="/growth-brief" element={<PlatformAdminOnly><MVPPage><GrowthStrategyBrief /></MVPPage></PlatformAdminOnly>} />
       {/* Tenant rollout console — Platform Admin only */}
       <Route path="/TenantCleanup" element={<PlatformAdminOnly><MVPPage><TenantCleanup /></MVPPage></PlatformAdminOnly>} />
+      {/* Demonstration console — Platform Admin only */}
+      <Route path="/demo-console" element={<PlatformAdminOnly><MVPPage><DemoConsole /></MVPPage></PlatformAdminOnly>} />
       <Route path="/teams-integration" element={<PlatformAdminOnly><MVPPage><TeamsIntegration /></MVPPage></PlatformAdminOnly>} />
       <Route path="/integrations" element={<MVPPage><IntegrationLibrary /></MVPPage>} />
       <Route path="/integrations/homebase" element={<MVPPage><HomebaseIntegration /></MVPPage>} />

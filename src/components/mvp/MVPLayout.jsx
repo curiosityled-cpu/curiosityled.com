@@ -9,7 +9,7 @@ import {
   Brain, Target, Home, BarChart2, Users, LogOut, Menu, X,
   ChevronRight, ChevronLeft, Bell, User, ArrowLeft,
   Settings, Shield, ShieldCheck, UserCog, Dumbbell, Sun, Moon, ChevronDown, FolderOpen,
-  ClipboardList, Layers, Network, GraduationCap, PenLine, Lock, Bot, LifeBuoy, Plug } from "lucide-react";
+  ClipboardList, Layers, Network, GraduationCap, PenLine, Lock, Bot, LifeBuoy, Plug, FlaskConical } from "lucide-react";
 import { useModuleAccess, PATH_MODULE_KEY } from "@/lib/moduleAccess";
 import { useTheme } from "@/lib/ThemeContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -250,11 +250,14 @@ function MVPLayoutInner({ children }) {
   // Platform Admin surface, reached through this single entry. The Microsoft
   // tenant (Teams) console lives inside the integration library, not here.
   const supportHubNavItem = { label: 'Support Hub', path: '/support-hub', icon: LifeBuoy };
+  // The demonstration console is where the synthetic walkthrough tenants are
+  // rebuilt and reshaped before a prospect sees them.
+  const demoNavItem = { label: 'Demo Console', path: '/demo-console', icon: FlaskConical };
   const extraNavItems = [
-    ...(isPlatformAdminRole ? [blogNavItem, supportHubNavItem] : []),
+    ...(isPlatformAdminRole ? [blogNavItem, supportHubNavItem, demoNavItem] : []),
     helpNavItem,
   ];
-  const hiddenNavPaths = isPlatformAdminRole ? [] : [blogNavItem.path, supportHubNavItem.path];
+  const hiddenNavPaths = isPlatformAdminRole ? [] : [blogNavItem.path, supportHubNavItem.path, demoNavItem.path];
   const hasNavGroup = rawNavItems.some(item => item.group);
   const navItems = rawNavItems
     .map(item => item.group

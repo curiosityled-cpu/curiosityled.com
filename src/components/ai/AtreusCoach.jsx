@@ -34,6 +34,8 @@ import WorkflowSuggestionsPanel from "./WorkflowSuggestionsPanel";
 import { buildAtreusSystemPrompt } from "./atreusSystemPrompt";
 import PostConversationDebrief from "@/components/checkin/PostConversationDebrief";
 import { useAtreusMemoryWriter } from "./useAtreusMemoryWriter";
+import useAtreusVoice from "@/hooks/useAtreusVoice";
+import AtreusVoiceControls from "./AtreusVoiceControls";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -110,6 +112,31 @@ export default function AtreusCoach({
   const [uploadingFile, setUploadingFile] = useState(false);
   const fileInputRef = useRef(null);
   const updateTimeoutRef = useRef(null);
+
+  // Voice is an added way in and an added way out. A transcript lands in the
+  // composer rather than sending itself, so the person can correct a misheard
+  // word before Atreus acts on it.
+  const voiceState = useAtreusVoice({
+    onTranscript: ({ text }) => {
+      if (text) setInputValue(text);
+    },
+  });
+  const voiceRef = useRef(voiceState);
+  voiceRef.current = voiceState;
+  const lastSpokenRef = useRef(null);
+
+  // When the person has asked for replies to be read aloud, the newest
+  // assistant message is spoken once — never re-read on a re-render, and never
+  // while Atreus is still writing.
+  useEffect(() => {
+    if (!voiceRef.current.speakReplies || isTyping) return;
+    const last = messages[messages.length - 1];
+    if (!last || last.role !== "assistant" || !last.content) return;
+    const key = `${last.timestamp || ""}|${String(last.content).slice(0, 48)}`;
+    if (lastSpokenRef.current === key) return;
+    lastSpokenRef.current = key;
+    voiceRef.current.speak(last.content);
+  }, [messages, isTyping]);
 
   const handleApiCall = async (apiFunc, priority = 'normal') => queueRequest(apiFunc, priority);
 
@@ -1369,6 +1396,20 @@ export default function AtreusCoach({
                       </div>
                     )}
                     
+                    {/* Voice: speak to Atreus, or have it read the reply aloud */}
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <p className="truncate text-[11px] text-muted-foreground">
+                        {voiceState.error
+                          ? voiceState.error
+                          : voiceState.listening
+                            ? "Listening — speak, then it lands in the box below."
+                            : voiceState.speaking
+                              ? "Atreus is speaking."
+                              : ""}
+                      </p>
+                      <AtreusVoiceControls voiceState={voiceState} disabled={isTyping} />
+                    </div>
+
                     <div className="flex gap-2">
                       <input
                         ref={fileInputRef}

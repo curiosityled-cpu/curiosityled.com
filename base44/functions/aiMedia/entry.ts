@@ -11,6 +11,14 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
 const MAX_DESCRIPTION = 300;
 const MAX_NARRATION = 600;
+// A spoken Atreus reply is a paragraph or two, not a document. The cap keeps a
+// single request cheap and keeps the wait short enough to feel like speech
+// rather than a download.
+const MAX_SPOKEN = 1200;
+
+// The voices a person may choose from. Naming them here means the browser can
+// only ever ask for a voice that exists — it never supplies a raw model string.
+const ATREUS_VOICES = ['river', 'honey', 'sunny', 'storm', 'spark'];
 
 const budget = new Map<string, number[]>();
 function withinBudget(email: string, limit: number) {
@@ -64,6 +72,25 @@ export default async function (req: Request): Promise<Response> {
           language_code: 'en',
         });
         return Response.json({ url });
+      }
+
+      case 'atreus_voice': {
+        // A user asking Atreus to read a reply out loud. The voice is chosen from
+        // the catalogue above, never passed through, and the text is bounded.
+        if (!withinBudget(user.email, 200)) {
+          return Response.json({ error: 'Too many spoken replies — try again shortly.' }, { status: 429 });
+        }
+        const spoken = String(input.text || '').trim().slice(0, MAX_SPOKEN);
+        if (!spoken) {
+          return Response.json({ error: 'Text is required' }, { status: 400 });
+        }
+        const voice = ATREUS_VOICES.includes(String(input.voice)) ? String(input.voice) : 'honey';
+        const { url } = await core.GenerateSpeech({
+          text: spoken,
+          voice,
+          language_code: 'en',
+        });
+        return Response.json({ url, voice });
       }
 
       default:

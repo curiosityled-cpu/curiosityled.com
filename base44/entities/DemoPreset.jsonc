@@ -1,0 +1,118 @@
+{
+  "name": "DemoPreset",
+  "type": "object",
+  "description": "The card configuration a synthetic demonstration tenant is being shown with. One record per tenant. Kept as a record rather than a constant so a walkthrough can be reshaped without a deploy, and so the configuration in force during a demonstration can always be read back afterwards.",
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "description": "ID of the client (tenant) this configuration belongs to. Canonical tenant partition key."
+    },
+    "preset_key": {
+      "type": "string",
+      "enum": [
+        "full",
+        "manager_essentials",
+        "talent_lens",
+        "team_first"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "purple",
+        "green"
+      ],
+      "default": "full",
+      "description": "Which card configuration the Lead surface shows. 'full' is the untouched product."
+    },
+    "hidden_sections": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Lead sections this configuration hides, e.g. 'scorecard'. Stored explicitly so the shape on screen is reproducible from the record alone."
+    },
+    "default_scope": {
+      "type": "string",
+      "enum": [
+        "mine",
+        "team"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "default": "mine",
+      "description": "Which side of the My Day / Team's Day toggle the surface opens on."
+    },
+    "updated_by_email": {
+      "type": "string",
+      "description": "Administrator who last changed this configuration."
+    }
+  },
+  "required": [
+    "client_id",
+    "preset_key"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.client_id": "{{user.data.client_id}}"
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "data.app_role": "Platform Admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,267 @@
+{
+  "name": "JourneyDraft",
+  "type": "object",
+  "description": "A development journey Atreus has proposed and the person is still reviewing. It exists so a journey can be shaped, edited component by component, and left alone, without anything being created in the person's development until they approve it. Approval is recorded here as well as acted on, so what was agreed can always be read back.",
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "description": "ID of the client (tenant) this draft belongs to. Canonical tenant partition key."
+    },
+    "user_email": {
+      "type": "string",
+      "description": "The person whose development this journey is for."
+    },
+    "title": {
+      "type": "string",
+      "description": "What the journey is called, in the person's own terms where possible."
+    },
+    "goal": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "What the person said they want to get better at, in their words."
+    },
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "conversation",
+        "uploaded_resource",
+        "link",
+        "library"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "teal",
+        "gray"
+      ],
+      "default": "conversation",
+      "description": "How the journey started. An uploaded source is kept as a reference so the activities can be traced back to what the person supplied."
+    },
+    "source_refs": {
+      "type": "array",
+      "description": "The material the journey was built from. A file is stored privately and only named here; a link keeps its address.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "file",
+              "link",
+              "note"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "file_uri": {
+            "type": "string",
+            "description": "Private storage reference. Never a public URL."
+          },
+          "url": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      }
+    },
+    "rationale": {
+      "type": "string",
+      "maxLength": 3000,
+      "description": "Why the journey is shaped this way, in plain language, so the person can disagree with the reasoning rather than only the output."
+    },
+    "components": {
+      "type": "array",
+      "description": "The journey, one editable step at a time. Each step says what it is, why it is there, and what approving it would commit to.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "order": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "resource",
+              "course",
+              "conversation",
+              "knowledge_check",
+              "practice",
+              "offline_experience",
+              "reflection",
+              "assessment"
+            ],
+            "enumColors": [
+              "blue",
+              "indigo",
+              "purple",
+              "amber",
+              "teal",
+              "green",
+              "gray",
+              "pink"
+            ],
+            "description": "What kind of development this step is."
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string",
+            "description": "Why this step is in the journey, tied to the source or the goal."
+          },
+          "duration_minutes": {
+            "type": "number"
+          },
+          "week": {
+            "type": "number",
+            "description": "Which week of the journey this step sits in, so the whole thing has a shape rather than a list."
+          },
+          "resource_id": {
+            "type": "string",
+            "description": "Library resource this step uses, when it uses one."
+          },
+          "url": {
+            "type": "string"
+          },
+          "evidence_basis": {
+            "type": "string",
+            "enum": [
+              "library",
+              "supplied_source",
+              "ai_suggested"
+            ],
+            "enumColors": [
+              "green",
+              "blue",
+              "amber"
+            ],
+            "default": "ai_suggested",
+            "description": "Whether this step comes from the tenant's own library, from material the person supplied, or is Atreus's suggestion. The person is entitled to know which."
+          },
+          "reminder": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether approving this step should also schedule a reminder."
+          },
+          "scheduled_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "removed": {
+            "type": "boolean",
+            "default": false,
+            "description": "Set when the person removed this step. Kept rather than deleted so the edit history reads honestly."
+          },
+          "edited": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether the person changed this step after Atreus proposed it."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title"
+        ]
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "approved",
+        "discarded"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "gray"
+      ],
+      "default": "draft",
+      "description": "draft \u2014 still being shaped, nothing committed; approved \u2014 the person accepted it and the commitments were applied; discarded \u2014 set aside, kept for reference."
+    },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "applied_summary": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Exactly what approval created: the journey, the enrolments, the assigned learning, the offline commitments, and the reminders. Written once, so the person can see what actually happened rather than what was intended."
+    },
+    "journey_id": {
+      "type": "string",
+      "description": "The Journey created when this draft was approved."
+    }
+  },
+  "required": [
+    "client_id",
+    "user_email",
+    "title",
+    "goal",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "$and": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "data.client_id": "{{user.data.client_id}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "Super Administrator"
+              }
+            },
+            {
+              "data.client_id": "{{user.data.client_id}}"
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "data.user_email": "{{user.email}}"
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "data.app_role": "Platform Admin"
+          }
+        }
+      ]
+    }
+  }
+}
