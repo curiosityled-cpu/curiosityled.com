@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { toSpoken } from "@/lib/speechText";
 
 /**
  * Speaks the walkthrough's narration.
@@ -17,7 +18,9 @@ import { base44 } from "@/api/base44Client";
 
 // The voice is chosen server-side in the `aiMedia` function, so the browser can
 // never ask for one that does not exist. It is Honey — warm and soft.
-const CACHE_KEY = "cl-demo-narration-v2";
+// v3: the name is pronounced "ah-TRAY-us", so clips cached before that change
+// are not replayed.
+const CACHE_KEY = "cl-demo-narration-v3";
 const NATURAL = /(natural|samantha|ava|aria|jenny|allison|serena|karen|google us english|enhanced)/i;
 
 const memo = new Map();
@@ -140,7 +143,7 @@ export default function useNarration() {
     (text, token) => {
       if (!deviceSupported) return;
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
+      const utterance = new SpeechSynthesisUtterance(toSpoken(text));
       if (voiceRef.current) utterance.voice = voiceRef.current;
       utterance.rate = 0.97;
       utterance.pitch = 1;

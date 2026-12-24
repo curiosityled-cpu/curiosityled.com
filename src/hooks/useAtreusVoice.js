@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { readVoicePreference, writeVoicePreference, toSpeakableText } from "@/lib/atreusVoices";
+import { toSpoken } from "@/lib/speechText";
 
 /**
  * Atreus, out loud.
@@ -53,7 +54,7 @@ export default function useAtreusVoice({ onTranscript } = {}) {
       setSpeaking(false);
       return;
     }
-    const utterance = new window.SpeechSynthesisUtterance(text);
+    const utterance = new window.SpeechSynthesisUtterance(toSpoken(text));
     utterance.rate = 1;
     utterance.pitch = 1;
     const available = window.speechSynthesis.getVoices() || [];

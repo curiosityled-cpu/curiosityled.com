@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { speakable } from '../../shared/speechText.ts';
 
 /**
  * Generated media — course thumbnails and walkthrough narration.
@@ -69,7 +70,7 @@ export default async function (req: Request): Promise<Response> {
         // The walkthrough is narrated in Honey — the warm female voice the
         // public demo was written for.
         const { url } = await core.GenerateSpeech({
-          text: line,
+          text: speakable(line),
           voice: 'honey',
           language_code: 'en',
         });
@@ -89,7 +90,7 @@ export default async function (req: Request): Promise<Response> {
         // Storm — the male voice Atreus speaks in unless the person picks another.
         const voice = ATREUS_VOICES.includes(String(input.voice)) ? String(input.voice) : 'storm';
         const { url } = await core.GenerateSpeech({
-          text: spoken,
+          text: speakable(spoken),
           voice,
           language_code: 'en',
         });
