@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { spokenForm } from "@/lib/speechPronunciation";
 
 /**
  * Speaks the walkthrough's narration.
@@ -17,7 +18,8 @@ import { base44 } from "@/api/base44Client";
 
 // The voice is chosen server-side in the `aiMedia` function, so the browser can
 // never ask for one that does not exist. It is Honey — warm and soft.
-const CACHE_KEY = "cl-demo-narration-v2";
+// v3: the name is now spoken as "Ah tray us", so earlier clips are not reused.
+const CACHE_KEY = "cl-demo-narration-v3";
 const NATURAL = /(natural|samantha|ava|aria|jenny|allison|serena|karen|google us english|enhanced)/i;
 
 const memo = new Map();
@@ -220,12 +222,14 @@ export default function useNarration() {
       if (!unlocked) return;
 
       setSpeaking(true);
+      // The voice reads the name as it should be heard, not as it is written.
+      const spoken = spokenForm(text);
       try {
         // Generated audio comes from the backend, which owns the voice and the
         // budget. Anonymous visitors fall back to the device voice below.
         const { data: result } = await base44.functions.invoke('aiMedia', {
           task: 'narration',
-          input: { text },
+          input: { text: spoken },
         });
         if (token !== tokenRef.current) return;
         if (!result?.url) throw new Error("no audio returned");
@@ -233,7 +237,7 @@ export default function useNarration() {
         play(result.url, token, text);
       } catch {
         if (token !== tokenRef.current) return;
-        speakDevice(text, token);
+        speakDevice(spoken, token);
       }
     },
     [play, speakDevice, stop]

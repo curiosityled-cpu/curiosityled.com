@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { readVoicePreference, writeVoicePreference, toSpeakableText } from "@/lib/atreusVoices";
+import { spokenForm } from "@/lib/speechPronunciation";
 
 /**
  * Atreus, out loud.
@@ -72,7 +73,8 @@ export default function useAtreusVoice({ onTranscript } = {}) {
 
   const speak = useCallback(
     async (markdown) => {
-      const text = toSpeakableText(markdown);
+      // The voice reads the name as it should be heard, not as it is written.
+      const text = spokenForm(toSpeakableText(markdown));
       if (!text) return;
       stopSpeaking();
       setSpeaking(true);
