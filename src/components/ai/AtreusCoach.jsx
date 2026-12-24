@@ -1241,6 +1241,9 @@ export default function AtreusCoach({
               </div>
             </div>
             <div className="flex items-center gap-0.5 md:gap-1 flex-shrink-0">
+              <Button variant="ghost" size="icon" onClick={() => setShowJourneyStudio(true)} className="text-white hover:bg-white/20 h-8 w-8 md:h-9 md:w-9" title="Build a development journey">
+                <Wand2 className="w-3 h-3 md:w-4 md:h-4" />
+              </Button>
               <Button variant="ghost" size="icon" onClick={startNewConversation} className="text-white hover:bg-white/20 h-8 w-8 md:h-9 md:w-9" title="New chat">
                 <Plus className="w-3 h-3 md:w-4 md:h-4" />
               </Button>
@@ -1289,6 +1292,7 @@ export default function AtreusCoach({
                     ];
                     return [
                       { label: 'Debrief Conversation', icon: MessageSquare, isAction: true, onAction: () => setShowDebrief(true) },
+                      { label: 'Build a Journey', icon: Wand2, isAction: true, onAction: () => setShowJourneyStudio(true) },
                       { label: 'Create Plan', icon: Map, prompt: `Create a focused development plan for me. Context: page=${pageType}, role=${appRole || 'User'}, name=${context?.user_name || user?.full_name || 'user'}. Goals: ${JSON.stringify(context?.visible_data_summary?.active_goals || context?.current_goals || null)}. Assessment: ${JSON.stringify(context?.page_specific_insights?.assessment_summary || context?.assessment_summary || null)}.` },
                       { label: 'Prep Conversation', icon: MessageSquare, prompt: `Help me prepare for an upcoming leadership conversation. Context: page=${pageType}, role=${appRole || 'User'}. Recent activity: ${JSON.stringify(context?.activity_summary || context?.recent_activity || null)}. Goals context: ${JSON.stringify(context?.visible_data_summary || null)}.` },
                       { label: 'Review Progress', icon: TrendingUp, prompt: `Review my current progress across goals and learning. Context: page=${pageType}, role=${appRole || 'User'}, name=${context?.user_name || user?.full_name || 'user'}. Learning progress: ${JSON.stringify(context?.learning_progress || null)}. Visible data: ${JSON.stringify(context?.visible_data_summary || null)}.` },
