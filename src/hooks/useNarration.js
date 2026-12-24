@@ -17,7 +17,7 @@ import { base44 } from "@/api/base44Client";
 
 // The voice is chosen server-side in the `aiMedia` function, so the browser can
 // never ask for one that does not exist. It is Honey — warm and soft.
-const CACHE_KEY = "cl-demo-narration-v3";
+const CACHE_KEY = "cl-demo-narration-v2";
 const NATURAL = /(natural|samantha|ava|aria|jenny|allison|serena|karen|google us english|enhanced)/i;
 
 const memo = new Map();
@@ -140,11 +140,7 @@ export default function useNarration() {
     (text, token) => {
       if (!deviceSupported) return;
       window.speechSynthesis.cancel();
-      // The device voice must say the product name the same way the generated
-      // voice does, so it is handed the phonetic spelling rather than the word.
-      const utterance = new SpeechSynthesisUtterance(
-        text.replace(/\bAtreus('s|’s)?\b/g, (_m, possessive) => (possessive ? "Ah-tray-us’s" : "Ah-tray-us"))
-      );
+      const utterance = new SpeechSynthesisUtterance(text);
       if (voiceRef.current) utterance.voice = voiceRef.current;
       utterance.rate = 0.97;
       utterance.pitch = 1;
