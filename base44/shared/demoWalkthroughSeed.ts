@@ -259,7 +259,6 @@ export async function seedWalkthroughSurfaces(svc, { clientId, driverEmail, tena
         completed_date: status === 'completed' ? new Date(`${daysAgo(i + r + 1)}T17:00:00Z`).toISOString() : undefined,
         notes: [],
         bookmarks: [],
-        is_sample: true,
       };
     })
   );
