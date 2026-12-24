@@ -25,7 +25,7 @@ const MARKER = 'Synthetic walkthrough record.';
 // a second run produce the same screen rather than a doubled one.
 const OWNED = [
   'LearningResource', 'Course', 'CourseProgress', 'Journey', 'JourneyEnrollment',
-  'AssignedLearning', 'DevelopmentExperience', 'CoachingEngagement', 'ManagerPortfolio',
+  'AssignedLearning', 'LearnerProgress', 'DevelopmentExperience', 'CoachingEngagement', 'ManagerPortfolio',
   'MeetingRecord', 'ReviewParticipant', 'PointTransaction', 'UserAchievement',
   'Notification', 'WeeklyCheckIn', 'CheckInLeaderNote', 'OrgBusinessGoal',
   'DecisionJournal', 'DelegationPlan', 'Assessment', 'AssessmentSubmission',
@@ -241,6 +241,30 @@ export async function seedWalkthroughSurfaces(svc, { clientId, driverEmail, tena
   }));
   track('AssignedLearning', assigned);
   await svc.entities.AssignedLearning.bulkCreate(assigned);
+
+  // ── Shelf progress, so a team's growth reads as started and finished ─────
+  // The team growth view counts what each person has started and completed, so
+  // every learner gets a few resources part-way through rather than a blank bar.
+  const shelfProgress = learners.flatMap((person, i) =>
+    resourceRows.slice(0, 3).map((resource, r) => {
+      const percentage = between(20, 100, `${person.email}-${r}`);
+      const status = percentage >= 90 ? 'completed' : percentage >= 35 ? 'in_progress' : 'not_started';
+      return {
+        user_email: person.email,
+        client_id: clientId,
+        learning_resource_id: resource.id,
+        status,
+        progress_percentage: status === 'completed' ? 100 : percentage,
+        last_accessed_date: new Date(`${daysAgo(i + r + 1)}T09:00:00Z`).toISOString(),
+        completed_date: status === 'completed' ? new Date(`${daysAgo(i + r + 1)}T17:00:00Z`).toISOString() : undefined,
+        notes: [],
+        bookmarks: [],
+        is_sample: true,
+      };
+    })
+  );
+  track('LearnerProgress', shelfProgress);
+  await svc.entities.LearnerProgress.bulkCreate(shelfProgress);
 
   // ── Development experiences and the coaching behind them ────────────────
   const experiences = learners.slice(0, 5).map((person, i) => ({

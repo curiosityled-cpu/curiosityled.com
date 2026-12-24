@@ -39,14 +39,15 @@ export default function TeamGrowthView() {
     };
   }, [user?.email]);
 
-  // Registered people in the reporting line, never the reader themselves and
-  // never roster-only frontline staff — they have no development records.
+  // Everyone in the reporting line: registered people from the tree, plus
+  // roster-only frontline staff, whose development the rollup reads separately
+  // because they have no account to appear in the tree with. The reader
+  // themselves is never counted.
   const people = useMemo(() => {
     const nodes = (rollup?.hierarchy || []).filter(
       (node) => node.depth > 0 && !node.is_frontline
     );
-    const source = nodes.length ? nodes : rollup?.members || [];
-    return source.map((node) => ({
+    const registered = (nodes.length ? nodes : rollup?.members || []).map((node) => ({
       email: node.email,
       name: node.full_name || node.email,
       role: node.current_role || node.app_role || "",
@@ -55,6 +56,26 @@ export default function TeamGrowthView() {
       journeys: node.journeys || { enrolled: 0, in_progress: 0, completed: 0 },
       assessment: node.assessments?.latest_overall_pct ?? null,
     }));
+
+    const seen = new Set(registered.map((person) => person.email));
+    const frontline = (rollup?.frontline_members || [])
+      .filter((person) => person.email && !seen.has(person.email))
+      .map((person) => ({
+        email: person.email,
+        name: person.name || person.email,
+        role: person.job_title || person.team || "",
+        started: person.growth?.learning?.started || 0,
+        completed: person.growth?.learning?.completed || 0,
+        journeys: person.growth?.journeys || { enrolled: 0, in_progress: 0, completed: 0 },
+        assessment: person.growth?.assessment ?? null,
+      }));
+
+    // People with development on record read first, so a long roster does not
+    // bury the ones a leader can actually act on.
+    const active = (person) => person.started > 0 || person.journeys.enrolled > 0;
+    return [...registered, ...frontline].sort(
+      (a, b) => Number(active(b)) - Number(active(a)) || a.name.localeCompare(b.name)
+    );
   }, [rollup]);
 
   const started = people.reduce((sum, person) => sum + person.started, 0);
@@ -95,7 +116,7 @@ export default function TeamGrowthView() {
     <div className="mt-6 grid items-start gap-6 lg:grid-cols-5">
       <div className="lg:col-span-2">
         <TeamMomentumCard
-          peopleCount={rollup.scope_size || people.length}
+          peopleCount={people.length}
           started={started}
           completed={completed}
           inProgressJourneys={inProgressJourneys}

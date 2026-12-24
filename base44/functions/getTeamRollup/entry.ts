@@ -363,6 +363,46 @@ export default async function (req) {
         }));
     }
 
+    // ── Growth for roster-only frontline staff ──────────────────────────
+    // Frontline staff have no account, so the scoped queries below never reach
+    // them. Their development still exists — journeys, shelf progress and
+    // assessments — so it is read here and attached to each roster member, and
+    // the early return for a frontline-only manager carries it too.
+    const frontlineEmails = frontlineStaff.map((f: any) => f.email).filter(Boolean);
+    if (frontlineEmails.length > 0) {
+      const flEmailIn = { $in: frontlineEmails };
+      const [flJourneys, flProgress, flAssessments] = await Promise.all([
+        base44.asServiceRole.entities.JourneyEnrollment.filter({ user_email: flEmailIn }, "-created_date", 500).catch(() => []),
+        base44.asServiceRole.entities.LearnerProgress.filter({ user_email: flEmailIn }, "-created_date", 500).catch(() => []),
+        base44.asServiceRole.entities.Assessment.filter({ email: flEmailIn }, "-submission_ts", 500).catch(() => []),
+      ]);
+      const flJourneyRows = inTenant(flJourneys);
+      const flProgressRows = inTenant(flProgress);
+      const flAssessmentRows = inTenant(flAssessments);
+      frontlineStaff = frontlineStaff.map((person: any) => {
+        const journeys = flJourneyRows.filter((j: any) => j.user_email === person.email);
+        const progress = flProgressRows.filter((p: any) => p.user_email === person.email);
+        const scored = flAssessmentRows
+          .filter((a: any) => a.email === person.email && a.overall_pct != null)
+          .sort((a: any, b: any) => new Date(b.submission_ts || 0).getTime() - new Date(a.submission_ts || 0).getTime());
+        return {
+          ...person,
+          growth: {
+            learning: {
+              started: progress.length,
+              completed: progress.filter((p: any) => p.status === "completed").length,
+            },
+            journeys: {
+              enrolled: journeys.length,
+              in_progress: journeys.filter((j: any) => j.status === "in_progress").length,
+              completed: journeys.filter((j: any) => j.status === "completed").length,
+            },
+            assessment: scored[0]?.overall_pct ?? null,
+          },
+        };
+      });
+    }
+
     if (scopeEmails.length === 0) {
       return Response.json({
         ...base,
