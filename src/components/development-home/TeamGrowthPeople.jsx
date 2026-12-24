@@ -1,7 +1,8 @@
-import React from "react";
-import { Users } from "lucide-react";
+import React, { useState } from "react";
+import { Maximize2, Users } from "lucide-react";
 import { DevEmpty, DevRowsSkeleton } from "./DevSection";
 import TeamTree from "@/components/team/TeamTree";
+import TeamDetailDialog from "@/components/team/TeamDetailDialog";
 
 function initials(name = "") {
   return name

@@ -7,10 +7,11 @@
  * manager they report to, because a manager's team is the people who report to
  * them, not the people who happen to have an account.
  */
-import React from "react";
-import { AlertTriangle } from "lucide-react";
+import React, { useState } from "react";
+import { AlertTriangle, Maximize2 } from "lucide-react";
 import LeadCard from "@/components/lead/ui/LeadCard";
 import TeamTree from "@/components/team/TeamTree";
+import TeamDetailDialog from "@/components/team/TeamDetailDialog";
 
 function daysAgo(value) {
   const day = value ? String(value).slice(0, 10) : null;
@@ -23,6 +24,7 @@ function daysAgo(value) {
 }
 
 export default function TeamPeople({ rollup }) {
+  const [expanded, setExpanded] = useState(false);
   const hierarchy = rollup?.hierarchy || [];
   const members = rollup?.members || [];
   const frontline = rollup?.frontline_members || [];
@@ -89,14 +91,31 @@ export default function TeamPeople({ rollup }) {
         <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--ld-muted)]">
           Reporting line
         </p>
-        <p className="text-[10px] text-[var(--ld-muted)]">
-          {directs} {directs === 1 ? "direct" : "directs"}
-          {rollupSize > 0 ? ` · ${rollupSize} in rollup` : ""}
-        </p>
+        <div className="flex items-center gap-2">
+          <p className="text-[10px] text-[var(--ld-muted)]">
+            {directs} {directs === 1 ? "direct" : "directs"}
+            {rollupSize > 0 ? ` · ${rollupSize} in rollup` : ""}
+          </p>
+          <button
+            onClick={() => setExpanded(true)}
+            className="flex items-center gap-1 rounded border border-[var(--ld-border)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ld-muted)] transition-colors hover:bg-[var(--ld-accent-soft)] hover:text-[var(--ld-accent)]"
+            aria-label="Open your team at full size"
+          >
+            <Maximize2 className="h-3 w-3" /> Expand
+          </button>
+        </div>
       </div>
       <div className="px-3 py-1.5">
         <TeamTree nodes={nodes} signals={signals} />
       </div>
+
+      <TeamDetailDialog
+        open={expanded}
+        onOpenChange={setExpanded}
+        title="Your team"
+        subtitle={`${nodes.length} ${nodes.length === 1 ? "person" : "people"} in your reporting line, with their latest check-in and development.`}
+        entries={nodes}
+      />
     </LeadCard>
   );
 }
