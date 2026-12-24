@@ -38,6 +38,7 @@ import { useActiveClientId } from "@/components/contexts/ClientContext";
 import { useManagerPreferences } from "@/hooks/useManagerPreferences";
 import ZoneCard from "@/components/density/ZoneCard";
 import DynamicHeroHeader from "@/components/lead/DynamicHeroHeader";
+import DayScopeToggle from "@/components/lead/DayScopeToggle";
 import LeadSection from "@/components/lead/ui/LeadSection";
 import { buildLeadWeek } from "@/lib/leadWeek";
 
@@ -77,6 +78,9 @@ export default function ManagerToday() {
   const { preset, standardMeasures, presetId, client: clientOrg } = useManagerPreferences();
   const [showSettings, setShowSettings] = useState(false);
   const [showWeeklyReflection, setShowWeeklyReflection] = useState(false);
+  // Which half of the Lead page is in front of the reader: their own day, or
+  // their team's. One view at a time, so neither has to be scrolled past.
+  const [dayScope, setDayScope] = useState("mine");
 
   const todayET = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit'
@@ -591,37 +595,53 @@ export default function ManagerToday() {
         onSettingsClick={() => setShowSettings(s => !s)}
       />
 
-      {/* ── Main grid: Rhythm + Playbook (left) | Scorecard + Reflect (right) ── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-        <div className="space-y-4">
-          {rhythmContent}
-        </div>
-
-        <div className="space-y-4">
-          <TalentScorecard kpis={kpis} cascadedGoals={cascadedGoals} goals={goals} />
-          <ZoneCard
-            title="Reflect"
-            icon={Lightbulb}
-            iconColor="text-[var(--ld-purple)]"
-            accentColor="#9c4de6"
-            collapsible
-            defaultExpanded
-          >
-            {reflectContent}
-          </ZoneCard>
-        </div>
+      {/* ── My Day | Team's Day ── */}
+      <div className="mt-4">
+        <DayScopeToggle value={dayScope} onChange={setDayScope} />
       </div>
 
-      {/* ── Your team: pulse, roster and talent read ── */}
-      {teamRollup?.scope_size > 0 && (
-        <div className="mt-6">
-          <LeadSection
-            label="Your team"
-            description="Pulse, roster and talent read across your reporting tree."
-          />
-          <div className="mt-3">
-            <TeamOverviewSection rollup={teamRollup} />
+      {dayScope === "mine" ? (
+        /* ── Main grid: Rhythm + Playbook (left) | Scorecard + Reflect (right) ── */
+        <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+          <div className="space-y-4">
+            {rhythmContent}
           </div>
+
+          <div className="space-y-4">
+            <TalentScorecard kpis={kpis} cascadedGoals={cascadedGoals} goals={goals} />
+            <ZoneCard
+              title="Reflect"
+              icon={Lightbulb}
+              iconColor="text-[var(--ld-purple)]"
+              accentColor="#9c4de6"
+              collapsible
+              defaultExpanded
+            >
+              {reflectContent}
+            </ZoneCard>
+          </div>
+        </div>
+      ) : (
+        /* ── Team's Day: pulse, roster and talent read ── */
+        <div className="mt-4">
+          {teamRollup?.scope_size > 0 ? (
+            <>
+              <LeadSection
+                label="Your team"
+                description="Pulse, roster and talent read across your reporting tree."
+              />
+              <div className="mt-3">
+                <TeamOverviewSection rollup={teamRollup} />
+              </div>
+            </>
+          ) : (
+            <div className="ld-card px-5 py-6">
+              <p className="text-sm font-semibold text-[var(--ld-text)]">No team is linked to you yet</p>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--ld-muted)]">
+                Your team's day appears here once people are assigned to report to you.
+              </p>
+            </div>
+          )}
         </div>
       )}
 
