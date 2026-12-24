@@ -21,6 +21,7 @@ import ScopeSwitcher from "@/components/perform/ScopeSwitcher";
 import AttentionList from "@/components/perform/AttentionList";
 import MyGoalsCard from "@/components/perform/MyGoalsCard";
 import TeamCheckinsCard from "@/components/perform/TeamCheckinsCard";
+import TeamPeople from "@/components/perform/TeamPeople";
 import TeamOutcomesCard from "@/components/perform/TeamOutcomesCard";
 import CascadeStrip from "@/components/perform/CascadeStrip";
 import MyCheckinsCard from "@/components/perform/MyCheckinsCard";
@@ -154,21 +155,31 @@ export default function Perform() {
     staleTime: 60_000,
   });
 
+  // Roster-only frontline staff never log in, so they are not in the reporting
+  // tree — but they are this leader's team all the same, and for a frontline
+  // manager they are the whole of it.
+  const frontline = rollup?.frontline_members || [];
+  const memberEmails = useMemo(
+    () => new Set((rollup?.members || []).map((member) => member.email)),
+    [rollup]
+  );
+  const teamSize =
+    (rollup?.scope_size || 0) + frontline.filter((person) => !memberEmails.has(person.email)).length;
+
   // ── Scopes the person may read ──
   // Only a real reporting line or portfolio earns a second scope. Enterprise
   // scopes (Platform Admin, Analyst, partner-wide) read the org in Leadership
   // Intelligence, so Perform stays about the work that is theirs to act on.
   const scopes = useMemo(() => {
     const list = [{ id: "my", label: "My work" }];
-    const size = rollup?.scope_size || 0;
-    if (rollup?.scope_type === "vertical" && size > 0) list.push({ id: "tree", label: "My team" });
-    else if (rollup?.scope_type === "portfolio" && size > 0) list.push({ id: "tree", label: "My portfolio" });
+    if (rollup?.scope_type === "vertical" && teamSize > 0) list.push({ id: "tree", label: "My team" });
+    else if (rollup?.scope_type === "portfolio" && teamSize > 0) list.push({ id: "tree", label: "My portfolio" });
     // Check-ins is where a day is read or captured — your own, or any person in
     // scope once a leader picks them — and it carries the Insights reading of
     // the same check-ins as its second tab.
     list.push({ id: "checkins", label: "Check-ins" });
     return list;
-  }, [rollup]);
+  }, [rollup, teamSize]);
 
   // Last scope is remembered; My work is the default and the fallback.
   const storageKey = user?.email ? `perform:scope:${user.email}` : null;
@@ -301,8 +312,8 @@ export default function Perform() {
       ? scopeSize > 0
         ? "Every day, per person — read the scores or capture a day someone missed, then read what the questions are telling you."
         : "Every day inside your organization's backfill window — read the scores or capture a day you missed, then read what the questions are telling you."
-      : `${rollup?.scope_label || "Your team"} · ${scopeSize} ${
-          scopeSize === 1 ? "person" : "people"
+      : `${rollup?.scope_label || "Your team"} · ${teamSize} ${
+          teamSize === 1 ? "person" : "people"
         } in scope.`;
 
   const heroStats =
@@ -312,7 +323,7 @@ export default function Perform() {
       ? []
       : [
           { label: "To act on", value: items.length },
-          { label: "People", value: scopeSize },
+          { label: "People", value: teamSize },
         ];
 
   const attentionDescription =
@@ -376,6 +387,16 @@ export default function Perform() {
                   emptyHint={emptyHint}
                 />
               </LeadSection>
+
+              {activeScope === "tree" && rollup && (
+                <LeadSection
+                  label="Your team"
+                  description="Everyone in your reporting line, and when they last checked in."
+                  collapsible
+                >
+                  <TeamPeople rollup={rollup} />
+                </LeadSection>
+              )}
 
               {activeScope === "my" ? (
                 <LeadSection

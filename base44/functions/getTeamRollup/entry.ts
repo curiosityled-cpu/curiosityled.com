@@ -333,8 +333,42 @@ export default async function (req) {
       team_pulse: null,
     };
 
+    // ── Frontline ICs (non-user staff) reporting into someone in scope ──
+    // Roster-only staff are aligned to a person, not to a record in the tree, so
+    // they are read here — before the empty-scope return. Without this, a manager
+    // whose team is entirely frontline (they never log in, so they never appear
+    // in the reporting tree) would read as having no team at all.
+    const frontlineStaffManagers = new Set(
+      [...detailEmails, ...scopeEmails, currentUser.email].filter(Boolean)
+    );
+    let frontlineStaff: any[] = [];
+    if (detailLevel !== "aggregated" && frontlineStaffManagers.size > 0) {
+      const icFilter: any = { is_active: true };
+      if (clientId) icFilter.client_id = clientId;
+      const icRows = await base44.asServiceRole.entities.ICRoster.filter(
+        icFilter, "-created_date", 500
+      ).catch(() => []);
+      frontlineStaff = (icRows || [])
+        .filter((ic: any) => ic.manager_email && frontlineStaffManagers.has(ic.manager_email))
+        .map((ic: any) => ({
+          id: ic.id,
+          name: ic.name || ic.full_name || ic.email,
+          email: ic.email,
+          job_title: ic.job_title || "",
+          team: ic.team || ic.department || "",
+          manager_email: ic.manager_email,
+          teams_connected: !!ic.teams_conversation_id,
+          preferred_channel: ic.preferred_channel || "both",
+          last_check_in_at: ic.last_check_in_at || null,
+        }));
+    }
+
     if (scopeEmails.length === 0) {
-      return Response.json(base);
+      return Response.json({
+        ...base,
+        frontline_members: frontlineStaff,
+        frontline_size: frontlineStaff.length,
+      });
     }
 
     const emailIn = { $in: scopeEmails };
@@ -631,43 +665,15 @@ export default async function (req) {
       }
     }
 
-    // ── Frontline ICs (non-user staff) reporting into someone in scope ──
-    let frontlineMembers: any[] = [];
-    // Frontline staff are aligned to a person, not to a record in the tree, so a
-    // manager's own ICs are found by their manager_email — the caller included,
-    // because the reporting tree never lists the manager themselves.
-    const frontlineManagerEmails = new Set(
-      [...detailEmails, ...scopeEmails, currentUser.email].filter(Boolean)
-    );
-    if (detailLevel !== "aggregated" && frontlineManagerEmails.size > 0) {
-      const icFilter: any = { is_active: true };
-      if (clientId) icFilter.client_id = clientId;
-      const icRows = await base44.asServiceRole.entities.ICRoster.filter(
-        icFilter, "-created_date", 500
-      ).catch(() => []);
-      frontlineMembers = (icRows || [])
-        .filter((ic: any) => ic.manager_email && frontlineManagerEmails.has(ic.manager_email))
-        .map((ic: any) => ({
-          id: ic.id,
-          name: ic.name || ic.full_name || ic.email,
-          email: ic.email,
-          job_title: ic.job_title || "",
-          team: ic.team || ic.department || "",
-          manager_email: ic.manager_email,
-          teams_connected: !!ic.teams_conversation_id,
-          preferred_channel: ic.preferred_channel || "both",
-          last_check_in_at: ic.last_check_in_at || null,
-        }));
-    }
-
     // ── Frontline staff join the same tree ──────────────────────────────
     // Roster-only staff are part of the reporting line even though they never
     // log in, so they sit under the manager they are aligned to rather than in a
-    // separate list beside the chart.
-    if (hierarchy.length > 0 && frontlineMembers.length > 0) {
+    // separate list beside the chart. They were read above, before the
+    // empty-scope return.
+    if (hierarchy.length > 0 && frontlineStaff.length > 0) {
       const nodeByEmail = new Map<string, any>(hierarchy.map((n) => [n.email, n]));
       const rootEmail = (hierarchy.find((n) => n.is_root) || hierarchy[0]).email;
-      for (const ic of frontlineMembers) {
+      for (const ic of frontlineStaff) {
         if (!ic.email || nodeByEmail.has(ic.email)) continue;
         const parentNode = (ic.manager_email && nodeByEmail.get(ic.manager_email)) || nodeByEmail.get(rootEmail);
         const node = {
@@ -708,7 +714,8 @@ export default async function (req) {
     return Response.json({
       ...base,
       members,
-      frontline_members: frontlineMembers,
+      frontline_members: frontlineStaff,
+      frontline_size: frontlineStaff.length,
       aggregates,
       at_risk: atRisk,
       subtree_cards: subtreeCards,

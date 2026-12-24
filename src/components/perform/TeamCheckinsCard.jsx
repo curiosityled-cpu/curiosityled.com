@@ -22,18 +22,32 @@ export default function TeamCheckinsCard({ rollup }) {
   const size = rollup?.scope_size || 0;
   const participation = rollup?.aggregates?.checkins?.participation_pct ?? 0;
   const members = rollup?.members || [];
+  const frontline = rollup?.frontline_members || [];
   const weekStart = mondayOfThisWeek();
+
+  // Registered members carry their latest check-in week; roster-only frontline
+  // staff carry the date of their last daily check-in. Both are people in scope,
+  // so both count towards who has checked in this week.
+  const people = [
+    ...members.map((member) => ({
+      name: member.full_name || member.email,
+      last: member.checkins?.last_submitted || null,
+    })),
+    ...frontline.map((person) => ({
+      name: person.name || person.email,
+      last: (person.last_check_in_at || "").slice(0, 10) || null,
+    })),
+  ];
+  const total = Math.max(size, people.length);
 
   // Only at directs depth does the roster cover the whole scope, so only then
   // can the card name who is still to check in this week.
-  const known = members.length > 0 && members.length === size;
+  const known = people.length > 0 && people.length === total;
   const waiting = known
-    ? members
-        .filter((member) => (member.checkins?.last_submitted || "") < weekStart)
-        .map((member) => member.full_name || member.email)
+    ? people.filter((person) => !person.last || person.last < weekStart).map((person) => person.name)
     : [];
-  const checkedIn = known ? size - waiting.length : Math.round((participation / 100) * size);
-  const percent = known && size > 0 ? Math.round((checkedIn / size) * 100) : participation;
+  const checkedIn = known ? total - waiting.length : Math.round((participation / 100) * total);
+  const percent = known && total > 0 ? Math.round((checkedIn / total) * 100) : participation;
 
   return (
     <LeadCard>
@@ -43,7 +57,7 @@ export default function TeamCheckinsCard({ rollup }) {
           {known ? "This week" : "Participation"}
         </p>
         <span className="text-xs font-semibold text-[var(--ld-muted)] tabular-nums">
-          {checkedIn} of {size}
+          {checkedIn} of {total}
         </span>
       </div>
 
