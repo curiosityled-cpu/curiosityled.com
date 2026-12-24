@@ -138,7 +138,7 @@ export default function TeamGrowthView() {
             </Link>
           }
         >
-          <TeamGrowthPeople people={people} />
+          <TeamGrowthPeople nodes={rollup?.hierarchy || []} people={people} />
         </DevSection>
       </div>
     </div>

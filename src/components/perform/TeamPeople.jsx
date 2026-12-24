@@ -1,14 +1,16 @@
 /**
- * TeamPeople — who is in the leader's team, and how each person stands.
+ * TeamPeople — who is in the leader's team, drawn as its reporting line.
  *
  * Two kinds of people sit in one reporting line: registered members, who carry
  * goals and weekly check-ins, and roster-only frontline staff, who never log in
- * but do check in daily. Both are listed here, because a manager's team is the
- * people who report to them, not the people who happen to have an account.
+ * but do check in daily. Both are nodes in the same chart, nested under the
+ * manager they report to, because a manager's team is the people who report to
+ * them, not the people who happen to have an account.
  */
 import React from "react";
 import { AlertTriangle } from "lucide-react";
 import LeadCard from "@/components/lead/ui/LeadCard";
+import TeamTree from "@/components/team/TeamTree";
 
 function daysAgo(value) {
   const day = value ? String(value).slice(0, 10) : null;
@@ -21,28 +23,39 @@ function daysAgo(value) {
 }
 
 export default function TeamPeople({ rollup }) {
+  const hierarchy = rollup?.hierarchy || [];
   const members = rollup?.members || [];
   const frontline = rollup?.frontline_members || [];
   const atRisk = new Set((rollup?.at_risk || []).map((row) => row.email));
 
-  const people = [
-    ...members.map((member) => ({
-      key: member.id || member.email,
-      name: member.full_name || member.email,
-      context: [member.current_role, member.app_role].filter(Boolean).join(" · "),
-      detail: daysAgo(member.checkins?.last_submitted),
-      atRisk: atRisk.has(member.email),
-    })),
-    ...frontline.map((person) => ({
-      key: person.id || person.email,
-      name: person.name || person.email,
-      context: [person.job_title, person.team].filter(Boolean).join(" · "),
-      detail: daysAgo(person.last_check_in_at),
-      atRisk: false,
-    })),
-  ];
+  // A scope that withholds the tree (aggregated detail) still lists its people,
+  // so they are drawn as a flat line under the leader rather than not at all.
+  const nodes = hierarchy.length
+    ? hierarchy
+    : [
+        ...members.map((member) => ({
+          email: member.email,
+          full_name: member.full_name || member.email,
+          current_role: [member.current_role, member.app_role].filter(Boolean).join(" · "),
+          parent_email: null,
+          depth: 0,
+          is_frontline: false,
+          at_risk: atRisk.has(member.email),
+          checkins: member.checkins || {},
+        })),
+        ...frontline.map((person) => ({
+          email: person.email,
+          full_name: person.name || person.email,
+          current_role: [person.job_title, person.team].filter(Boolean).join(" · "),
+          parent_email: null,
+          depth: 0,
+          is_frontline: true,
+          at_risk: false,
+          checkins: { last_submitted: person.last_check_in_at || null },
+        })),
+      ];
 
-  if (people.length === 0) {
+  if (nodes.length === 0) {
     return (
       <LeadCard>
         <p className="text-sm font-semibold text-[var(--ld-text)]">Nobody reports to you yet</p>
@@ -54,32 +67,36 @@ export default function TeamPeople({ rollup }) {
     );
   }
 
+  const directs = nodes.filter((node) => !node.parent_email).length;
+  const rollupSize = Math.max(0, nodes.length - directs);
+
+  const signals = (node) => (
+    <>
+      {node.at_risk && (
+        <span className="hidden items-center gap-1 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 sm:inline-flex">
+          <AlertTriangle className="h-2.5 w-2.5" /> Needs attention
+        </span>
+      )}
+      <span className="whitespace-nowrap text-[11px] text-[var(--ld-muted)]">
+        {daysAgo(node.checkins?.last_submitted || node.last_check_in_at)}
+      </span>
+    </>
+  );
+
   return (
     <LeadCard padded={false} className="overflow-hidden">
-      {people.map((person) => (
-        <div
-          key={person.key}
-          className="flex items-center gap-3 border-b border-[var(--ld-border)] px-5 py-3 last:border-0"
-        >
-          <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[var(--ld-panel)]">
-            <span className="text-xs font-bold text-[var(--ld-muted)]">
-              {(person.name || "?")[0].toUpperCase()}
-            </span>
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-[var(--ld-text)]">{person.name}</p>
-            <p className="truncate text-[11px] text-[var(--ld-muted)]">{person.context}</p>
-          </div>
-          <div className="flex flex-shrink-0 items-center gap-2">
-            {person.atRisk && (
-              <span className="inline-flex items-center gap-1 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
-                <AlertTriangle className="h-2.5 w-2.5" /> Needs attention
-              </span>
-            )}
-            <span className="text-[11px] text-[var(--ld-muted)]">{person.detail}</span>
-          </div>
-        </div>
-      ))}
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--ld-border)] px-4 py-2">
+        <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--ld-muted)]">
+          Reporting line
+        </p>
+        <p className="text-[10px] text-[var(--ld-muted)]">
+          {directs} {directs === 1 ? "direct" : "directs"}
+          {rollupSize > 0 ? ` · ${rollupSize} in rollup` : ""}
+        </p>
+      </div>
+      <div className="px-3 py-1.5">
+        <TeamTree nodes={nodes} signals={signals} />
+      </div>
     </LeadCard>
   );
 }

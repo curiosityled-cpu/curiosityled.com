@@ -1,6 +1,7 @@
 import React from "react";
 import { Users } from "lucide-react";
 import { DevEmpty, DevRowsSkeleton } from "./DevSection";
+import TeamTree from "@/components/team/TeamTree";
 
 function initials(name = "") {
   return name
@@ -12,7 +13,50 @@ function initials(name = "") {
     .toUpperCase();
 }
 
-/** One person's development, read at a glance: what they started, what they finished. */
+/** One person's development, read the same way whether they log in or not. */
+function growthOf(node) {
+  const growth = node.growth || {};
+  return {
+    started: node.learner_progress?.started ?? growth.learning?.started ?? 0,
+    completed: node.learner_progress?.completed ?? growth.learning?.completed ?? 0,
+    journeys: node.journeys?.enrolled ?? growth.journeys?.enrolled ?? 0,
+    assessment: node.assessments?.latest_overall_pct ?? growth.assessment ?? null,
+  };
+}
+
+/** The three numbers that say whether someone's development is moving. */
+function GrowthSignals({ node }) {
+  const growth = growthOf(node);
+  const percent = growth.started ? Math.round((growth.completed / growth.started) * 100) : 0;
+
+  return (
+    <>
+      <div className="hidden text-right sm:block">
+        <p className="text-[10px] uppercase tracking-[0.06em] text-muted-foreground">Learning</p>
+        <p className="text-[12px] font-semibold tabular-nums text-foreground">
+          {growth.started ? `${growth.completed}/${growth.started}` : "—"}
+        </p>
+      </div>
+      <div className="hidden text-right sm:block">
+        <p className="text-[10px] uppercase tracking-[0.06em] text-muted-foreground">Journeys</p>
+        <p className="text-[12px] font-semibold tabular-nums text-foreground">
+          {growth.journeys || "—"}
+        </p>
+      </div>
+      <div className="text-right">
+        <p className="text-[10px] uppercase tracking-[0.06em] text-muted-foreground">Assessment</p>
+        <p className="text-[12px] font-semibold tabular-nums text-foreground">
+          {growth.assessment != null ? `${growth.assessment}%` : "—"}
+        </p>
+      </div>
+      <div className="hidden h-1 w-12 overflow-hidden rounded-full bg-muted md:block">
+        <div className="h-full rounded-full bg-[#0202ff]" style={{ width: `${percent}%` }} />
+      </div>
+    </>
+  );
+}
+
+/** One person's row, for a scope that has no reporting lines to draw yet. */
 function PersonRow({ person }) {
   const percent = person.started
     ? Math.round((person.completed / person.started) * 100)
@@ -59,17 +103,29 @@ function PersonRow({ person }) {
   );
 }
 
-/** Everyone in the reporting line and where their development actually stands. */
-export default function TeamGrowthPeople({ people = [], loading = false }) {
+/**
+ * Everyone in the reporting line and where their development stands — drawn as
+ * the same reporting tree the Team surface uses, so a leader reads one shape
+ * everywhere: their directs at the top, the rollup nested beneath them.
+ */
+export default function TeamGrowthPeople({ nodes = [], people = [], loading = false }) {
   if (loading) return <DevRowsSkeleton rows={4} />;
 
-  if (!people.length) {
+  if (!nodes.length && !people.length) {
     return (
       <DevEmpty
         icon={Users}
         title="No one reports to you yet"
         text="When people join your reporting line, their journeys, courses and assessments appear here."
       />
+    );
+  }
+
+  if (nodes.length) {
+    return (
+      <div className="max-h-[460px] overflow-y-auto rounded-xl border border-[var(--pf-soft-border)] bg-[var(--pf-panel)] px-2 py-1.5 pr-1">
+        <TeamTree nodes={nodes} signals={(node) => <GrowthSignals node={node} />} />
+      </div>
     );
   }
 

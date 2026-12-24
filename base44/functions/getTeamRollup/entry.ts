@@ -419,10 +419,11 @@ export default async function (req) {
         at_risk: false,
         teams_connected: ic.teams_connected,
         last_check_in_at: ic.last_check_in_at,
+        growth: ic.growth || null,
         goals: { total: 0, completed: 0, in_progress: 0, avg_progress: 0 },
         journeys: ic.growth?.journeys || { enrolled: 0, in_progress: 0, completed: 0 },
         assessments: { count: 0, latest_overall_pct: ic.growth?.assessment ?? null },
-        checkins: { submitted_count: 0 },
+        checkins: { submitted_count: 0, last_submitted: ic.last_check_in_at || null },
         learner_progress: {
           ...(ic.growth?.learning || { started: 0, completed: 0 }),
           in_progress: 0,
@@ -679,9 +680,14 @@ export default async function (req) {
         if (!assessmentByEmail.has(a.email)) assessmentByEmail.set(a.email, a.overall_pct);
       }
       const checkinsByEmail = new Map<string, number>();
+      const lastCheckinByEmail = new Map<string, string>();
       for (const c of checkins) {
         if (!c.employee_email) continue;
         checkinsByEmail.set(c.employee_email, (checkinsByEmail.get(c.employee_email) || 0) + 1);
+        const week = c.week_of ? String(c.week_of).slice(0, 10) : null;
+        if (week && week > (lastCheckinByEmail.get(c.employee_email) || "")) {
+          lastCheckinByEmail.set(c.employee_email, week);
+        }
       }
       // The chart carries the same per-person signals the flat roster rows read,
       // so opening anyone in the tree shows their detail without another request.
@@ -752,7 +758,10 @@ export default async function (req) {
               count: assessmentCountByEmail.get(u.email) || 0,
               latest_overall_pct: assessmentByEmail.get(u.email) ?? null,
             },
-            checkins: { submitted_count: checkinsByEmail.get(u.email) || 0 },
+            checkins: {
+              submitted_count: checkinsByEmail.get(u.email) || 0,
+              last_submitted: lastCheckinByEmail.get(u.email) || null,
+            },
             learner_progress: { ...(lpByEmail.get(u.email) || { started: 0, completed: 0 }), in_progress: 0 },
             kpis: scopedKpis.filter((k) => k.owner_email === u.email).map((k) => ({
               id: k.id,
@@ -796,10 +805,11 @@ export default async function (req) {
           at_risk: false,
           teams_connected: ic.teams_connected,
           last_check_in_at: ic.last_check_in_at,
+          growth: ic.growth || null,
           goals: { total: 0, completed: 0, in_progress: 0, avg_progress: 0 },
           journeys: { enrolled: 0, in_progress: 0, completed: 0 },
           assessments: { count: 0, latest_overall_pct: null },
-          checkins: { submitted_count: 0 },
+          checkins: { submitted_count: 0, last_submitted: ic.last_check_in_at || null },
           learner_progress: { started: 0, completed: 0, in_progress: 0 },
           kpis: [],
         };
