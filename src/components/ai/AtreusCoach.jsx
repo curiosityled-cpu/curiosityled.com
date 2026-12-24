@@ -4,6 +4,8 @@ import { X, Minimize2, Send, Brain, Loader2, Sparkles, History, Download, FileTe
 import { useActiveClientId } from "@/components/contexts/ClientContext";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Wand2 } from "lucide-react";
+import JourneyStudio from "@/components/ai/journey/JourneyStudio";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { base44 } from "@/api/base44Client";
@@ -109,6 +111,7 @@ export default function AtreusCoach({
 
   // File upload state
   const [attachedFiles, setAttachedFiles] = useState([]);
+  const [showJourneyStudio, setShowJourneyStudio] = useState(false);
   const [uploadingFile, setUploadingFile] = useState(false);
   const fileInputRef = useRef(null);
   const updateTimeoutRef = useRef(null);
@@ -1218,7 +1221,8 @@ export default function AtreusCoach({
         )}
 
         {/* Main Chat Area */}
-        <div className="flex-1 flex flex-col min-w-0">
+        <div className="relative flex-1 flex flex-col min-w-0">
+          {showJourneyStudio && <JourneyStudio onClose={() => setShowJourneyStudio(false)} />}
           {/* Header */}
           <div 
             className="flex items-center justify-between p-3 md:p-4 border-b border-gray-200 flex-shrink-0"
