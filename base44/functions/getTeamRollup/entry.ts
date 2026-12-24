@@ -348,8 +348,28 @@ export default async function (req) {
       const icRows = await base44.asServiceRole.entities.ICRoster.filter(
         icFilter, "-created_date", 500
       ).catch(() => []);
-      frontlineStaff = (icRows || [])
-        .filter((ic: any) => ic.manager_email && frontlineStaffManagers.has(ic.manager_email))
+      // A roster identity can itself be someone's manager, so the line is followed
+      // down from the registered people rather than read one level deep: a shift
+      // supervisor's own reports belong to the same chart as the supervisor.
+      const rows = icRows || [];
+      const reachable = new Set(frontlineStaffManagers);
+      let grew = true;
+      while (grew) {
+        grew = false;
+        for (const row of rows) {
+          if (!row?.email || !row.manager_email) continue;
+          if (!reachable.has(row.email) && reachable.has(row.manager_email)) {
+            reachable.add(row.email);
+            grew = true;
+          }
+        }
+      }
+      // Whoever appears as someone's manager is a link in the chain, not a leaf.
+      const managesRoster = new Set(
+        rows.map((row: any) => row.manager_email).filter((email: any) => !!email)
+      );
+      frontlineStaff = rows
+        .filter((ic: any) => ic.manager_email && reachable.has(ic.manager_email))
         .map((ic: any) => ({
           id: ic.id,
           name: ic.name || ic.full_name || ic.email,
@@ -357,6 +377,7 @@ export default async function (req) {
           job_title: ic.job_title || "",
           team: ic.team || ic.department || "",
           manager_email: ic.manager_email,
+          manages_roster: managesRoster.has(ic.email),
           teams_connected: !!ic.teams_conversation_id,
           preferred_channel: ic.preferred_channel || "both",
           last_check_in_at: ic.last_check_in_at || null,
@@ -790,9 +811,7 @@ export default async function (req) {
     if (hierarchy.length > 0 && frontlineStaff.length > 0) {
       const nodeByEmail = new Map<string, any>(hierarchy.map((n) => [n.email, n]));
       const rootEmail = (hierarchy.find((n) => n.is_root) || hierarchy[0]).email;
-      for (const ic of frontlineStaff) {
-        if (!ic.email || nodeByEmail.has(ic.email)) continue;
-        const parentNode = (ic.manager_email && nodeByEmail.get(ic.manager_email)) || nodeByEmail.get(rootEmail);
+      const placeOnChart = (ic: any, parentNode: any) => {
         const node = {
           email: ic.email,
           full_name: ic.name,
@@ -801,7 +820,9 @@ export default async function (req) {
           depth: (parentNode?.depth || 0) + 1,
           report_count: 0,
           is_root: false,
-          is_frontline: true,
+          // Someone who manages other roster identities is a link in the chain
+          // rather than a leaf on the frontline.
+          is_frontline: !ic.manages_roster,
           at_risk: false,
           teams_connected: ic.teams_connected,
           last_check_in_at: ic.last_check_in_at,
@@ -816,6 +837,24 @@ export default async function (req) {
         if (parentNode) parentNode.report_count = (parentNode.report_count || 0) + 1;
         hierarchy.push(node);
         nodeByEmail.set(ic.email, node);
+      };
+      // Roster identities are placed from the top down: whoever's manager is
+      // already on the chart goes next, so a supervisor's own reports land under
+      // the supervisor instead of beside the tree. Anyone whose manager never
+      // appears hangs from the root rather than floating loose.
+      let waiting = frontlineStaff.filter((ic: any) => ic.email && !nodeByEmail.has(ic.email));
+      for (let pass = 0; pass < 12 && waiting.length > 0; pass++) {
+        const stillWaiting: any[] = [];
+        for (const ic of waiting) {
+          const parentNode = ic.manager_email ? nodeByEmail.get(ic.manager_email) : nodeByEmail.get(rootEmail);
+          if (parentNode) placeOnChart(ic, parentNode);
+          else stillWaiting.push(ic);
+        }
+        if (stillWaiting.length === waiting.length) {
+          for (const ic of stillWaiting) placeOnChart(ic, nodeByEmail.get(rootEmail));
+          break;
+        }
+        waiting = stillWaiting;
       }
     }
 
@@ -832,8 +871,10 @@ export default async function (req) {
     return Response.json({
       ...base,
       members,
-      frontline_members: frontlineStaff,
-      frontline_size: frontlineStaff.length,
+      // The frontline list stays the leaves of the line; the people who manage
+      // them are read from the chart, where their own reports sit beneath them.
+      frontline_members: frontlineStaff.filter((f: any) => !f.manages_roster),
+      frontline_size: frontlineStaff.filter((f: any) => !f.manages_roster).length,
       aggregates,
       at_risk: atRisk,
       subtree_cards: subtreeCards,
