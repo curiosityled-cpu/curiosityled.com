@@ -602,7 +602,7 @@ export default function ManagerToday() {
 
       {dayScope === "mine" ? (
         /* ── Main grid: Rhythm + Playbook (left) | Scorecard + Reflect (right) ── */
-        <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
           <div className="space-y-4">
             {rhythmContent}
           </div>
@@ -623,7 +623,7 @@ export default function ManagerToday() {
         </div>
       ) : (
         /* ── Team's Day: pulse, roster and talent read ── */
-        <div className="mt-4">
+        <div>
           {teamRollup?.scope_size > 0 ? (
             <>
               <LeadSection
