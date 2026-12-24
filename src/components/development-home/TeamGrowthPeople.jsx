@@ -110,6 +110,8 @@ function PersonRow({ person }) {
  * everywhere: their directs at the top, the rollup nested beneath them.
  */
 export default function TeamGrowthPeople({ nodes = [], people = [], loading = false }) {
+  const [expanded, setExpanded] = useState(false);
+
   if (loading) return <DevRowsSkeleton rows={4} />;
 
   if (!nodes.length && !people.length) {
@@ -122,19 +124,52 @@ export default function TeamGrowthPeople({ nodes = [], people = [], loading = fa
     );
   }
 
-  if (nodes.length) {
-    return (
-      <div className="max-h-[460px] overflow-y-auto rounded-xl border border-[var(--pf-soft-border)] bg-[var(--pf-panel)] px-2 py-1.5 pr-1">
-        <TeamTree nodes={nodes} signals={(node) => <GrowthSignals node={node} />} />
-      </div>
-    );
-  }
+  // A scope that withholds the reporting lines still lists its people, so the
+  // card reads as a flat line rather than not at all.
+  const entries = nodes.length ? nodes : people;
+  const directs = nodes.length
+    ? nodes.filter((node) => !node.parent_email).length
+    : people.length;
 
   return (
-    <ul className="flex max-h-[460px] flex-col gap-2 overflow-y-auto pr-1">
-      {people.map((person) => (
-        <PersonRow key={person.email} person={person} />
-      ))}
-    </ul>
+    <div className="rounded-xl border border-[var(--pf-soft-border)] bg-[var(--pf-panel)]">
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--pf-soft-border)] px-3 py-1.5">
+        <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--pf-muted)]">
+          {nodes.length ? "Reporting line" : "Everyone in scope"}
+        </p>
+        <div className="flex items-center gap-2">
+          <p className="text-[10px] text-[var(--pf-muted)]">
+            {directs} {directs === 1 ? "direct" : "directs"}
+          </p>
+          <button
+            onClick={() => setExpanded(true)}
+            className="flex items-center gap-1 rounded border border-[var(--pf-soft-border)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--pf-muted)] transition-colors hover:bg-[var(--pf-soft-hover)] hover:text-[var(--pf-accent)]"
+            aria-label="Open growth by person at full size"
+          >
+            <Maximize2 className="h-3 w-3" /> Expand
+          </button>
+        </div>
+      </div>
+
+      <div className="max-h-[440px] overflow-y-auto px-2 py-1.5 pr-1">
+        {nodes.length ? (
+          <TeamTree nodes={nodes} signals={(node) => <GrowthSignals node={node} />} />
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {people.map((person) => (
+              <PersonRow key={person.email} person={person} />
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <TeamDetailDialog
+        open={expanded}
+        onOpenChange={setExpanded}
+        title="Growth by person"
+        subtitle={`${entries.length} ${entries.length === 1 ? "person" : "people"} in your reporting line, with their learning, journeys and latest assessment.`}
+        entries={entries}
+      />
+    </div>
   );
 }
