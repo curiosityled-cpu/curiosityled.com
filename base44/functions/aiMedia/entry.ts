@@ -66,9 +66,11 @@ export default async function (req: Request): Promise<Response> {
         if (!line) {
           return Response.json({ error: 'Text is required' }, { status: 400 });
         }
+        // The walkthrough is narrated in Honey — the warm female voice the
+        // public demo was written for.
         const { url } = await core.GenerateSpeech({
           text: line,
-          voice: 'river',
+          voice: 'honey',
           language_code: 'en',
         });
         return Response.json({ url });
