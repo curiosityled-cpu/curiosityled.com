@@ -9,6 +9,8 @@ import usePracticeStudio from "@/hooks/usePracticeStudio";
 import useLearnerActions from "@/hooks/useLearnerActions";
 import { dueMeta } from "@/lib/learning";
 import DevHomeHeader from "@/components/development-home/DevHomeHeader";
+import GrowthScopeToggle from "@/components/development-home/GrowthScopeToggle";
+import TeamGrowthView from "@/components/development-home/TeamGrowthView";
 import NextActionCard from "@/components/development-home/NextActionCard";
 import MomentumCard from "@/components/development-home/MomentumCard";
 import JourneyPreviewRow from "@/components/development-home/JourneyPreviewRow";
@@ -71,6 +73,7 @@ export default function MyDevelopment() {
   const [editingExp, setEditingExp] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
   const [activeFlow, setActiveFlow] = useState(null);
+  const [growthScope, setGrowthScope] = useState("mine");
 
   const email = user?.email || user?.data?.email;
   const { items, loading, reload } = useMyLearning();
@@ -158,113 +161,123 @@ export default function MyDevelopment() {
           }
         />
 
-        {/* Next action + momentum */}
-        <div className="mt-6 grid gap-4 lg:grid-cols-3">
-          <div className="min-w-0 lg:col-span-2">
-            <NextActionCard item={nextAction} onOpen={openItem} />
-          </div>
-          <MomentumCard
-            completed={completedCount}
-            total={items.length}
-            nextTitle={nextAction?.title}
-            overdue={overdueCount}
-            sessionsThisWeek={weekCount}
-          />
+        <div className="mt-5">
+          <GrowthScopeToggle value={growthScope} onChange={setGrowthScope} />
         </div>
 
-        {/* Journeys */}
-        <div className="mt-8">
-          <JourneyPreviewRow
-            items={journeyItems}
-            onOpen={openItem}
-            onEdit={openEdit}
-            onDelete={(item) => setDeletingJourney(item.launch.journey)}
-            canManage={(item) => item.launch?.journey?.author_email === email}
-            onNewJourney={openCreate}
-          />
-        </div>
-
-        {/* Courses and experiences */}
-        <div className="mt-8 grid gap-6 lg:grid-cols-2">
-          <LearningRows
-            items={showCompletedLearning ? completedLearning : activeLearning}
-            loading={loading}
-            showCompleted={showCompletedLearning}
-            onToggleCompleted={() => setShowCompletedLearning((prev) => !prev)}
-            onOpen={openItem}
-            onMarkComplete={markComplete}
-            busyId={busyId}
-          />
-
-          <ExperienceRows
-            experiences={shownExperiences}
-            loading={loadingExperiences}
-            showCompleted={showCompletedExperiences}
-            onToggleCompleted={() => setShowCompletedExperiences((prev) => !prev)}
-            onLog={openExperience}
-            onEdit={(exp) => {
-              setEditingExp(exp);
-              setShowExpModal(true);
-            }}
-            onDelete={async (exp) => {
-              await base44.entities.DevelopmentExperience.delete(exp.id);
-              loadExperiences();
-            }}
-            onAdopt={loadExperiences}
-          />
-        </div>
-
-        {/* Practice and tools */}
-        <div className="mt-8 scroll-mt-24" id="practice">
-          <DevSection
-            title="Practice"
-            subtitle="Short, structured sessions you can run in a few minutes."
-          >
-            <div className="mb-2 px-1">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pf-muted)]">
-                Coaching flows
-              </p>
-              <p className="mt-0.5 text-xs leading-[1.4] text-[var(--pf-muted)]">
-                Guided sessions that walk you through one conversation, moment or reflection.
-              </p>
-            </div>
-            <PracticeToolsGrid onStartFlow={setActiveFlow} />
-          </DevSection>
-
-          <div className="mt-4">
-            <PracticeStudio
-              activeFlow={activeFlow}
-              onStartFlow={setActiveFlow}
-              onCloseFlow={() => setActiveFlow(null)}
-            />
-          </div>
-        </div>
-
-        {/* Achievements */}
-        <div className="mt-8">
-          <DevSection
-            title="Achievements"
-            subtitle="Badges earned, certificates issued and your complete learning record."
-          >
-            <div className="grid gap-3 sm:grid-cols-2">
-              <EarnedBadgesCard />
-              <MyCertificatesCard />
-            </div>
-            <div className="mt-5">
-              <div className="mb-2 px-1">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pf-muted)]">
-                  Learning Records
-                </p>
-                <p className="mt-0.5 text-xs leading-[1.4] text-[var(--pf-muted)]">
-                  Every completion across journeys, courses and experiences, with a downloadable copy.
-                </p>
+        {growthScope === "team" ? (
+          <TeamGrowthView />
+        ) : (
+          <>
+            {/* Next action + momentum */}
+            <div className="mt-6 grid gap-4 lg:grid-cols-3">
+              <div className="min-w-0 lg:col-span-2">
+                <NextActionCard item={nextAction} onOpen={openItem} />
               </div>
-              <DevelopRecord title="Learning Record" defaultOpen={false}>
-                <MyLearningRecord email={email} items={items} experiences={experiences} />
-              </DevelopRecord>
+              <MomentumCard
+                completed={completedCount}
+                total={items.length}
+                nextTitle={nextAction?.title}
+                overdue={overdueCount}
+                sessionsThisWeek={weekCount}
+              />
             </div>
-          </DevSection>
-        </div>
+
+            {/* Journeys */}
+            <div className="mt-8">
+              <JourneyPreviewRow
+                items={journeyItems}
+                onOpen={openItem}
+                onEdit={openEdit}
+                onDelete={(item) => setDeletingJourney(item.launch.journey)}
+                canManage={(item) => item.launch?.journey?.author_email === email}
+                onNewJourney={openCreate}
+              />
+            </div>
+
+            {/* Courses and experiences */}
+            <div className="mt-8 grid gap-6 lg:grid-cols-2">
+              <LearningRows
+                items={showCompletedLearning ? completedLearning : activeLearning}
+                loading={loading}
+                showCompleted={showCompletedLearning}
+                onToggleCompleted={() => setShowCompletedLearning((prev) => !prev)}
+                onOpen={openItem}
+                onMarkComplete={markComplete}
+                busyId={busyId}
+              />
+
+              <ExperienceRows
+                experiences={shownExperiences}
+                loading={loadingExperiences}
+                showCompleted={showCompletedExperiences}
+                onToggleCompleted={() => setShowCompletedExperiences((prev) => !prev)}
+                onLog={openExperience}
+                onEdit={(exp) => {
+                  setEditingExp(exp);
+                  setShowExpModal(true);
+                }}
+                onDelete={async (exp) => {
+                  await base44.entities.DevelopmentExperience.delete(exp.id);
+                  loadExperiences();
+                }}
+                onAdopt={loadExperiences}
+              />
+            </div>
+
+            {/* Practice and tools */}
+            <div className="mt-8 scroll-mt-24" id="practice">
+              <DevSection
+                title="Practice"
+                subtitle="Short, structured sessions you can run in a few minutes."
+              >
+                <div className="mb-2 px-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pf-muted)]">
+                    Coaching flows
+                  </p>
+                  <p className="mt-0.5 text-xs leading-[1.4] text-[var(--pf-muted)]">
+                    Guided sessions that walk you through one conversation, moment or reflection.
+                  </p>
+                </div>
+                <PracticeToolsGrid onStartFlow={setActiveFlow} />
+              </DevSection>
+
+              <div className="mt-4">
+                <PracticeStudio
+                  activeFlow={activeFlow}
+                  onStartFlow={setActiveFlow}
+                  onCloseFlow={() => setActiveFlow(null)}
+                />
+              </div>
+            </div>
+
+            {/* Achievements */}
+            <div className="mt-8">
+              <DevSection
+                title="Achievements"
+                subtitle="Badges earned, certificates issued and your complete learning record."
+              >
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <EarnedBadgesCard />
+                  <MyCertificatesCard />
+                </div>
+                <div className="mt-5">
+                  <div className="mb-2 px-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pf-muted)]">
+                      Learning Records
+                    </p>
+                    <p className="mt-0.5 text-xs leading-[1.4] text-[var(--pf-muted)]">
+                      Every completion across journeys, courses and experiences, with a downloadable copy.
+                    </p>
+                  </div>
+                  <DevelopRecord title="Learning Record" defaultOpen={false}>
+                    <MyLearningRecord email={email} items={items} experiences={experiences} />
+                  </DevelopRecord>
+                </div>
+              </DevSection>
+            </div>
+          </>
+        )}
       </div>
 
       {/* ── Settings slide-out ── */}
