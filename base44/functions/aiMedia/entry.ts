@@ -84,7 +84,8 @@ export default async function (req: Request): Promise<Response> {
         if (!spoken) {
           return Response.json({ error: 'Text is required' }, { status: 400 });
         }
-        const voice = ATREUS_VOICES.includes(String(input.voice)) ? String(input.voice) : 'honey';
+        // Storm — the male voice Atreus speaks in unless the person picks another.
+        const voice = ATREUS_VOICES.includes(String(input.voice)) ? String(input.voice) : 'storm';
         const { url } = await core.GenerateSpeech({
           text: spoken,
           voice,

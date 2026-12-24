@@ -56,9 +56,13 @@ export default function useAtreusVoice({ onTranscript } = {}) {
     const utterance = new window.SpeechSynthesisUtterance(text);
     utterance.rate = 1;
     utterance.pitch = 1;
-    const preferred = (window.speechSynthesis.getVoices() || []).find((v) =>
-      /natural|samantha|ava|aria|jenny|serena|google us english/i.test(v.name)
-    );
+    const available = window.speechSynthesis.getVoices() || [];
+    // Atreus speaks as a male voice, so the device fallback looks for one first
+    // rather than the female names browsers tend to rank highest.
+    const preferred =
+      available.find((v) =>
+        /daniel|alex|google uk english male|microsoft (guy|david|mark|ryan)|arthur|oliver|fred/i.test(v.name)
+      ) || available.find((v) => /^en/i.test(v.lang));
     if (preferred) utterance.voice = preferred;
     utterance.onend = () => setSpeaking(false);
     utterance.onerror = () => setSpeaking(false);

@@ -6,26 +6,29 @@
  * The keys must match the allowlist in the `aiMedia` function.
  */
 export const ATREUS_VOICES = [
-  { key: "honey", label: "Honey", description: "Warm and soft — the default for coaching." },
-  { key: "river", label: "River", description: "Calm and neutral — steady, unhurried." },
-  { key: "sunny", label: "Sunny", description: "Bright and upbeat — good for encouragement." },
-  { key: "storm", label: "Storm", description: "Formal and authoritative — board-ready." },
+  { key: "storm", label: "Storm", description: "Male, formal and authoritative — the default." },
+  { key: "river", label: "River", description: "Male, calm and unhurried." },
+  { key: "honey", label: "Honey", description: "Female, warm and soft." },
+  { key: "sunny", label: "Sunny", description: "Female, bright and upbeat — good for encouragement." },
   { key: "spark", label: "Spark", description: "Energetic and quick — for short nudges." },
 ];
+
+// Atreus speaks as a male voice unless the person chooses otherwise.
+export const DEFAULT_VOICE = "storm";
 
 const STORAGE_KEY = "cl-atreus-voice";
 
 export function readVoicePreference() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { voice: "honey", speakReplies: false };
+    if (!raw) return { voice: DEFAULT_VOICE, speakReplies: false };
     const parsed = JSON.parse(raw);
     return {
-      voice: ATREUS_VOICES.some((v) => v.key === parsed.voice) ? parsed.voice : "honey",
+      voice: ATREUS_VOICES.some((v) => v.key === parsed.voice) ? parsed.voice : DEFAULT_VOICE,
       speakReplies: parsed.speakReplies === true,
     };
   } catch (_) {
-    return { voice: "honey", speakReplies: false };
+    return { voice: DEFAULT_VOICE, speakReplies: false };
   }
 }
 
