@@ -38,7 +38,9 @@ const PRESET_SHAPES = {
 };
 
 function isPlatformAdmin(user) {
-  return ['Platform Admin', 'Super Administrator'].includes(user?.app_role);
+  // The demonstration console belongs to the platform operator alone. A tenant
+  // Super Administrator runs a customer organisation and must not reach it.
+  return user?.app_role === 'Platform Admin';
 }
 
 export default async function (req: Request): Promise<Response> {

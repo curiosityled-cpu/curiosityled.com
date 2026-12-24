@@ -23,7 +23,8 @@ export default async function (req: Request): Promise<Response> {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    if (!['Platform Admin', 'Super Administrator'].includes(user.app_role)) {
+    // Only the platform operator rebuilds the synthetic walkthrough tenants.
+    if (user.app_role !== 'Platform Admin') {
       return Response.json({ error: 'Platform Admin access is required' }, { status: 403 });
     }
 
