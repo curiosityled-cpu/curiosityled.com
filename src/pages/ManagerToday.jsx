@@ -624,7 +624,13 @@ export default function ManagerToday() {
       ) : (
         /* ── Team's Day: pulse, roster and talent read ── */
         <div>
-          {teamRollup?.scope_size > 0 ? (
+          {teamRollup && !teamRollup.error && (
+            (teamRollup.scope_size || 0) > 0 ||
+            (teamRollup.members?.length || 0) > 0 ||
+            (teamRollup.hierarchy?.length || 0) > 0 ||
+            (teamRollup.subtree_cards?.length || 0) > 0 ||
+            (teamRollup.frontline_members?.length || 0) > 0
+          ) ? (
             <>
               <LeadSection
                 label="Your team"

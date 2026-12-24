@@ -404,10 +404,78 @@ export default async function (req) {
     }
 
     if (scopeEmails.length === 0) {
+      // A manager whose whole team is roster-only. The frontline people are the
+      // team, so they are drawn into the same reporting tree under the manager
+      // rather than leaving the page with an empty roster and no cards at all.
+      const frontlineTree = frontlineStaff.map((ic: any) => ({
+        email: ic.email,
+        full_name: ic.name,
+        current_role: ic.job_title || ic.team || "",
+        parent_email: currentUser.email,
+        depth: 1,
+        report_count: 0,
+        is_root: false,
+        is_frontline: true,
+        at_risk: false,
+        teams_connected: ic.teams_connected,
+        last_check_in_at: ic.last_check_in_at,
+        goals: { total: 0, completed: 0, in_progress: 0, avg_progress: 0 },
+        journeys: ic.growth?.journeys || { enrolled: 0, in_progress: 0, completed: 0 },
+        assessments: { count: 0, latest_overall_pct: ic.growth?.assessment ?? null },
+        checkins: { submitted_count: 0 },
+        learner_progress: {
+          ...(ic.growth?.learning || { started: 0, completed: 0 }),
+          in_progress: 0,
+        },
+        kpis: [],
+      }));
+      const emptyHierarchy = frontlineTree.length > 0
+        ? [
+            {
+              email: currentUser.email,
+              full_name: currentUser.full_name || currentUser.email,
+              current_role: currentUser.current_role || currentUser.app_role || "",
+              app_role: currentUser.app_role || "",
+              parent_email: null,
+              depth: 0,
+              report_count: frontlineTree.length,
+              is_root: true,
+              is_frontline: false,
+              at_risk: false,
+              goals: { total: 0, completed: 0, in_progress: 0, avg_progress: 0 },
+              journeys: { enrolled: 0, in_progress: 0, completed: 0 },
+              assessments: { count: 0, latest_overall_pct: null },
+              checkins: { submitted_count: 0 },
+              learner_progress: { started: 0, completed: 0, in_progress: 0 },
+              kpis: [],
+            },
+            ...frontlineTree,
+          ]
+        : [];
+      const scoredFrontline = frontlineStaff
+        .map((f: any) => f.growth?.assessment)
+        .filter((v: any) => typeof v === "number");
+      const emptyPulse = frontlineTree.length > 0
+        ? await synthesizeTeamPulse(
+            base44,
+            {
+              at_risk_count: 0,
+              stalled_goals: 0,
+              checkin_gap: frontlineTree.filter((f) => !f.last_check_in_at).length,
+              avg_assessment_pct: scoredFrontline.length
+                ? Math.round(scoredFrontline.reduce((a, b) => a + b, 0) / scoredFrontline.length)
+                : null,
+              subtree_cards: [],
+            },
+            clientId
+          )
+        : null;
       return Response.json({
         ...base,
         frontline_members: frontlineStaff,
         frontline_size: frontlineStaff.length,
+        hierarchy: emptyHierarchy,
+        team_pulse: emptyPulse,
       });
     }
 
