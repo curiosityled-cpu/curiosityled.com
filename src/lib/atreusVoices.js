@@ -59,6 +59,9 @@ export function toSpeakableText(markdown, limit = 900) {
     .replace(/^\s*[-•]\s+/gm, "")
     .replace(/\n{2,}/g, ". ")
     .replace(/\s+/g, " ")
+    // Spoken, not spelled: the voice flattens "Atreus" unless it is written the
+    // way it sounds. Only the audio is affected; the reply on screen is unchanged.
+    .replace(/\bAtreus('s|’s)?\b/g, (_m, possessive) => (possessive ? "Ah-tray-us’s" : "Ah-tray-us"))
     .trim();
   if (text.length > limit) {
     const cut = text.slice(0, limit);

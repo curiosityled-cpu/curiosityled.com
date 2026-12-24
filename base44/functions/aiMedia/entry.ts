@@ -20,6 +20,16 @@ const MAX_SPOKEN = 1200;
 // only ever ask for a voice that exists — it never supplies a raw model string.
 const ATREUS_VOICES = ['river', 'honey', 'sunny', 'storm', 'spark'];
 
+// The product name is spoken, never spelled: read straight off the page the
+// speech model flattens "Atreus" into a single syllable, so every line sent to
+// the voice carries the phonetic spelling instead. Text on screen is untouched.
+const SPOKEN_NAME = /\bAtreus('s|’s)?\b/g;
+function spokenName(text: string) {
+  return text.replace(SPOKEN_NAME, (_match, possessive) =>
+    possessive ? 'Ah-tray-us’s' : 'Ah-tray-us'
+  );
+}
+
 const budget = new Map<string, number[]>();
 function withinBudget(email: string, limit: number) {
   const now = Date.now();
@@ -69,7 +79,7 @@ export default async function (req: Request): Promise<Response> {
         // The walkthrough is narrated in Honey — the warm female voice the
         // public demo was written for.
         const { url } = await core.GenerateSpeech({
-          text: line,
+          text: spokenName(line),
           voice: 'honey',
           language_code: 'en',
         });
@@ -89,7 +99,7 @@ export default async function (req: Request): Promise<Response> {
         // Storm — the male voice Atreus speaks in unless the person picks another.
         const voice = ATREUS_VOICES.includes(String(input.voice)) ? String(input.voice) : 'storm';
         const { url } = await core.GenerateSpeech({
-          text: spoken,
+          text: spokenName(spoken),
           voice,
           language_code: 'en',
         });
