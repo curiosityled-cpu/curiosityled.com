@@ -372,6 +372,15 @@
               "type": "string",
               "description": "Hour the evening check-in is sent, in 24h HH:MM format (e.g. '17:00'), on the tenant's business_timezone clock. Absent means 17:00. Set from Performance Manager > Check-In Settings."
             },
+            "evening_lock_enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Whether the evening check-in card stays closed until the organisation's lock time. Absent means on, which is how it behaved before the switch existed. Set from Performance Manager > Check-In Settings."
+            },
+            "evening_lock_time": {
+              "type": "string",
+              "description": "Time the evening check-in card opens, in 24h HH:MM format on the tenant's business_timezone clock. Absent falls back to evening_send_time. Only read while evening_lock_enabled is on. Set from Performance Manager > Check-In Settings."
+            },
             "ic_skip_measures": {
               "type": "boolean",
               "default": false,

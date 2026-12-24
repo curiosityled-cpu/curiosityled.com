@@ -14,6 +14,8 @@
  *   check_in_days              [1..5] — Mon–Fri only
  *   morning_send_time          "HH:00" local to the organisation's timezone
  *   evening_send_time          "HH:00" local to the organisation's timezone
+ *   evening_lock_enabled       whether the evening card waits for its lock time
+ *   evening_lock_time          "HH:MM" local to the organisation's timezone
  *   use_custom_questions       whether custom questions join the standard measures
  *   default_cadence            daily | every_other_day | important_only | paused
  *   weekly_reflection_day      monday … friday
@@ -43,6 +45,7 @@ import {
   Save,
   ClipboardList,
   AlertCircle,
+  Lock,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -87,6 +90,8 @@ const emptyDraft = {
   days: DEFAULT_CHECK_IN_DAYS,
   morning: DEFAULT_MORNING_TIME,
   evening: DEFAULT_EVENING_TIME,
+  lockEnabled: true,
+  lockTime: DEFAULT_EVENING_TIME,
   customQuestions: true,
   cadence: "daily",
   reflectionDay: "friday",
@@ -161,6 +166,9 @@ export default function CheckInScheduleCard() {
     days: storedDays.length ? storedDays : DEFAULT_CHECK_IN_DAYS,
     morning: toWholeHour(cfg.morning_send_time || DEFAULT_MORNING_TIME),
     evening: toWholeHour(cfg.evening_send_time || DEFAULT_EVENING_TIME),
+    lockEnabled: cfg.evening_lock_enabled !== false,
+    // The lock is a card gate, not a send time, so its minutes are kept as set.
+    lockTime: cfg.evening_lock_time || cfg.evening_send_time || DEFAULT_EVENING_TIME,
     customQuestions: cfg.use_custom_questions !== false,
     cadence: cfg.default_cadence || "daily",
     reflectionDay: REFLECTION_DAYS.some((d) => d.value === cfg.weekly_reflection_day)
@@ -180,6 +188,8 @@ export default function CheckInScheduleCard() {
     saved.type,
     saved.morning,
     saved.evening,
+    saved.lockEnabled,
+    saved.lockTime,
     saved.customQuestions,
     saved.cadence,
     saved.reflectionDay,
@@ -193,6 +203,8 @@ export default function CheckInScheduleCard() {
     draft.type !== saved.type ||
     draft.morning !== saved.morning ||
     draft.evening !== saved.evening ||
+    draft.lockEnabled !== saved.lockEnabled ||
+    draft.lockTime !== saved.lockTime ||
     draft.customQuestions !== saved.customQuestions ||
     draft.cadence !== saved.cadence ||
     draft.reflectionDay !== saved.reflectionDay ||
@@ -239,6 +251,8 @@ export default function CheckInScheduleCard() {
         check_in_days: draft.days.slice().sort((a, b) => a - b),
         morning_send_time: draft.morning,
         evening_send_time: draft.evening,
+        evening_lock_enabled: draft.lockEnabled,
+        evening_lock_time: draft.lockTime,
         use_custom_questions: draft.customQuestions,
         default_cadence: draft.cadence,
         weekly_reflection_day: draft.reflectionDay,
@@ -399,6 +413,42 @@ export default function CheckInScheduleCard() {
               )}
             </div>
           </div>
+
+          {/* Evening lock */}
+          {showsEvening && (
+            <div className="rounded-lg border border-border p-3 space-y-3">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <p className="text-sm font-medium text-foreground">Lock the evening check-in</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5 max-w-lg">
+                    When on, the evening card stays closed until the time below, so the end-of-day
+                    reflection cannot be filled in first thing in the morning. Turn it off and the
+                    card is open all day.
+                  </p>
+                </div>
+                <Switch
+                  checked={draft.lockEnabled}
+                  onCheckedChange={(v) => setDraft((d) => ({ ...d, lockEnabled: v }))}
+                  disabled={saving}
+                />
+              </div>
+              {draft.lockEnabled && (
+                <div className="space-y-1">
+                  <Label className="text-xs flex items-center gap-1.5">
+                    <Lock className="w-3 h-3" /> Card opens at
+                  </Label>
+                  <Input
+                    type="time"
+                    value={draft.lockTime}
+                    onChange={(e) => setDraft((d) => ({ ...d, lockTime: e.target.value }))}
+                    disabled={saving}
+                    className="w-32 text-sm"
+                  />
+                  <p className="text-[11px] text-muted-foreground">In {timezone}.</p>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Cadence and weekly reflection */}
           <div className="rounded-lg border border-border p-3 grid gap-3 sm:grid-cols-2">

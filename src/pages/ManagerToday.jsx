@@ -423,7 +423,16 @@ export default function ManagerToday() {
     }).format(new Date()),
     hour * 60
   );
-  const eveningOpensAt = timeToMinutes(checkInConfig.evening_send_time, 17 * 60);
+  // The organisation decides whether the evening card is held closed at all, and
+  // at what time it opens. Unset keeps the lock on and follows the evening send
+  // time, which is how it behaved before the switch existed.
+  const eveningLockOn = checkInConfig.evening_lock_enabled !== false;
+  const eveningOpensAt = eveningLockOn
+    ? timeToMinutes(
+        checkInConfig.evening_lock_time || checkInConfig.evening_send_time,
+        17 * 60
+      )
+    : 0;
   const eveningOpen = nowMinutes >= eveningOpensAt;
   const eveningOpensLabel = new Date(2000, 0, 1, Math.floor(eveningOpensAt / 60), eveningOpensAt % 60)
     .toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
