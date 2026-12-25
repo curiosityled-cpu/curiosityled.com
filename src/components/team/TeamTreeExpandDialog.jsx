@@ -42,7 +42,7 @@ export default function TeamTreeExpandDialog({
             </div>
           ) : (
             <div className="rounded-xl border border-border px-3 py-2">
-              <TeamTree nodes={nodes} signals={signals} />
+              <TeamTree nodes={nodes} signals={signals} controls />
             </div>
           )}
         </div>

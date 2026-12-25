@@ -52,7 +52,11 @@ export default function TeamGrowthPeople({ nodes = [], people = [], loading = fa
 
       <div className="max-h-[440px] overflow-y-auto px-2 py-1.5 pr-1">
         {nodes.length ? (
-          <TeamTree nodes={nodes} signals={(node) => <GrowthSignals node={node} />} />
+          <TeamTree
+            nodes={nodes}
+            signals={(node) => <GrowthSignals node={node} />}
+            controls
+          />
         ) : (
           <ul className="flex flex-col gap-2">
             {people.map((person) => (

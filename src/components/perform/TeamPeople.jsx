@@ -106,7 +106,7 @@ export default function TeamPeople({ rollup }) {
         </div>
       </div>
       <div className="px-3 py-1.5">
-        <TeamTree nodes={nodes} signals={signals} />
+        <TeamTree nodes={nodes} signals={signals} controls />
       </div>
 
       <TeamTreeExpandDialog

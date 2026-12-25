@@ -52,7 +52,11 @@ export default function TeamGrowthExpandDialog({
 
           {showingTree && (
             <div className="rounded-xl border border-border px-3 py-2">
-              <TeamTree nodes={nodes} signals={(node) => <GrowthSignals node={node} />} />
+              <TeamTree
+                nodes={nodes}
+                signals={(node) => <GrowthSignals node={node} />}
+                controls
+              />
             </div>
           )}
 

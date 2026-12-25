@@ -11,7 +11,14 @@
  * shape while the numbers beside it stay relevant.
  */
 import React, { useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, AlertCircle, UserRound } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  AlertCircle,
+  UserRound,
+  ChevronsDownUp,
+  ChevronsUpDown,
+} from "lucide-react";
 
 function initials(name) {
   if (!name) return "?";
@@ -107,7 +114,7 @@ function Branch({ node, byParent, collapsed, toggle, depth, signals }) {
   );
 }
 
-export default function TeamTree({ nodes = [], signals, empty, defaultCollapseDepth = 3 }) {
+export default function TeamTree({ nodes = [], signals, empty, defaultCollapseDepth = 3, controls = false }) {
   const byParent = useMemo(() => {
     const map = new Map();
     for (const node of nodes) {
@@ -137,6 +144,15 @@ export default function TeamTree({ nodes = [], signals, empty, defaultCollapseDe
       return next;
     });
 
+  // Only branches can be folded, so the controls appear only when the line has
+  // one, and "collapse all" folds exactly those branches rather than every row.
+  const branchEmails = useMemo(
+    () => nodes.filter((node) => (byParent.get(node.email) || []).length > 0).map((node) => node.email),
+    [nodes, byParent]
+  );
+  const expandAll = () => setCollapsed(new Set());
+  const collapseAll = () => setCollapsed(new Set(branchEmails));
+
   if (roots.length === 0) {
     return (
       <div className="px-4 py-8 text-center">
@@ -150,6 +166,22 @@ export default function TeamTree({ nodes = [], signals, empty, defaultCollapseDe
 
   return (
     <div>
+      {controls && branchEmails.length > 0 && (
+        <div className="flex items-center justify-end gap-1 pb-1">
+          <button
+            onClick={expandAll}
+            className="flex items-center gap-1 rounded border border-border px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <ChevronsUpDown className="h-2.5 w-2.5" /> Expand all
+          </button>
+          <button
+            onClick={collapseAll}
+            className="flex items-center gap-1 rounded border border-border px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <ChevronsDownUp className="h-2.5 w-2.5" /> Collapse all
+          </button>
+        </div>
+      )}
       {roots.map((root) => (
         <Branch
           key={root.email}
