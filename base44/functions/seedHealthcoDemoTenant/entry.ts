@@ -11,12 +11,6 @@ import {
   tierForTitle,
   weekdaysOfHistory,
 } from '../../shared/demoSeedHelpers.ts';
-import {
-  LEADERSHIP_LEVELS,
-  clearLeadershipLayer,
-  seedLeadershipLayer,
-  type DemoLeader,
-} from '../../shared/demoLeadershipSeed.ts';
 
 /**
  * seedHealthcoDemoTenant — builds the healthcare demonstration tenant used to
@@ -102,8 +96,6 @@ const TAXONOMY = {
     { id: 'team_lead', label: 'Tier 3 — Team Lead', order: 3 },
     { id: 'manager', label: 'Tier 4 — Manager', order: 4 },
     { id: 'director', label: 'Tier 5 — Director', order: 5 },
-    { id: 'vp', label: 'Tier 6 — Vice President', order: 6 },
-    { id: 'executive', label: 'Tier 7 — Executive', order: 7 },
   ],
   tracks: [
     { id: 'clinical', label: 'Clinical', order: 1 },
@@ -124,66 +116,7 @@ const TAXONOMY = {
     { title: 'Director of Patient Access', tier_id: 'director', track_id: 'non_clinical', reports_to: 'Chief Operating Officer' },
     { title: 'Director of Nursing', tier_id: 'director', track_id: 'clinical', reports_to: 'Chief Nursing Officer' },
     { title: 'Director of Ambulatory Services', tier_id: 'director', track_id: 'clinical', reports_to: 'Chief Operating Officer' },
-    // The leadership line above the frontline: shift supervisors report to a
-    // manager, managers to a director, directors to a vice president, and the
-    // vice presidents and chiefs to the executive team.
-    { title: 'Charge Nurse Supervisor', tier_id: 'team_lead', track_id: 'clinical', reports_to: 'Nurse Manager' },
-    { title: 'Clinic Manager', tier_id: 'manager', track_id: 'clinical', reports_to: 'Director of Ambulatory Services' },
-    { title: 'Patient Access Manager', tier_id: 'manager', track_id: 'non_clinical', reports_to: 'Director of Patient Access' },
-    { title: 'HR Manager', tier_id: 'manager', track_id: 'non_clinical', reports_to: 'Chief Operating Officer' },
-    { title: 'Director of Emergency Services', tier_id: 'director', track_id: 'clinical', reports_to: 'VP of Clinical Operations' },
-    { title: 'VP of Clinical Operations', tier_id: 'vp', track_id: 'clinical', reports_to: 'Chief Operating Officer' },
-    { title: 'VP of Patient Access & Ambulatory', tier_id: 'vp', track_id: 'non_clinical', reports_to: 'Chief Operating Officer' },
-    { title: 'Chief Nursing Officer', tier_id: 'executive', track_id: 'clinical', reports_to: 'Chief Executive Officer' },
-    { title: 'Chief Operating Officer', tier_id: 'executive', track_id: 'non_clinical', reports_to: 'Chief Executive Officer' },
-    { title: 'Chief Executive Officer', tier_id: 'executive', track_id: 'non_clinical', reports_to: 'Board of Directors' },
   ],
-};
-
-// ── The leadership layer: the people the frontline reports up through ──────
-// Written in reporting order, so each person's manager already exists when they
-// are created. Supervisors own a shift, managers own a service line, directors
-// own a function, and the chief executive sits at the top of the chart.
-const LEADERSHIP: DemoLeader[] = [
-  { key: 'ceo', name: 'Eleanor Whitcombe', title: 'Chief Executive Officer', department: 'Executive', leadership_level: LEADERSHIP_LEVELS.executive, participation: 0.9 },
-  { key: 'coo', name: 'Marcus Delacroix', title: 'Chief Operating Officer', department: 'Operations', leadership_level: LEADERSHIP_LEVELS.executive, reports_to: 'ceo', participation: 0.92 },
-  { key: 'cno', name: 'Priya Raghunathan', title: 'Chief Nursing Officer', department: 'Nursing', leadership_level: LEADERSHIP_LEVELS.executive, reports_to: 'ceo', participation: 0.88 },
-  { key: 'vp_ops', name: 'Samuel Okonkwo', title: 'VP of Clinical Operations', department: 'Operations', leadership_level: LEADERSHIP_LEVELS.vp, reports_to: 'coo', participation: 0.87, account: 'ed' },
-  { key: 'vp_access', name: 'Helena Brandt', title: 'VP of Patient Access & Ambulatory', department: 'Patient Access', leadership_level: LEADERSHIP_LEVELS.vp, reports_to: 'coo', participation: 0.9, account: 'access' },
-  { key: 'dir_ed', name: 'Robert Nakamura', title: 'Director of Emergency Services', department: 'Emergency', leadership_level: LEADERSHIP_LEVELS.director, reports_to: 'vp_ops', participation: 0.83, account: 'ed' },
-  { key: 'dir_nursing', name: 'Catherine Iverson', title: 'Director of Nursing', department: 'Nursing', leadership_level: LEADERSHIP_LEVELS.director, reports_to: 'cno', participation: 0.86, account: 'med_surg' },
-  { key: 'dir_amb', name: 'Yvette Sandoval', title: 'Director of Ambulatory Services', department: 'Ambulatory Care', leadership_level: LEADERSHIP_LEVELS.director, reports_to: 'vp_access', participation: 0.89, account: 'clinics' },
-  { key: 'dir_access', name: 'Trevor Lindgren', title: 'Director of Patient Access', department: 'Patient Access', leadership_level: LEADERSHIP_LEVELS.director, reports_to: 'vp_access', participation: 0.85, account: 'access' },
-  { key: 'mgr_ed', name: 'Alicia Fontaine', title: 'Nurse Manager', department: 'Emergency', leadership_level: LEADERSHIP_LEVELS.manager, reports_to: 'dir_ed', participation: 0.84, account: 'ed' },
-  { key: 'mgr_medsurg', name: 'Bennett Kaur', title: 'Nurse Manager', department: 'Nursing', leadership_level: LEADERSHIP_LEVELS.manager, reports_to: 'dir_nursing', participation: 0.81, account: 'med_surg' },
-  { key: 'mgr_clinic', name: 'Delphine Moreau', title: 'Clinic Manager', department: 'Ambulatory Care', leadership_level: LEADERSHIP_LEVELS.manager, reports_to: 'dir_amb', participation: 0.87, account: 'clinics' },
-  { key: 'mgr_access', name: 'Hector Salazar', title: 'Patient Access Manager', department: 'Patient Access', leadership_level: LEADERSHIP_LEVELS.manager, reports_to: 'dir_access', participation: 0.83, account: 'access' },
-  { key: 'mgr_people', name: 'Simone Lefevre', title: 'HR Manager', department: 'Administration', leadership_level: LEADERSHIP_LEVELS.manager, reports_to: 'coo', participation: 0.9 },
-  { key: 'sup_ed_days', name: 'Nadia Kowalski', title: 'Charge Nurse Supervisor', department: 'Emergency', leadership_level: LEADERSHIP_LEVELS.supervisor, reports_to: 'mgr_ed', participation: 0.86, account: 'ed' },
-  { key: 'sup_ed_eves', name: 'Ivan Volkov', title: 'Charge Nurse Supervisor', department: 'Emergency', leadership_level: LEADERSHIP_LEVELS.supervisor, reports_to: 'mgr_ed', participation: 0.8, account: 'ed' },
-  { key: 'sup_ed_nights', name: 'Tessa Nguyen', title: 'Charge Nurse Supervisor', department: 'Emergency', leadership_level: LEADERSHIP_LEVELS.supervisor, reports_to: 'mgr_ed', participation: 0.74, account: 'ed' },
-  { key: 'sup_medsurg_days', name: 'Julian Vasquez', title: 'Charge Nurse Supervisor', department: 'Nursing', leadership_level: LEADERSHIP_LEVELS.supervisor, reports_to: 'mgr_medsurg', participation: 0.85, account: 'med_surg' },
-  { key: 'sup_medsurg_eves', name: 'Meredith Doyle', title: 'Charge Nurse Supervisor', department: 'Nursing', leadership_level: LEADERSHIP_LEVELS.supervisor, reports_to: 'mgr_medsurg', participation: 0.79, account: 'med_surg' },
-  { key: 'sup_medsurg_nights', name: 'Kwesi Amankwah', title: 'Charge Nurse Supervisor', department: 'Nursing', leadership_level: LEADERSHIP_LEVELS.supervisor, reports_to: 'mgr_medsurg', participation: 0.73, account: 'med_surg' },
-  { key: 'sup_clinics_north', name: 'Beatrice Lund', title: 'Clinic Coordinator', department: 'Ambulatory Care', leadership_level: LEADERSHIP_LEVELS.supervisor, reports_to: 'mgr_clinic', participation: 0.88, account: 'clinics' },
-  { key: 'sup_clinics_south', name: 'Anton Ferreira', title: 'Clinic Coordinator', department: 'Ambulatory Care', leadership_level: LEADERSHIP_LEVELS.supervisor, reports_to: 'mgr_clinic', participation: 0.82, account: 'clinics' },
-  { key: 'sup_access_a', name: 'Lorraine Duval', title: 'Patient Access Supervisor', department: 'Patient Access', leadership_level: LEADERSHIP_LEVELS.supervisor, reports_to: 'mgr_access', participation: 0.87, account: 'access' },
-  { key: 'sup_access_b', name: 'Gabriel Santos', title: 'Patient Access Supervisor', department: 'Patient Access', leadership_level: LEADERSHIP_LEVELS.supervisor, reports_to: 'mgr_access', participation: 0.78, account: 'access' },
-];
-
-// Which supervisor owns each shift, so the frontline hangs from the right person.
-const TEAM_SUPERVISOR: Record<string, string> = {
-  'ED — Days': 'sup_ed_days',
-  'ED — Evenings': 'sup_ed_eves',
-  'ED — Nights': 'sup_ed_nights',
-  'Med-Surg — Days': 'sup_medsurg_days',
-  'Med-Surg — Evenings': 'sup_medsurg_eves',
-  'Med-Surg — Nights': 'sup_medsurg_nights',
-  'Clinics — North': 'sup_clinics_north',
-  'Clinics — South': 'sup_clinics_south',
-  'Patient Access — Shift A': 'sup_access_a',
-  'Patient Access — Shift B': 'sup_access_b',
-  Administration: 'mgr_people',
 };
 
 // ── The check-in a frontline person in this system actually receives ───────
@@ -387,33 +320,6 @@ export default async function (req: Request): Promise<Response> {
       updated_at: new Date().toISOString(),
     });
 
-    // ── 4b. The leadership layer the frontline reports up through ──────────
-    // Supervisors, managers, directors, vice presidents and the executive team
-    // are written as tenant members, so the chart has real levels between the
-    // frontline and the top of the organisation. Demonstration identities only:
-    // they hold no sign-in, and a rebuild clears them with the rest of the demo.
-    const clearedLeaders = await clearLeadershipLayer({
-      svc,
-      clientId,
-      domain: DEMO_DOMAIN,
-      leaders: LEADERSHIP,
-    });
-    if (clearedLeaders) cleared.leadership_roster = clearedLeaders;
-
-    const leadership = await seedLeadershipLayer({
-      svc,
-      clientId,
-      domain: DEMO_DOMAIN,
-      rootManagerEmail: rosterManagerEmail,
-      leaders: LEADERSHIP,
-      taxonomy: TAXONOMY,
-      sector: 'Healthcare',
-      driverEmail,
-    });
-
-    const supervisorEmailFor = (team?: string) =>
-      (team && leadership.byKey[TEAM_SUPERVISOR[team]]?.email) || rosterManagerEmail;
-
     // ── 5. Check-in questions, targeted at the role that answers them ──────
     const questions = QUESTIONS.map((q) => ({
       client_id: clientId,
@@ -506,7 +412,7 @@ export default async function (req: Request): Promise<Response> {
         department: person.department,
         team: person.team,
         industry: 'Healthcare',
-        manager_email: supervisorEmailFor(person.team),
+        manager_email: rosterManagerEmail,
         is_active: true,
         check_in_enabled: true,
         preferred_channel: 'both',
@@ -588,20 +494,6 @@ export default async function (req: Request): Promise<Response> {
         account: r.account,
         dates: rosterHistory,
       })),
-      // The leadership layer checks in too, so every level of the chart shows
-      // who is engaged and who has gone quiet, not only the frontline.
-      ...leadership.records.map((leader) => ({
-        email: leader.email,
-        job_title: leader.title,
-        tier: leader.profile.tier,
-        track: leader.profile.track,
-        tierLabel: leader.profile.tierLabel,
-        trackLabel: leader.profile.trackLabel,
-        participation: leader.participation ?? 0.85,
-        source: 'user',
-        account: leader.account || null,
-        dates: rosterHistory,
-      })),
       {
         email: rosterManagerEmail,
         job_title: DRIVER_TITLE,
@@ -668,7 +560,7 @@ export default async function (req: Request): Promise<Response> {
     }
 
     // The roster's own last-check-in date is what the team chart reads.
-    const stamped = [...rosterRecords, ...leadership.records]
+    const stamped = rosterRecords
       .filter((r) => lastCheckIn[r.email])
       .map((r) => ({ id: r.ic.id, last_check_in_at: lastCheckIn[r.email] }));
     if (stamped.length) await svc.entities.ICRoster.bulkUpdate(stamped);
@@ -704,7 +596,6 @@ export default async function (req: Request): Promise<Response> {
         custom_questions: questions.length,
         role_taxonomy: 1,
         service_lines: ACCOUNTS.length,
-        leadership: leadership.records.length,
         roster: ROSTER.length,
         employee_assignments: rosterRecords.filter((r) => r.account).length,
         goals: GOALS.length,
