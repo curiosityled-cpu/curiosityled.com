@@ -11,6 +11,10 @@ import {
   tierForTitle,
   weekdaysOfHistory,
 } from '../../shared/demoSeedHelpers.ts';
+import {
+  emailForKey,
+  seedLeadership,
+} from '../../shared/demoLeadership.ts';
 
 /**
  * seedHealthcoDemoTenant — builds the healthcare demonstration tenant used to
@@ -36,7 +40,9 @@ const DEMO_SLUG = 'healthco';
 const DEMO_DOMAIN = 'healthco.example.test';
 const WEEKS_OF_HISTORY = 6;
 const DRIVER_CHECK_IN_DAYS = 10;
-const DRIVER_TITLE = 'Health System Operations Manager';
+// The person running the walkthrough sits at the top of the chart as the health
+// system's chief executive, so every layer beneath them is reachable in one view.
+const DRIVER_TITLE = 'Chief Executive Officer';
 
 // ── The four service lines the health system runs ───────────────────────────
 const ACCOUNTS = [
@@ -51,71 +57,142 @@ const ACCOUNTS = [
 // and the Hub can show a real distribution rather than a suppressed one.
 const ROSTER = [
   // Emergency Department
-  { name: 'Jamal Haddad', title: 'Emergency Department Technician', account: 'ed', department: 'Emergency', team: 'ED — Evenings', participation: 0.78 },
-  { name: 'Denise Kwan', title: 'Emergency Department Technician', account: 'ed', department: 'Emergency', team: 'ED — Nights', participation: 0.74 },
-  { name: 'Owen Barrett', title: 'Registered Nurse', account: 'ed', department: 'Emergency', team: 'ED — Days', participation: 0.82 },
-  { name: 'Camila Duarte', title: 'Registered Nurse', account: 'ed', department: 'Emergency', team: 'ED — Evenings', participation: 0.71 },
-  { name: 'Tariq Aziz', title: 'Patient Care Technician', account: 'ed', department: 'Emergency', team: 'ED — Nights', participation: 0.69 },
-  { name: 'Bianca Rossi', title: 'Patient Care Technician', account: 'ed', department: 'Emergency', team: 'ED — Days', participation: 0.76 },
+  { name: 'Jamal Haddad', title: 'Emergency Department Technician', account: 'ed', department: 'Emergency', team: 'ED — Evenings', supervisor: 'charge_ed_evenings', participation: 0.78 },
+  { name: 'Denise Kwan', title: 'Emergency Department Technician', account: 'ed', department: 'Emergency', team: 'ED — Nights', supervisor: 'charge_ed_nights', participation: 0.74 },
+  { name: 'Owen Barrett', title: 'Registered Nurse', account: 'ed', department: 'Emergency', team: 'ED — Days', supervisor: 'charge_ed_days', participation: 0.82 },
+  { name: 'Camila Duarte', title: 'Registered Nurse', account: 'ed', department: 'Emergency', team: 'ED — Evenings', supervisor: 'charge_ed_evenings', participation: 0.71 },
+  { name: 'Tariq Aziz', title: 'Patient Care Technician', account: 'ed', department: 'Emergency', team: 'ED — Nights', supervisor: 'charge_ed_nights', participation: 0.69 },
+  { name: 'Bianca Rossi', title: 'Patient Care Technician', account: 'ed', department: 'Emergency', team: 'ED — Days', supervisor: 'charge_ed_days', participation: 0.76 },
   // Medical-Surgical Unit
-  { name: 'Hannah Lindqvist', title: 'Registered Nurse', account: 'med_surg', department: 'Nursing', team: 'Med-Surg — Nights', participation: 0.76 },
-  { name: 'Tobias Reyes', title: 'Registered Nurse', account: 'med_surg', department: 'Nursing', team: 'Med-Surg — Days', participation: 0.83 },
-  { name: 'Ingrid Solberg', title: 'Registered Nurse', account: 'med_surg', department: 'Nursing', team: 'Med-Surg — Evenings', participation: 0.79 },
-  { name: 'Nia Thompson', title: 'Patient Care Technician', account: 'med_surg', department: 'Nursing', team: 'Med-Surg — Nights', participation: 0.71 },
-  { name: 'Paulo Mendes', title: 'Patient Care Technician', account: 'med_surg', department: 'Nursing', team: 'Med-Surg — Days', participation: 0.73 },
-  { name: 'Ana Ribeiro', title: 'Patient Care Technician', account: 'med_surg', department: 'Nursing', team: 'Med-Surg — Evenings', participation: 0.68 },
+  { name: 'Hannah Lindqvist', title: 'Registered Nurse', account: 'med_surg', department: 'Nursing', team: 'Med-Surg — Nights', supervisor: 'charge_ms_nights', participation: 0.76 },
+  { name: 'Tobias Reyes', title: 'Registered Nurse', account: 'med_surg', department: 'Nursing', team: 'Med-Surg — Days', supervisor: 'charge_ms_days', participation: 0.83 },
+  { name: 'Ingrid Solberg', title: 'Registered Nurse', account: 'med_surg', department: 'Nursing', team: 'Med-Surg — Evenings', supervisor: 'charge_ms_nights', participation: 0.79 },
+  { name: 'Nia Thompson', title: 'Patient Care Technician', account: 'med_surg', department: 'Nursing', team: 'Med-Surg — Nights', supervisor: 'charge_ms_nights', participation: 0.71 },
+  { name: 'Paulo Mendes', title: 'Patient Care Technician', account: 'med_surg', department: 'Nursing', team: 'Med-Surg — Days', supervisor: 'charge_ms_days', participation: 0.73 },
+  { name: 'Ana Ribeiro', title: 'Patient Care Technician', account: 'med_surg', department: 'Nursing', team: 'Med-Surg — Evenings', supervisor: 'charge_ms_nights', participation: 0.68 },
   // Outpatient Clinics
-  { name: 'Daniel Okafor', title: 'Medical Assistant', account: 'clinics', department: 'Ambulatory Care', team: 'Clinics — North', participation: 0.81 },
-  { name: 'Sofia Marchetti', title: 'Medical Assistant', account: 'clinics', department: 'Ambulatory Care', team: 'Clinics — South', participation: 0.69 },
-  { name: 'Leah Whitfield', title: 'Medical Assistant', account: 'clinics', department: 'Ambulatory Care', team: 'Clinics — North', participation: 0.77 },
-  { name: 'Rosa Delgado', title: 'Medical Assistant', account: 'clinics', department: 'Ambulatory Care', team: 'Clinics — South', participation: 0.75 },
-  { name: 'Kevin Achebe', title: 'Medical Assistant', account: 'clinics', department: 'Ambulatory Care', team: 'Clinics — North', participation: 0.72 },
-  { name: 'Mira Chandra', title: 'Medical Assistant', account: 'clinics', department: 'Ambulatory Care', team: 'Clinics — South', participation: 0.80 },
+  { name: 'Daniel Okafor', title: 'Medical Assistant', account: 'clinics', department: 'Ambulatory Care', team: 'Clinics — North', supervisor: 'clinic_sup_north', participation: 0.81 },
+  { name: 'Sofia Marchetti', title: 'Medical Assistant', account: 'clinics', department: 'Ambulatory Care', team: 'Clinics — South', supervisor: 'clinic_sup_south', participation: 0.69 },
+  { name: 'Leah Whitfield', title: 'Medical Assistant', account: 'clinics', department: 'Ambulatory Care', team: 'Clinics — North', supervisor: 'clinic_sup_north', participation: 0.77 },
+  { name: 'Rosa Delgado', title: 'Medical Assistant', account: 'clinics', department: 'Ambulatory Care', team: 'Clinics — South', supervisor: 'clinic_sup_south', participation: 0.75 },
+  { name: 'Kevin Achebe', title: 'Medical Assistant', account: 'clinics', department: 'Ambulatory Care', team: 'Clinics — North', supervisor: 'clinic_sup_north', participation: 0.72 },
+  { name: 'Mira Chandra', title: 'Medical Assistant', account: 'clinics', department: 'Ambulatory Care', team: 'Clinics — South', supervisor: 'clinic_sup_south', participation: 0.80 },
   // Patient Access Center
-  { name: 'Alicia Bennett', title: 'Patient Access Representative', account: 'access', department: 'Patient Access', team: 'Patient Access — Shift A', participation: 0.84 },
-  { name: 'Priya Nair', title: 'Patient Access Representative', account: 'access', department: 'Patient Access', team: 'Patient Access — Shift A', participation: 0.79 },
-  { name: 'Marcus Webb', title: 'Patient Access Representative', account: 'access', department: 'Patient Access', team: 'Patient Access — Shift B', participation: 0.72 },
-  { name: 'Jonah Kim', title: 'Patient Access Representative', account: 'access', department: 'Patient Access', team: 'Patient Access — Shift B', participation: 0.81 },
-  { name: 'Fatima Zahra', title: 'Patient Access Representative', account: 'access', department: 'Patient Access', team: 'Patient Access — Shift A', participation: 0.74 },
-  { name: "Sean O'Leary", title: 'Patient Access Representative', account: 'access', department: 'Patient Access', team: 'Patient Access — Shift B', participation: 0.70 },
+  { name: 'Alicia Bennett', title: 'Patient Access Representative', account: 'access', department: 'Patient Access', team: 'Patient Access — Shift A', supervisor: 'access_sup_a', participation: 0.84 },
+  { name: 'Priya Nair', title: 'Patient Access Representative', account: 'access', department: 'Patient Access', team: 'Patient Access — Shift A', supervisor: 'access_sup_a', participation: 0.79 },
+  { name: 'Marcus Webb', title: 'Patient Access Representative', account: 'access', department: 'Patient Access', team: 'Patient Access — Shift B', supervisor: 'access_sup_b', participation: 0.72 },
+  { name: 'Jonah Kim', title: 'Patient Access Representative', account: 'access', department: 'Patient Access', team: 'Patient Access — Shift B', supervisor: 'access_sup_b', participation: 0.81 },
+  { name: 'Fatima Zahra', title: 'Patient Access Representative', account: 'access', department: 'Patient Access', team: 'Patient Access — Shift A', supervisor: 'access_sup_a', participation: 0.74 },
+  { name: "Sean O'Leary", title: 'Patient Access Representative', account: 'access', department: 'Patient Access', team: 'Patient Access — Shift B', supervisor: 'access_sup_b', participation: 0.70 },
   // Administration
-  { name: 'Grace Osei', title: 'HR Coordinator', account: null, department: 'Administration', team: 'Administration', participation: 0.74 },
+  { name: 'Grace Osei', title: 'HR Coordinator', account: null, department: 'Administration', team: 'Administration', supervisor: 'mgr_hr', participation: 0.74 },
 ];
+
+// ── The leadership line: five layers above the frontline ───────────────────
+// Registered logins cannot be created from code, so each leader is seeded as a
+// person whose manager is the layer above them. Two ladders climb from the
+// frontline and meet at the executive team: nursing and ambulatory care through
+// the chief nursing officer, access and people operations through the chief
+// operating officer.
+const LEADERS = [
+  { key: 'coo', name: 'Alan Rutherford', title: 'Chief Operating Officer', reports_to: 'driver', department: 'Operations', participation: 0.94 },
+  { key: 'cno', name: 'Grace Ibarra', title: 'Chief Nursing Officer', reports_to: 'driver', department: 'Nursing', participation: 0.93 },
+  { key: 'vp_patient_care', name: 'Miriam Okonkwo', title: 'VP of Patient Care Services', reports_to: 'cno', department: 'Nursing', participation: 0.91 },
+  { key: 'vp_ambulatory', name: 'Dr. Samuel Reyes', title: 'VP of Ambulatory Services', reports_to: 'coo', department: 'Ambulatory Care', participation: 0.89 },
+  { key: 'vp_access', name: 'Denise Carver', title: 'VP of Access and Operations', reports_to: 'coo', department: 'Patient Access', participation: 0.88 },
+  { key: 'dir_nursing', name: 'Rosa Alcántara', title: 'Director of Nursing', reports_to: 'vp_patient_care', department: 'Nursing', account: 'med_surg', participation: 0.87 },
+  { key: 'dir_emergency', name: 'Dr. Victor Hale', title: 'Director of Emergency Services', reports_to: 'vp_patient_care', department: 'Emergency', account: 'ed', participation: 0.86 },
+  { key: 'dir_ambulatory', name: 'Dr. Alice Fontaine', title: 'Director of Ambulatory Services', reports_to: 'vp_ambulatory', department: 'Ambulatory Care', account: 'clinics', participation: 0.85 },
+  { key: 'dir_access', name: 'Marcus Devereux', title: 'Director of Patient Access', reports_to: 'vp_access', department: 'Patient Access', account: 'access', participation: 0.84 },
+  { key: 'dir_people', name: 'Simone Achebe', title: 'Director of People Operations', reports_to: 'coo', department: 'Administration', participation: 0.82 },
+  { key: 'mgr_ed', name: 'Teresa Vaughn', title: 'Nurse Manager', reports_to: 'dir_emergency', department: 'Emergency', account: 'ed', team: 'Emergency Department', participation: 0.88 },
+  { key: 'mgr_medsurg', name: 'Hannah Bergström', title: 'Nurse Manager', reports_to: 'dir_nursing', department: 'Nursing', account: 'med_surg', team: 'Medical-Surgical Unit', participation: 0.86 },
+  { key: 'mgr_clinic_north', name: 'Lucia Marchetti', title: 'Clinic Manager', reports_to: 'dir_ambulatory', department: 'Ambulatory Care', account: 'clinics', team: 'Clinics — North', participation: 0.84 },
+  { key: 'mgr_clinic_south', name: 'Andre Boateng', title: 'Clinic Manager', reports_to: 'dir_ambulatory', department: 'Ambulatory Care', account: 'clinics', team: 'Clinics — South', participation: 0.81 },
+  { key: 'mgr_access', name: 'Priscilla Nwosu', title: 'Patient Access Manager', reports_to: 'dir_access', department: 'Patient Access', account: 'access', team: 'Patient Access Center', participation: 0.85 },
+  { key: 'mgr_hr', name: 'Colin Zhang', title: 'HR Manager', reports_to: 'dir_people', department: 'Administration', participation: 0.8 },
+  { key: 'charge_ed_days', name: 'Elena Vasquez', title: 'Charge Nurse', reports_to: 'mgr_ed', department: 'Emergency', account: 'ed', team: 'ED — Days', participation: 0.9 },
+  { key: 'charge_ed_evenings', name: 'Tobias Grant', title: 'Charge Nurse', reports_to: 'mgr_ed', department: 'Emergency', account: 'ed', team: 'ED — Evenings', participation: 0.86 },
+  { key: 'charge_ed_nights', name: 'Aisha Bello', title: 'Charge Nurse', reports_to: 'mgr_ed', department: 'Emergency', account: 'ed', team: 'ED — Nights', participation: 0.79 },
+  { key: 'charge_ms_days', name: 'Peter Nowak', title: 'Charge Nurse', reports_to: 'mgr_medsurg', department: 'Nursing', account: 'med_surg', team: 'Med-Surg — Days', participation: 0.88 },
+  { key: 'charge_ms_nights', name: 'Fiona Kelleher', title: 'Charge Nurse', reports_to: 'mgr_medsurg', department: 'Nursing', account: 'med_surg', team: 'Med-Surg — Nights', participation: 0.8 },
+  { key: 'clinic_sup_north', name: 'Marisol Vega', title: 'Clinic Supervisor', reports_to: 'mgr_clinic_north', department: 'Ambulatory Care', account: 'clinics', team: 'Clinics — North', participation: 0.85 },
+  { key: 'clinic_sup_south', name: 'Joseph Adjei', title: 'Clinic Supervisor', reports_to: 'mgr_clinic_south', department: 'Ambulatory Care', account: 'clinics', team: 'Clinics — South', participation: 0.82 },
+  { key: 'access_sup_a', name: 'Tanya Brooks', title: 'Patient Access Supervisor', reports_to: 'mgr_access', department: 'Patient Access', account: 'access', team: 'Patient Access — Shift A', participation: 0.87 },
+  { key: 'access_sup_b', name: 'Omar Haddad', title: 'Patient Access Supervisor', reports_to: 'mgr_access', department: 'Patient Access', account: 'access', team: 'Patient Access — Shift B', participation: 0.83 },
+];
+
+// Who owns the goals and KPIs each department carries.
+const DEPARTMENT_OWNER: Record<string, string> = {
+  Emergency: 'dir_emergency',
+  Nursing: 'dir_nursing',
+  'Ambulatory Care': 'dir_ambulatory',
+  'Patient Access': 'dir_access',
+  'Clinical Education': 'vp_patient_care',
+  Operations: 'coo',
+  People: 'dir_people',
+  Administration: 'dir_people',
+};
 
 // Emergency and Med-Surg carry the heaviest load, which is what the pattern and
 // exposure views read during the walkthrough.
 const HIGH_LOAD_ACCOUNTS = ['ed', 'med_surg'];
 
-// ── Role taxonomy: the tiers and tracks a health system actually uses ───────
+// ── Role profiles: the tiers and tracks a health system actually uses ───────
+// Healthcare is not one ladder. A nurse's line runs charge nurse → nurse
+// manager → director → VP → chief nursing officer, while patient access runs
+// supervisor → manager → director → VP → chief operating officer. The tiers are
+// the seniority; the tracks keep the clinical, clinical-support and operational
+// ladders apart so a check-in question can be targeted at the exact role that
+// answers it and a person is never mapped onto the wrong ladder.
 const TAXONOMY = {
   description:
-    'Five tiers across two tracks — clinical and non-clinical. Titles are mapped so a check-in question can be targeted at the exact role that answers it.',
+    'Seven tiers across three tracks — clinical, clinical support and operations. Each title names the role it reports to, so the clinical and operational ladders stay separate from the frontline up to the executive team.',
   tiers: [
     { id: 'frontline', label: 'Tier 1 — Frontline', order: 1 },
     { id: 'senior', label: 'Tier 2 — Senior / Charge', order: 2 },
-    { id: 'team_lead', label: 'Tier 3 — Team Lead', order: 3 },
+    { id: 'supervisor', label: 'Tier 3 — Supervisor', order: 3 },
     { id: 'manager', label: 'Tier 4 — Manager', order: 4 },
     { id: 'director', label: 'Tier 5 — Director', order: 5 },
+    { id: 'vp', label: 'Tier 6 — Vice President', order: 6 },
+    { id: 'executive', label: 'Tier 7 — Executive', order: 7 },
   ],
   tracks: [
     { id: 'clinical', label: 'Clinical', order: 1 },
-    { id: 'non_clinical', label: 'Non-clinical', order: 2 },
+    { id: 'clinical_support', label: 'Clinical Support', order: 2 },
+    { id: 'operations', label: 'Operations', order: 3 },
   ],
   title_mappings: [
-    { title: 'Patient Access Representative', tier_id: 'frontline', track_id: 'non_clinical', reports_to: 'Patient Access Supervisor' },
-    { title: 'Medical Assistant', tier_id: 'frontline', track_id: 'clinical', reports_to: 'Clinic Coordinator' },
+    // Frontline
+    { title: 'Patient Access Representative', tier_id: 'frontline', track_id: 'operations', reports_to: 'Patient Access Supervisor' },
+    { title: 'Medical Assistant', tier_id: 'frontline', track_id: 'clinical_support', reports_to: 'Clinic Supervisor' },
     { title: 'Registered Nurse', tier_id: 'frontline', track_id: 'clinical', reports_to: 'Charge Nurse' },
     { title: 'Patient Care Technician', tier_id: 'frontline', track_id: 'clinical', reports_to: 'Charge Nurse' },
     { title: 'Emergency Department Technician', tier_id: 'frontline', track_id: 'clinical', reports_to: 'Charge Nurse' },
-    { title: 'HR Coordinator', tier_id: 'frontline', track_id: 'non_clinical', reports_to: 'HR Manager' },
+    { title: 'HR Coordinator', tier_id: 'frontline', track_id: 'operations', reports_to: 'HR Manager' },
+    // Senior and supervisor
     { title: 'Charge Nurse', tier_id: 'senior', track_id: 'clinical', reports_to: 'Nurse Manager' },
-    { title: 'Patient Access Supervisor', tier_id: 'team_lead', track_id: 'non_clinical', reports_to: 'Director of Patient Access' },
-    { title: 'Clinic Coordinator', tier_id: 'team_lead', track_id: 'clinical', reports_to: 'Director of Ambulatory Services' },
+    { title: 'Clinic Supervisor', tier_id: 'supervisor', track_id: 'clinical_support', reports_to: 'Clinic Manager' },
+    { title: 'Patient Access Supervisor', tier_id: 'supervisor', track_id: 'operations', reports_to: 'Patient Access Manager' },
+    // Manager
     { title: 'Nurse Manager', tier_id: 'manager', track_id: 'clinical', reports_to: 'Director of Nursing' },
-    { title: DRIVER_TITLE, tier_id: 'manager', track_id: 'non_clinical', reports_to: 'Chief Operating Officer' },
-    { title: 'Director of Patient Access', tier_id: 'director', track_id: 'non_clinical', reports_to: 'Chief Operating Officer' },
-    { title: 'Director of Nursing', tier_id: 'director', track_id: 'clinical', reports_to: 'Chief Nursing Officer' },
-    { title: 'Director of Ambulatory Services', tier_id: 'director', track_id: 'clinical', reports_to: 'Chief Operating Officer' },
+    { title: 'Clinic Manager', tier_id: 'manager', track_id: 'clinical_support', reports_to: 'Director of Ambulatory Services' },
+    { title: 'Patient Access Manager', tier_id: 'manager', track_id: 'operations', reports_to: 'Director of Patient Access' },
+    { title: 'HR Manager', tier_id: 'manager', track_id: 'operations', reports_to: 'Director of People Operations' },
+    // Director
+    { title: 'Director of Nursing', tier_id: 'director', track_id: 'clinical', reports_to: 'VP of Patient Care Services' },
+    { title: 'Director of Emergency Services', tier_id: 'director', track_id: 'clinical', reports_to: 'VP of Patient Care Services' },
+    { title: 'Director of Ambulatory Services', tier_id: 'director', track_id: 'clinical_support', reports_to: 'VP of Ambulatory Services' },
+    { title: 'Director of Patient Access', tier_id: 'director', track_id: 'operations', reports_to: 'VP of Access and Operations' },
+    { title: 'Director of People Operations', tier_id: 'director', track_id: 'operations', reports_to: 'Chief Operating Officer' },
+    // Vice president
+    { title: 'VP of Patient Care Services', tier_id: 'vp', track_id: 'clinical', reports_to: 'Chief Nursing Officer' },
+    { title: 'VP of Ambulatory Services', tier_id: 'vp', track_id: 'clinical_support', reports_to: 'Chief Operating Officer' },
+    { title: 'VP of Access and Operations', tier_id: 'vp', track_id: 'operations', reports_to: 'Chief Operating Officer' },
+    // Executive
+    { title: 'Chief Nursing Officer', tier_id: 'executive', track_id: 'clinical', reports_to: 'Chief Executive Officer' },
+    { title: 'Chief Operating Officer', tier_id: 'executive', track_id: 'operations', reports_to: 'Chief Executive Officer' },
+    { title: DRIVER_TITLE, tier_id: 'executive', track_id: 'operations', reports_to: 'Board of Trustees' },
   ],
 };
 
@@ -395,7 +472,22 @@ export default async function (req: Request): Promise<Response> {
       accounts[account.key] = record;
     }
 
-    // ── 8. Frontline roster and their service-line assignments ────────────
+    // ── 8. The leadership line above the frontline ────────────────────────
+    // Seeded before the roster so every frontline person reports to a charge
+    // nurse or supervisor, and the chart is connected from the first render.
+    const leadership = await seedLeadership({
+      svc,
+      clientId,
+      domain: DEMO_DOMAIN,
+      industry: 'Healthcare',
+      leaders: LEADERS,
+      driverEmail: rosterManagerEmail,
+      taxonomy: TAXONOMY,
+      createdByEmail: driverEmail,
+      accounts,
+    });
+
+    // ── 9. Frontline roster and their service-line assignments ────────────
     const rosterRecords: any[] = [];
     for (const person of ROSTER) {
       const email = `${slugify(person.name).replace(/-/g, '.')}@${DEMO_DOMAIN}`;
@@ -412,7 +504,7 @@ export default async function (req: Request): Promise<Response> {
         department: person.department,
         team: person.team,
         industry: 'Healthcare',
-        manager_email: rosterManagerEmail,
+        manager_email: emailForKey(leadership.byKey, person.supervisor, rosterManagerEmail),
         is_active: true,
         check_in_enabled: true,
         preferred_channel: 'both',
@@ -443,7 +535,9 @@ export default async function (req: Request): Promise<Response> {
     for (const goal of GOALS) {
       await svc.entities.Goal.create({
         client_id: clientId,
-        user_email: rosterManagerEmail,
+        // Owned by the leader whose department carries it, so the goal cascade
+        // reads as a line of accountability rather than six goals on one desk.
+        user_email: emailForKey(leadership.byKey, DEPARTMENT_OWNER[goal.department], rosterManagerEmail),
         title: goal.title,
         description: `${goal.title} — agreed for this quarter.`,
         goal_type: goal.goal_type,
@@ -463,7 +557,7 @@ export default async function (req: Request): Promise<Response> {
         title: kpi.title,
         description: `${kpi.title} across all four service lines.`,
         department: kpi.department,
-        owner_email: rosterManagerEmail,
+        owner_email: emailForKey(leadership.byKey, DEPARTMENT_OWNER[kpi.department], rosterManagerEmail),
         current_value: kpi.current,
         target_value: kpi.target,
         unit: kpi.unit,
@@ -482,6 +576,18 @@ export default async function (req: Request): Promise<Response> {
     const driverProfile = tierForTitle(TAXONOMY, DRIVER_TITLE);
 
     const people = [
+      ...leadership.rows.map((l) => ({
+        email: l.email,
+        job_title: l.title,
+        tier: l.profile.tier,
+        track: l.profile.track,
+        tierLabel: l.profile.tierLabel,
+        trackLabel: l.profile.trackLabel,
+        participation: l.participation ?? 0.88,
+        source: 'roster',
+        account: l.account,
+        dates: rosterHistory,
+      })),
       ...rosterRecords.map((r) => ({
         email: r.email,
         job_title: r.title,

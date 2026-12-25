@@ -11,6 +11,11 @@ import {
   tierForTitle,
   weekdaysOfHistory,
 } from '../../shared/demoSeedHelpers.ts';
+import {
+  emailForKey,
+  seedLeadership,
+  withLeadershipProfile,
+} from '../../shared/demoLeadership.ts';
 
 /**
  * seedBpoDemoTenant — builds the BPO demonstration tenant used to walk prospects
@@ -52,18 +57,76 @@ const ACCOUNTS = [
 ];
 
 // ── Frontline staff who never log in: they check in by link, not by account ─
+// Each person reports to the supervisor of their shift, so the reporting line
+// runs through the leadership layers rather than straight to the driver.
 const ROSTER = [
-  { name: 'Imani Bello', title: 'Logistics Representative — Tracking', account: 'apex', team: 'Apex — Shift A', participation: 0.82 },
-  { name: 'Rafael Duarte', title: 'Logistics Representative — Tracking', account: 'apex', team: 'Apex — Shift B', participation: 0.71 },
-  { name: 'Grace Mwangi', title: 'Logistics Representative — Tracking', account: 'northline', team: 'Northline — Shift A', participation: 0.79 },
-  { name: 'Dmitri Sokolov', title: 'Logistics Representative — Tracking', account: 'northline', team: 'Northline — Shift B', participation: 0.68 },
-  { name: 'Aisha Rahman', title: 'Logistics Representative — Customer Sales / Service', account: 'vantage', team: 'Vantage — Shift A', participation: 0.84 },
-  { name: 'Luis Ferrer', title: 'Logistics Representative — Customer Sales / Service', account: 'vantage', team: 'Vantage — Shift A', participation: 0.77 },
-  { name: 'Noor Haddad', title: 'Logistics Representative — Customer Sales / Service', account: 'vantage', team: 'Vantage — Shift B', participation: 0.73 },
-  { name: 'Kwame Mensah', title: 'Logistics Representative — Carrier Sales', account: 'cobalt', team: 'Cobalt — Shift A', participation: 0.81 },
-  { name: 'Elena Petrova', title: 'Logistics Representative — Carrier Sales', account: 'cobalt', team: 'Cobalt — Shift B', participation: 0.66 },
-  { name: 'Simone Clarke', title: 'HR Clerk', account: null, team: 'Administration', participation: 0.75 },
+  { name: 'Imani Bello', title: 'Logistics Representative — Tracking', account: 'apex', team: 'Apex — Shift A', supervisor: 'sup_apex_a', participation: 0.82 },
+  { name: 'Rafael Duarte', title: 'Logistics Representative — Tracking', account: 'apex', team: 'Apex — Shift B', supervisor: 'sup_apex_b', participation: 0.71 },
+  { name: 'Grace Mwangi', title: 'Logistics Representative — Tracking', account: 'northline', team: 'Northline — Shift A', supervisor: 'sup_northline_a', participation: 0.79 },
+  { name: 'Dmitri Sokolov', title: 'Logistics Representative — Tracking', account: 'northline', team: 'Northline — Shift B', supervisor: 'sup_northline_b', participation: 0.68 },
+  { name: 'Aisha Rahman', title: 'Logistics Representative — Customer Sales / Service', account: 'vantage', team: 'Vantage — Shift A', supervisor: 'sup_vantage_a', participation: 0.84 },
+  { name: 'Luis Ferrer', title: 'Logistics Representative — Customer Sales / Service', account: 'vantage', team: 'Vantage — Shift A', supervisor: 'sup_vantage_a', participation: 0.77 },
+  { name: 'Noor Haddad', title: 'Logistics Representative — Customer Sales / Service', account: 'vantage', team: 'Vantage — Shift B', supervisor: 'sup_vantage_b', participation: 0.73 },
+  { name: 'Kwame Mensah', title: 'Logistics Representative — Carrier Sales', account: 'cobalt', team: 'Cobalt — Shift A', supervisor: 'sup_cobalt_a', participation: 0.81 },
+  { name: 'Elena Petrova', title: 'Logistics Representative — Carrier Sales', account: 'cobalt', team: 'Cobalt — Shift B', supervisor: 'sup_cobalt_b', participation: 0.66 },
+  { name: 'Simone Clarke', title: 'HR Clerk', account: null, team: 'Administration', supervisor: 'hr_manager', participation: 0.75 },
 ];
+
+// ── The leadership line: five layers above the frontline ───────────────────
+// Registered logins cannot be created from code, so each leader is seeded as a
+// person whose manager is the layer above them. The chain the org chart draws
+// runs from the person running the walkthrough, through the executive, VP,
+// director and supervisor layers, down to the floor.
+const LEADERS = [
+  { key: 'coo', name: 'Marcus Adeyemi', title: 'Chief Operating Officer', reports_to: 'driver', department: 'Operations', participation: 0.94 },
+  { key: 'vp_ops', name: 'Priya Raghunathan', title: 'VP of Operations', reports_to: 'coo', department: 'Operations', participation: 0.92 },
+  { key: 'vp_client', name: 'Tomás Herrera', title: 'VP of Client Services', reports_to: 'coo', department: 'Client', participation: 0.9 },
+  { key: 'dir_delivery', name: 'Nadia Farouk', title: 'Director of Delivery', reports_to: 'vp_ops', department: 'Logistics', account: 'cobalt', participation: 0.89 },
+  { key: 'dir_client', name: 'Graham Whitlock', title: 'Director of Client Services', reports_to: 'vp_client', department: 'Client', account: 'apex', participation: 0.87 },
+  { key: 'hr_manager', name: 'Yvette Osei', title: 'HR Manager', reports_to: 'coo', department: 'Administration', participation: 0.85 },
+  { key: 'am_apex', name: 'Rebecca Lindqvist', title: 'Account Manager', reports_to: 'dir_client', department: 'Client', account: 'apex', team: 'Apex Freight Lines', participation: 0.9 },
+  { key: 'am_northline', name: 'Daniel Mbeki', title: 'Account Manager', reports_to: 'dir_client', department: 'Client', account: 'northline', team: 'Northline Warehousing', participation: 0.86 },
+  { key: 'am_cobalt', name: 'Sofia Petrova', title: 'Account Manager', reports_to: 'dir_client', department: 'Client', account: 'cobalt', team: 'Cobalt Last-Mile', participation: 0.84 },
+  { key: 'am_vantage', name: 'Arjun Nair', title: 'Account Manager', reports_to: 'dir_client', department: 'Client', account: 'vantage', team: 'Vantage Customer Care', participation: 0.88 },
+  { key: 'sup_apex_a', name: 'Terrence Boyd', title: 'Shift Supervisor', reports_to: 'dir_delivery', department: 'Logistics', account: 'apex', team: 'Apex — Shift A', participation: 0.86 },
+  { key: 'sup_apex_b', name: 'Melissa Vance', title: 'Shift Supervisor', reports_to: 'dir_delivery', department: 'Logistics', account: 'apex', team: 'Apex — Shift B', participation: 0.82 },
+  { key: 'sup_northline_a', name: 'Karim Haddad', title: 'Shift Supervisor', reports_to: 'dir_delivery', department: 'Logistics', account: 'northline', team: 'Northline — Shift A', participation: 0.8 },
+  { key: 'sup_northline_b', name: 'Anita Deshmukh', title: 'Shift Supervisor', reports_to: 'dir_delivery', department: 'Logistics', account: 'northline', team: 'Northline — Shift B', participation: 0.78 },
+  { key: 'sup_cobalt_a', name: 'Julian Reyes', title: 'Shift Supervisor', reports_to: 'dir_delivery', department: 'Logistics', account: 'cobalt', team: 'Cobalt — Shift A', participation: 0.87 },
+  { key: 'sup_cobalt_b', name: 'Bianca Moretti', title: 'Shift Supervisor', reports_to: 'dir_delivery', department: 'Logistics', account: 'cobalt', team: 'Cobalt — Shift B', participation: 0.76 },
+  { key: 'sup_vantage_a', name: 'Chloe Bennett', title: 'Shift Supervisor', reports_to: 'dir_delivery', department: 'Logistics', account: 'vantage', team: 'Vantage — Shift A', participation: 0.83 },
+  { key: 'sup_vantage_b', name: 'Samuel Adeleke', title: 'Shift Supervisor', reports_to: 'dir_delivery', department: 'Logistics', account: 'vantage', team: 'Vantage — Shift B', participation: 0.79 },
+];
+
+// The leadership layers added to the taxonomy this tenant mirrors, so the
+// executive, VP and director roles have a tier of their own instead of landing
+// in whichever tier happened to be last.
+const LEADERSHIP_PROFILE = {
+  tiers: [
+    { id: 'vp', label: 'Vice President', order: 5 },
+    { id: 'director', label: 'Director', order: 6 },
+  ],
+  tracks: [],
+  title_mappings: [
+    { title: 'Chief Executive Officer', tier_id: 'tier_1', track_id: 'governance', reports_to: 'Board of Directors' },
+    { title: 'Chief Operating Officer', tier_id: 'tier_1', track_id: 'governance', reports_to: 'Chief Executive Officer' },
+    { title: 'VP of Operations', tier_id: 'vp', track_id: 'operations', reports_to: 'Chief Operating Officer' },
+    { title: 'VP of Client Services', tier_id: 'vp', track_id: 'client', reports_to: 'Chief Operating Officer' },
+    { title: 'Director of Delivery', tier_id: 'director', track_id: 'operations', reports_to: 'VP of Operations' },
+    { title: 'Director of Client Services', tier_id: 'director', track_id: 'client', reports_to: 'VP of Client Services' },
+    { title: 'Account Manager', tier_id: 'tier_2', track_id: 'client', reports_to: 'Director of Client Services' },
+    { title: 'HR Manager', tier_id: 'tier_2', track_id: 'administration', reports_to: 'Chief Operating Officer' },
+    { title: 'Shift Supervisor', tier_id: 'tier_3', track_id: 'operations', reports_to: 'Director of Delivery' },
+  ],
+};
+
+// Who owns the goals and KPIs each department carries.
+const DEPARTMENT_OWNER: Record<string, string> = {
+  Operations: 'vp_ops',
+  Client: 'dir_client',
+  Logistics: 'dir_delivery',
+  Administration: 'hr_manager',
+};
 
 // The two Cobalt shifts carry the heaviest load, which is what the walkthrough
 // reads in the pattern and exposure views.
@@ -207,18 +270,23 @@ export default async function (req: Request): Promise<Response> {
     }
 
     // ── 4. Copy the configuration this demo mirrors ────────────────────────
+    // The role profiles are the source tenant's own, with the leadership layers
+    // this demo needs added on top: the same tiers, tracks and titles the live
+    // BPO runs, plus an executive, VP and director tier for the people above
+    // them. Nothing the source tenant set is rewritten.
     const sourceTaxonomy = (await svc.entities.RoleTaxonomy.filter({ client_id: source.id }, '-created_date', 1))[0] || null;
-    if (sourceTaxonomy) {
-      await svc.entities.RoleTaxonomy.create({
-        client_id: clientId,
-        description: sourceTaxonomy.description,
-        tiers: sourceTaxonomy.tiers || [],
-        tracks: sourceTaxonomy.tracks || [],
-        title_mappings: sourceTaxonomy.title_mappings || [],
-        updated_by_email: driverEmail,
-        updated_at: new Date().toISOString(),
-      });
-    }
+    const taxonomy = withLeadershipProfile(sourceTaxonomy, LEADERSHIP_PROFILE);
+    await svc.entities.RoleTaxonomy.create({
+      client_id: clientId,
+      description:
+        taxonomy.description ||
+        'Role profiles mirrored from the live BPO tenant, with executive, VP and director tiers added for the leadership line.',
+      tiers: taxonomy.tiers,
+      tracks: taxonomy.tracks,
+      title_mappings: taxonomy.title_mappings,
+      updated_by_email: driverEmail,
+      updated_at: new Date().toISOString(),
+    });
 
     const sourceQuestions = await svc.entities.CheckInCustomQuestion.filter({ client_id: source.id }, '-created_date', 300);
     const copiedQuestions = sourceQuestions.map((q: any) => ({
@@ -260,8 +328,6 @@ export default async function (req: Request): Promise<Response> {
       updated_at: new Date().toISOString(),
     });
 
-    const taxonomy = sourceTaxonomy || { tiers: [], tracks: [], title_mappings: [] };
-
     // ── 5. Seat economics the exposure figures read ────────────────────────
     await svc.entities.WorkforceAssumption.create({
       client_id: clientId,
@@ -296,7 +362,22 @@ export default async function (req: Request): Promise<Response> {
       accounts[account.key] = record;
     }
 
-    // ── 7. Frontline roster and their account assignments ──────────────────
+    // ── 7. The leadership line above the frontline ─────────────────────────
+    // Seeded before the roster so every frontline person has a supervisor to
+    // report to and the chart is connected from the first render.
+    const leadership = await seedLeadership({
+      svc,
+      clientId,
+      domain: DEMO_DOMAIN,
+      industry: 'BPO / Logistics',
+      leaders: LEADERS,
+      driverEmail,
+      taxonomy,
+      createdByEmail: driverEmail,
+      accounts,
+    });
+
+    // ── 8. Frontline roster and their account assignments ──────────────────
     const rosterRecords = [];
     for (const person of ROSTER) {
       const email = `${slugify(person.name).replace(/-/g, '.')}@${DEMO_DOMAIN}`;
@@ -313,7 +394,7 @@ export default async function (req: Request): Promise<Response> {
         department: person.title === 'HR Clerk' ? 'Administration' : 'Logistics',
         team: person.team,
         industry: 'BPO / Logistics',
-        manager_email: driverEmail,
+        manager_email: emailForKey(leadership.byKey, person.supervisor, driverEmail),
         is_active: true,
         check_in_enabled: true,
         preferred_channel: 'both',
@@ -352,7 +433,9 @@ export default async function (req: Request): Promise<Response> {
     for (const goal of goals) {
       await svc.entities.Goal.create({
         client_id: clientId,
-        user_email: driverEmail,
+        // Owned by the leader whose department carries it, so the goal cascade
+        // reads as a line of accountability rather than six goals on one desk.
+        user_email: emailForKey(leadership.byKey, DEPARTMENT_OWNER[goal.department], driverEmail),
         title: goal.title,
         description: `${goal.title} — agreed for this quarter.`,
         goal_type: goal.goal_type,
@@ -378,7 +461,7 @@ export default async function (req: Request): Promise<Response> {
         title: kpi.title,
         description: `${kpi.title} across all four customer accounts.`,
         department: kpi.department,
-        owner_email: driverEmail,
+        owner_email: emailForKey(leadership.byKey, DEPARTMENT_OWNER[kpi.department], driverEmail),
         current_value: kpi.current,
         target_value: kpi.target,
         unit: kpi.unit,
@@ -394,9 +477,23 @@ export default async function (req: Request): Promise<Response> {
     // ── 9. Six weeks of evening check-ins ─────────────────────────────────
     const rosterHistory = weekdaysOfHistory(WEEKS_OF_HISTORY * 5);
     const driverHistory = weekdaysOfHistory(DRIVER_CHECK_IN_DAYS);
-    const driverProfile = tierForTitle(taxonomy, 'BPO Manager');
+    // The person running the walkthrough sits at the top of the chart, so every
+    // layer beneath them is reachable in one view.
+    const driverProfile = tierForTitle(taxonomy, 'Chief Executive Officer');
 
     const people = [
+      ...leadership.rows.map((l) => ({
+        email: l.email,
+        job_title: l.title,
+        tier: l.profile.tier,
+        track: l.profile.track,
+        tierLabel: l.profile.tierLabel,
+        trackLabel: l.profile.trackLabel,
+        participation: l.participation ?? 0.88,
+        source: 'roster',
+        account: l.account,
+        dates: rosterHistory,
+      })),
       ...rosterRecords.map((r) => ({
         email: r.email,
         job_title: r.title,
@@ -411,7 +508,7 @@ export default async function (req: Request): Promise<Response> {
       })),
       {
         email: driverEmail,
-        job_title: 'BPO Manager',
+        job_title: 'Chief Executive Officer',
         tier: driverProfile.tier,
         track: driverProfile.track,
         tierLabel: driverProfile.tierLabel,
@@ -424,6 +521,7 @@ export default async function (req: Request): Promise<Response> {
     ];
 
     const checkIns = [];
+    const lastCheckIn: Record<string, string> = {};
     for (const person of people) {
       const heaviness = HIGH_LOAD_ACCOUNTS.includes(person.account) ? 1 : 0.4;
       const questions = questionsFor(copiedQuestions, person);
@@ -462,11 +560,21 @@ export default async function (req: Request): Promise<Response> {
             source: person.source,
           },
         });
+        if (!lastCheckIn[person.email] || date > lastCheckIn[person.email]) {
+          lastCheckIn[person.email] = date;
+        }
       }
     }
     for (let i = 0; i < checkIns.length; i += 100) {
       await svc.entities.DailyCheckIn.bulkCreate(checkIns.slice(i, i + 100));
     }
+
+    // Each person's most recent check-in is what the team chart reads beside
+    // their name, at every layer of the line.
+    const stamped = [...leadership.rows, ...rosterRecords]
+      .filter((r) => lastCheckIn[r.email])
+      .map((r) => ({ id: r.ic.id, last_check_in_at: lastCheckIn[r.email] }));
+    if (stamped.length) await svc.entities.ICRoster.bulkUpdate(stamped);
 
     // ── 10. One open decision and one closed one, so the ledger has history ─
     for (const item of INTERVENTIONS) {
@@ -500,13 +608,21 @@ export default async function (req: Request): Promise<Response> {
         evening_send_time: source.settings?.check_in_config?.evening_send_time,
       },
       frontline_manager: driverEmail,
+      leadership_line: {
+        apex: driverEmail,
+        layers: ['Chief Executive Officer', 'Chief Operating Officer', 'VP', 'Director', 'Supervisor', 'Frontline'],
+        people: leadership.rows.length,
+        supervisors: LEADERS.filter((l) => l.title === 'Shift Supervisor').map((l) => l.name),
+      },
       cleared,
       created: {
         custom_questions: copiedQuestions.length,
-        role_taxonomy: sourceTaxonomy ? 1 : 0,
+        role_taxonomy: 1,
         customer_accounts: ACCOUNTS.length,
+        leadership: leadership.rows.length,
         roster: ROSTER.length,
-        employee_assignments: rosterRecords.filter((r) => r.account).length,
+        employee_assignments:
+          rosterRecords.filter((r) => r.account).length + leadership.rows.filter((l) => l.account).length,
         goals: goals.length,
         kpis: kpis.length,
         check_ins: checkIns.length,
