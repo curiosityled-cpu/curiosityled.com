@@ -11,7 +11,7 @@ import React, { useState } from "react";
 import { AlertTriangle, Maximize2 } from "lucide-react";
 import LeadCard from "@/components/lead/ui/LeadCard";
 import TeamTree from "@/components/team/TeamTree";
-import TeamDetailDialog from "@/components/team/TeamDetailDialog";
+import TeamTreeExpandDialog from "@/components/team/TeamTreeExpandDialog";
 
 function daysAgo(value) {
   const day = value ? String(value).slice(0, 10) : null;
@@ -109,12 +109,14 @@ export default function TeamPeople({ rollup }) {
         <TeamTree nodes={nodes} signals={signals} />
       </div>
 
-      <TeamDetailDialog
+      <TeamTreeExpandDialog
         open={expanded}
         onOpenChange={setExpanded}
         title="Your team"
-        subtitle={`${nodes.length} ${nodes.length === 1 ? "person" : "people"} in your reporting line, with their latest check-in and development.`}
-        entries={nodes}
+        subtitle={`${nodes.length} ${nodes.length === 1 ? "person" : "people"} in your reporting line, with their latest check-in.`}
+        nodes={nodes}
+        signals={signals}
+        empty="Your team appears here once people are given you as their manager."
       />
     </LeadCard>
   );
