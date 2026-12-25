@@ -69,6 +69,32 @@ const JOURNEY_SCHEMA = {
   required: ['title', 'rationale', 'components'],
 };
 
+/**
+ * Only this app's own private uploads are ever read, and a file that already
+ * sits on someone's personal record may only be read by that person — so a
+ * caller cannot point the model at another person's document.
+ */
+const PRIVATE_UPLOAD = /^[A-Za-z0-9_-]+\/private\/[A-Za-z0-9_-]+\//;
+
+async function canUseUpload(base44, fileUri, user) {
+  if (!PRIVATE_UPLOAD.test(fileUri)) return false;
+  if (String(user.app_role || user.data?.app_role || '') === 'Platform Admin') return true;
+
+  const email = String(user.email || '').toLowerCase().trim();
+  const owns = (row) =>
+    String(row?.user_email || row?.created_by_email || '').toLowerCase().trim() === email;
+
+  const [certs, external, reports] = await Promise.all([
+    base44.asServiceRole.entities.Certification.filter({ document_uri: fileUri }).catch(() => []),
+    base44.asServiceRole.entities.ExternalAssessmentResult.filter({ document_uri: fileUri }).catch(() => []),
+    base44.asServiceRole.entities.ScheduledReport.filter({ last_file_uri: fileUri }).catch(() => []),
+  ]);
+
+  const referenced = [...(certs || []), ...(external || []), ...(reports || [])];
+  // Nothing points at it yet, so it is the caller's own fresh upload.
+  return referenced.every(owns);
+}
+
 function summariseLibrary(resources) {
   if (!resources.length) return 'The tenant library is empty.';
   return resources
@@ -105,7 +131,12 @@ export default async function (req: Request): Promise<Response> {
         .filter({ client_id: clientId, is_active: true }, '-created_date', 60)
         .catch(() => []);
 
-      const fileUrls = source?.kind === 'file' && source?.file_uri ? [source.file_uri] : undefined;
+      // The server reads the supplied file, so the caller must be entitled to it.
+      const suppliedUri = source?.kind === 'file' && source?.file_uri ? String(source.file_uri) : '';
+      if (suppliedUri && !(await canUseUpload(base44, suppliedUri, user))) {
+        return Response.json({ error: 'That file is not one you can use here' }, { status: 403 });
+      }
+      const fileUrls = suppliedUri ? [suppliedUri] : undefined;
 
       const prompt = `You are Atreus, designing a development journey for one person at work.
 

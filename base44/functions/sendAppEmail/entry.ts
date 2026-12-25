@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { resolveActiveClient, resolvePartnerClientIds } from '../../shared/tenantContext.ts';
 
 /**
  * The app's own notification emails.
@@ -328,8 +329,11 @@ export default async function (req: Request): Promise<Response> {
         const recipient = rows[0];
         const senderRole = String(user.app_role || user.data?.app_role || user.role || '');
         const recipientClient = recipient.client_id ?? recipient.data?.client_id ?? null;
-        const senderClient = user.data?.client_id ?? user.client_id ?? null;
-        const partnerClients = user.data?.partner_client_ids ?? user.partner_client_ids ?? [];
+        // The sender's tenant and partner portfolio are resolved on the server.
+        // `partner_client_ids` sits on the self-editable profile, so it can never
+        // decide who a manager-impersonating email is allowed to reach.
+        const senderClient = (await resolveActiveClient(base44, user)).client_id || null;
+        const partnerClients = await resolvePartnerClientIds(base44, user);
         const sameEmail = (a: unknown, b: unknown) => {
           const left = String(a || '').toLowerCase().trim();
           return !!left && left === String(b || '').toLowerCase().trim();
@@ -340,11 +344,19 @@ export default async function (req: Request): Promise<Response> {
           (recipientClient === senderClient ||
             (Array.isArray(partnerClients) && partnerClients.includes(recipientClient)));
 
+        // A manager message must travel down the stored manager edge: a report
+        // may not send "A Message from Your Manager" to their own manager.
+        const senderIsTheirManager = sameEmail(recipient.manager_email, user.email);
+        const recipientIsTheirManager = sameEmail(
+          user.data?.manager_email ?? user.manager_email,
+          recipient.email
+        );
+
         const allowed =
           senderRole === 'Platform Admin' ||
           (AUTHORITY_ROLES.includes(senderRole) && sameOrg) ||
-          sameEmail(recipient.manager_email, user.email) ||
-          sameEmail(user.data?.manager_email ?? user.manager_email, recipient.email) ||
+          senderIsTheirManager ||
+          (task !== 'manager_nudge' && recipientIsTheirManager) ||
           sameEmail(recipient.email, user.email);
 
         if (!allowed) {

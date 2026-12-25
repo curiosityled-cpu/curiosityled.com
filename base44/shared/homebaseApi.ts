@@ -93,6 +93,27 @@ export function rowsFrom(payload: any, keys: string[]): any[] {
   return [];
 }
 
+/**
+ * A stored path chooses where the tenant's credential is sent, so it may only be
+ * a path on Homebase's own host: never an absolute URL, never protocol-relative.
+ */
+export function isRelativeApiPath(value: any): boolean {
+  const path = text(value);
+  if (!path || path.startsWith("//")) return false;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(path)) return false;
+  return path.startsWith("/");
+}
+
+/** Only the path values that really are paths survive; anything else is dropped. */
+export function safePaths(input: any): Record<string, string> {
+  const clean: Record<string, string> = {};
+  if (!input || typeof input !== "object") return clean;
+  for (const [key, value] of Object.entries(input)) {
+    if (isRelativeApiPath(value)) clean[key] = text(value);
+  }
+  return clean;
+}
+
 export function resolveUrl(baseUrl: string, path: string, locationUuid?: string) {
   const base = text(baseUrl) || HOMEBASE_DEFAULTS.api_base_url;
   const resolvedPath = text(path).replace(
@@ -101,7 +122,18 @@ export function resolveUrl(baseUrl: string, path: string, locationUuid?: string)
   );
   const prefix = base.replace(/\/+$/, "");
   const suffix = resolvedPath.startsWith("/") ? resolvedPath : `/${resolvedPath}`;
-  return `${prefix}${suffix}`;
+  const resolved = `${prefix}${suffix}`;
+
+  // Belt and braces: a path can never move the request (and the credential) off
+  // the pinned Homebase host, however it was stored.
+  if (!isHomebaseUrl(resolved)) {
+    const error: any = new Error(
+      "A Homebase endpoint path must stay on the official Homebase API address."
+    );
+    error.status = 400;
+    throw error;
+  }
+  return resolved;
 }
 
 /**

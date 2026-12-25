@@ -40,12 +40,11 @@ export default async function(req: Request): Promise<Response> {
       );
     }
 
-    // A "generic" task carries its own prompt; any extra options travel with it.
-    const options = task === 'generic'
-      ? {
-          ...(data?.add_context_from_internet ? { add_context_from_internet: true } : {}),
-          ...(data?.file_urls ? { file_urls: data.file_urls } : {}),
-        }
+    // A "generic" task carries its own prompt. It may ask for web context, but it
+    // never forwards a caller-supplied file address: a private file path is not
+    // proof that the caller is allowed to read that file.
+    const options = task === 'generic' && data?.add_context_from_internet
+      ? { add_context_from_internet: true }
       : {};
 
     const result = await base44.asServiceRole.integrations.Core.InvokeLLM({

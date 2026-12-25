@@ -198,8 +198,13 @@ Deno.serve(async (req) => {
 
           case 'assign_learning':
             if (action.action_config?.user_email && action.action_config?.learning_resource_id) {
+              // Security: the person assigned learning must belong to this
+              // automation's organization, exactly as the email and notification
+              // actions require — the stored address is resolved, not trusted.
+              const member = await resolveOrgMember(base44, action.action_config.user_email, automationClientId);
+              if (!member) throw new Error('Learning assignment recipient is not a member of this organization');
               actionResult = await base44.asServiceRole.entities.AssignedLearning.create({
-                user_email: action.action_config.user_email,
+                user_email: member.email,
                 learning_resource_id: action.action_config.learning_resource_id,
                 assigned_by: user.email,
                 title: action.action_config.title || 'Learning Assignment',
@@ -220,6 +225,17 @@ Deno.serve(async (req) => {
                 automationClientId,
                 'Cannot create a goal in another organization'
               );
+              // Security: a goal's owner and assignees must also be members of
+              // this automation's organization, so a stored action cannot hand
+              // work to someone in another tenant.
+              const goalEmails = [
+                config.user_email,
+                ...(Array.isArray(config.assigned_to_emails) ? config.assigned_to_emails : []),
+              ].filter(Boolean);
+              for (const email of goalEmails) {
+                const member = await resolveOrgMember(base44, email, automationClientId);
+                if (!member) throw new Error('Goal recipient is not a member of this organization');
+              }
               actionResult = await base44.asServiceRole.entities.Goal.create({
                 ...config,
                 title: action.action_config.title,

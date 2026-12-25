@@ -21,6 +21,7 @@ import {
   isHomebaseUrl,
   resolveUrl,
   rowsFrom,
+  safePaths,
   text,
 } from "../../shared/homebaseApi.ts";
 import { runHomebaseSync } from "../../shared/homebaseSync.ts";
@@ -162,10 +163,13 @@ export default async function (req: Request) {
         text(body.auth_style) ||
         text(existing?.config?.auth_style) ||
         HOMEBASE_DEFAULTS.auth_style;
+      // Security: a stored path decides where the credential is sent, so only a
+      // real path on Homebase's own host is kept — an absolute or
+      // protocol-relative address is dropped before it is ever stored.
       const paths = {
         ...HOMEBASE_DEFAULTS.paths,
-        ...(existing?.config?.paths || {}),
-        ...(body.paths && typeof body.paths === "object" ? body.paths : {}),
+        ...safePaths(existing?.config?.paths),
+        ...safePaths(body.paths),
       };
 
       let warning: string | null = null;
