@@ -152,7 +152,7 @@ function Branch({ node, byParent, collapsed, toggle, depth, openEmail, onOpen })
   );
 }
 
-export default function TeamHierarchyView({ nodes = [] }) {
+export default function TeamHierarchyView({ nodes = [], fullHeight = false }) {
   const byParent = useMemo(() => {
     const map = new Map();
     for (const n of nodes) {
@@ -216,7 +216,7 @@ export default function TeamHierarchyView({ nodes = [] }) {
         </div>
       </div>
 
-      <div className="max-h-[460px] overflow-y-auto px-3 pb-2">
+      <div className={`${fullHeight ? "max-h-none" : "max-h-[460px]"} overflow-y-auto px-3 pb-2`}>
         {roots.map((root) => (
           <Branch
             key={root.email}

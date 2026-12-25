@@ -5,8 +5,9 @@
  * frontline staff included — and the talent scorecard, all from the same
  * getTeamRollup payload the Team page uses.
  */
-import React from "react";
+import React, { useState } from "react";
 import TeamPulseHero from "@/components/team/TeamPulseHero";
+import TeamExpandDialog from "@/components/team/TeamExpandDialog";
 import TeamRosterCard from "@/components/team/TeamRosterCard";
 import SubtreeCardGrid from "@/components/team/SubtreeCardGrid";
 import TeamMemberRow from "@/components/team/TeamMemberRow";
@@ -15,6 +16,8 @@ import TeamTalentScorecard from "@/components/team/TeamTalentScorecard";
 import FrontlineStaffList from "@/components/team/FrontlineStaffList";
 
 export default function TeamOverviewSection({ rollup }) {
+  const [expanded, setExpanded] = useState(false);
+
   if (!rollup) return null;
 
   const members = rollup.members || [];
@@ -55,6 +58,7 @@ export default function TeamOverviewSection({ rollup }) {
         <TeamRosterCard
           count={showingTree ? hierarchy.length : isSubtreeLevel ? subtreeCards.length : members.length + frontline.length}
           atRisk={isAggregatedOnly ? [] : atRisk}
+          onExpand={() => setExpanded(true)}
         >
           <div className="px-3 pt-3 pb-2.5 border-b border-border/70">
             <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
@@ -72,6 +76,8 @@ export default function TeamOverviewSection({ rollup }) {
           teamSize={scopeSize}
         />
       </div>
+
+      <TeamExpandDialog open={expanded} onOpenChange={setExpanded} rollup={rollup} />
     </div>
   );
 }

@@ -4,12 +4,13 @@
  * at-risk sub-card, and roster list sub-card.
  */
 import React, { useState } from "react";
-import { Users, AlertTriangle, ChevronUp, ChevronDown } from "lucide-react";
+import { Users, AlertTriangle, ChevronUp, ChevronDown, Maximize2 } from "lucide-react";
 import LeadCard from "@/components/lead/ui/LeadCard";
 
 export default function TeamRosterCard({
   count,
   atRisk = [],
+  onExpand,
   children,
 }) {
   const [cardExpanded, setCardExpanded] = useState(() => {
@@ -27,18 +28,29 @@ export default function TeamRosterCard({
       <div className="h-0.5 w-full" style={{ backgroundColor: '#0202ff' }} />
 
       {/* Header */}
-      <button
-        onClick={() => persist("cl_collapse_team_roster", setCardExpanded)(!cardExpanded)}
-        className="flex items-center gap-2.5 px-5 py-3.5 w-full text-left group"
-      >
-        <Users className="w-4 h-4 text-[#0202ff] flex-shrink-0" />
-        <p className="text-sm font-semibold text-[var(--ld-text)] flex-1 group-hover:opacity-80 transition-opacity">
-          Team · {count}
-        </p>
-        {cardExpanded
-          ? <ChevronUp className="w-4 h-4 text-[var(--ld-muted)] flex-shrink-0" />
-          : <ChevronDown className="w-4 h-4 text-[var(--ld-muted)] flex-shrink-0" />}
-      </button>
+      <div className="flex items-center gap-2 px-5 py-3.5">
+        <button
+          onClick={() => persist("cl_collapse_team_roster", setCardExpanded)(!cardExpanded)}
+          className="flex items-center gap-2.5 flex-1 min-w-0 text-left group"
+        >
+          <Users className="w-4 h-4 text-[#0202ff] flex-shrink-0" />
+          <p className="text-sm font-semibold text-[var(--ld-text)] flex-1 group-hover:opacity-80 transition-opacity">
+            Team · {count}
+          </p>
+          {cardExpanded
+            ? <ChevronUp className="w-4 h-4 text-[var(--ld-muted)] flex-shrink-0" />
+            : <ChevronDown className="w-4 h-4 text-[var(--ld-muted)] flex-shrink-0" />}
+        </button>
+        {onExpand && (
+          <button
+            onClick={onExpand}
+            className="flex items-center gap-1 rounded border border-[var(--ld-border)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ld-muted)] transition-colors hover:bg-[var(--ld-accent-soft)] hover:text-[var(--ld-accent)]"
+            aria-label="Open the whole team at full size"
+          >
+            <Maximize2 className="w-3 h-3" /> Expand
+          </button>
+        )}
+      </div>
 
       {/* Content */}
       {cardExpanded && (
