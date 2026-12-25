@@ -348,8 +348,25 @@ export default async function (req) {
       const icRows = await base44.asServiceRole.entities.ICRoster.filter(
         icFilter, "-created_date", 500
       ).catch(() => []);
-      frontlineStaff = (icRows || [])
-        .filter((ic: any) => ic.manager_email && frontlineStaffManagers.has(ic.manager_email))
+      // The read starts from the people who report into the scope, then keeps
+      // pulling in anyone reporting to a roster person already included. A team
+      // whose managers are themselves roster identities — supervisors under
+      // managers under directors — would otherwise stop at the first layer and
+      // hide every level beneath it.
+      const reachableManagers = new Set(frontlineStaffManagers);
+      const included: any[] = [];
+      let grew = true;
+      while (grew) {
+        grew = false;
+        for (const ic of icRows || []) {
+          if (!ic.manager_email || included.includes(ic)) continue;
+          if (!reachableManagers.has(ic.manager_email)) continue;
+          included.push(ic);
+          if (ic.email) reachableManagers.add(ic.email);
+          grew = true;
+        }
+      }
+      frontlineStaff = included
         .map((ic: any) => ({
           id: ic.id,
           name: ic.name || ic.full_name || ic.email,
@@ -407,29 +424,63 @@ export default async function (req) {
       // A manager whose whole team is roster-only. The frontline people are the
       // team, so they are drawn into the same reporting tree under the manager
       // rather than leaving the page with an empty roster and no cards at all.
-      const frontlineTree = frontlineStaff.map((ic: any) => ({
-        email: ic.email,
-        full_name: ic.name,
-        current_role: ic.job_title || ic.team || "",
-        parent_email: currentUser.email,
-        depth: 1,
-        report_count: 0,
-        is_root: false,
-        is_frontline: true,
-        at_risk: false,
-        teams_connected: ic.teams_connected,
-        last_check_in_at: ic.last_check_in_at,
-        growth: ic.growth || null,
-        goals: { total: 0, completed: 0, in_progress: 0, avg_progress: 0 },
-        journeys: ic.growth?.journeys || { enrolled: 0, in_progress: 0, completed: 0 },
-        assessments: { count: 0, latest_overall_pct: ic.growth?.assessment ?? null },
-        checkins: { submitted_count: 0, last_submitted: ic.last_check_in_at || null },
-        learner_progress: {
-          ...(ic.growth?.learning || { started: 0, completed: 0 }),
-          in_progress: 0,
-        },
-        kpis: [],
-      }));
+      // The roster keeps its own reporting line: a supervisor sits under their
+      // manager, who sits under their director, up to the person viewing. A flat
+      // list under one name would hide the hierarchy the tenant built.
+      const treeByEmail = new Map<string, any>();
+      const frontlineTree = frontlineStaff.map((ic: any) => {
+        const node: any = {
+          email: ic.email,
+          full_name: ic.name,
+          current_role: ic.job_title || ic.team || "",
+          parent_email: null,
+          depth: 1,
+          report_count: 0,
+          is_root: false,
+          is_frontline: true,
+          at_risk: false,
+          teams_connected: ic.teams_connected,
+          last_check_in_at: ic.last_check_in_at,
+          growth: ic.growth || null,
+          goals: { total: 0, completed: 0, in_progress: 0, avg_progress: 0 },
+          journeys: ic.growth?.journeys || { enrolled: 0, in_progress: 0, completed: 0 },
+          assessments: { count: 0, latest_overall_pct: ic.growth?.assessment ?? null },
+          checkins: { submitted_count: 0, last_submitted: ic.last_check_in_at || null },
+          learner_progress: {
+            ...(ic.growth?.learning || { started: 0, completed: 0 }),
+            in_progress: 0,
+          },
+          kpis: [],
+        };
+        if (ic.email) treeByEmail.set(ic.email, node);
+        return node;
+      });
+      for (let i = 0; i < frontlineStaff.length; i++) {
+        const ic = frontlineStaff[i];
+        const node = frontlineTree[i];
+        const parent = ic.manager_email && ic.manager_email !== ic.email
+          ? treeByEmail.get(ic.manager_email)
+          : null;
+        if (parent) {
+          node.parent_email = parent.email;
+          parent.report_count = (parent.report_count || 0) + 1;
+        } else {
+          node.parent_email = currentUser.email;
+        }
+      }
+      for (const node of frontlineTree) {
+        let depth = 1;
+        let cursor = node;
+        const guard = new Set<string>();
+        while (cursor?.parent_email && cursor.parent_email !== currentUser.email && !guard.has(cursor.email)) {
+          guard.add(cursor.email);
+          cursor = treeByEmail.get(cursor.parent_email);
+          if (!cursor) break;
+          depth += 1;
+        }
+        node.depth = depth;
+      }
+      const topLevelCount = frontlineTree.filter((n) => n.parent_email === currentUser.email).length;
       const emptyHierarchy = frontlineTree.length > 0
         ? [
             {
@@ -439,7 +490,7 @@ export default async function (req) {
               app_role: currentUser.app_role || "",
               parent_email: null,
               depth: 0,
-              report_count: frontlineTree.length,
+              report_count: topLevelCount,
               is_root: true,
               is_frontline: false,
               at_risk: false,
@@ -789,16 +840,21 @@ export default async function (req) {
     // empty-scope return.
     if (hierarchy.length > 0 && frontlineStaff.length > 0) {
       const nodeByEmail = new Map<string, any>(hierarchy.map((n) => [n.email, n]));
-      const rootEmail = (hierarchy.find((n) => n.is_root) || hierarchy[0]).email;
+      const rootNode = hierarchy.find((n) => n.is_root) || hierarchy[0];
+
+      // Every roster person becomes a node first, so a supervisor's own manager
+      // is already in the chart when the supervisor is placed. Placing them in a
+      // single pass would hang each level off the person at the top and flatten
+      // the reporting line the tenant took care to set up.
+      const added: { node: any; managerEmail: string | null }[] = [];
       for (const ic of frontlineStaff) {
         if (!ic.email || nodeByEmail.has(ic.email)) continue;
-        const parentNode = (ic.manager_email && nodeByEmail.get(ic.manager_email)) || nodeByEmail.get(rootEmail);
         const node = {
           email: ic.email,
           full_name: ic.name,
           current_role: ic.job_title || ic.team || "",
-          parent_email: parentNode?.email || null,
-          depth: (parentNode?.depth || 0) + 1,
+          parent_email: null,
+          depth: 0,
           report_count: 0,
           is_root: false,
           is_frontline: true,
@@ -813,9 +869,30 @@ export default async function (req) {
           learner_progress: { started: 0, completed: 0, in_progress: 0 },
           kpis: [],
         };
-        if (parentNode) parentNode.report_count = (parentNode.report_count || 0) + 1;
         hierarchy.push(node);
         nodeByEmail.set(ic.email, node);
+        added.push({ node, managerEmail: ic.manager_email || null });
+      }
+
+      // Then each person is hung under the manager they name, and their depth is
+      // read back from that chain, so the chart nests at every level.
+      for (const { node, managerEmail } of added) {
+        const parentNode = (managerEmail && nodeByEmail.get(managerEmail)) || rootNode;
+        if (!parentNode || parentNode.email === node.email) continue;
+        node.parent_email = parentNode.email;
+        parentNode.report_count = (parentNode.report_count || 0) + 1;
+      }
+      for (const { node } of added) {
+        let depth = 0;
+        let cursor = node;
+        const guard = new Set<string>();
+        while (cursor?.parent_email && !guard.has(cursor.email)) {
+          guard.add(cursor.email);
+          cursor = nodeByEmail.get(cursor.parent_email);
+          if (!cursor) break;
+          depth += 1;
+        }
+        node.depth = depth;
       }
     }
 

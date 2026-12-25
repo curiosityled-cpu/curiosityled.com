@@ -666,7 +666,7 @@ export default async function (req: Request): Promise<Response> {
     }
 
     // The roster's own last-check-in date is what the team chart reads.
-    const stamped = rosterRecords
+    const stamped = [...leadership.rows, ...rosterRecords]
       .filter((r) => lastCheckIn[r.email])
       .map((r) => ({ id: r.ic.id, last_check_in_at: lastCheckIn[r.email] }));
     if (stamped.length) await svc.entities.ICRoster.bulkUpdate(stamped);
@@ -702,6 +702,7 @@ export default async function (req: Request): Promise<Response> {
         custom_questions: questions.length,
         role_taxonomy: 1,
         service_lines: ACCOUNTS.length,
+        leadership: leadership.rows.length,
         roster: ROSTER.length,
         employee_assignments: rosterRecords.filter((r) => r.account).length,
         goals: GOALS.length,
