@@ -373,6 +373,7 @@ export default async function (req) {
           email: ic.email,
           job_title: ic.job_title || "",
           team: ic.team || ic.department || "",
+          is_leader: !!ic.is_leader,
           manager_email: ic.manager_email,
           teams_connected: !!ic.teams_conversation_id,
           preferred_channel: ic.preferred_channel || "both",
@@ -415,10 +416,71 @@ export default async function (req) {
               completed: journeys.filter((j: any) => j.status === "completed").length,
             },
             assessment: scored[0]?.overall_pct ?? null,
+            assessment_count: scored.length,
           },
         };
       });
     }
+
+    // ── Roster leaders read as users ─────────────────────────────────────
+    // A supervisor, manager, director or executive on the roster leads people,
+    // so their card carries their own goals and check-ins the way a registered
+    // person's does. Without this they would read as an IC with nothing on
+    // record, which is not what a leader's work looks like.
+    const leaderEmails = frontlineStaff
+      .filter((f: any) => f.is_leader)
+      .map((f: any) => f.email)
+      .filter(Boolean);
+    if (leaderEmails.length > 0) {
+      const leaderIn = { $in: leaderEmails };
+      const [leaderGoals, leaderCheckIns] = await Promise.all([
+        base44.asServiceRole.entities.Goal.filter(
+          { $or: [{ user_email: leaderIn }, { created_by: leaderIn }] }, "-created_date", 500
+        ).catch(() => []),
+        base44.asServiceRole.entities.DailyCheckIn.filter(
+          { user_email: leaderIn }, "-check_in_date", 500
+        ).catch(() => []),
+      ]);
+      const leaderGoalRows = inTenant(leaderGoals);
+      const leaderCheckInRows = inTenant(leaderCheckIns);
+      frontlineStaff = frontlineStaff.map((person: any) => {
+        if (!person.is_leader) return person;
+        const owned = leaderGoalRows.filter(
+          (g: any) => (g.user_email || g.created_by) === person.email
+        );
+        const daily = leaderCheckInRows
+          .filter((c: any) => c.user_email === person.email)
+          .sort((a: any, b: any) =>
+            String(b.check_in_date || "").localeCompare(String(a.check_in_date || ""))
+          );
+        return {
+          ...person,
+          last_check_in_at: daily[0]?.check_in_date || person.last_check_in_at || null,
+          stats: {
+            goals: {
+              total: owned.length,
+              completed: owned.filter((g: any) => g.status === "completed").length,
+              in_progress: owned.filter(
+                (g: any) => g.status === "active" || g.status === "in_progress"
+              ).length,
+              avg_progress: owned.length
+                ? Math.round(
+                    owned.reduce((sum: number, g: any) => sum + (g.progress || 0), 0) / owned.length
+                  )
+                : 0,
+            },
+            checkins: {
+              submitted_count: daily.length,
+              last_submitted: daily[0]?.check_in_date || null,
+            },
+          },
+        };
+      });
+    }
+
+    // A leader is not frontline: the separate frontline list is the people who
+    // deliver the queue, so the leaders in the same roster are left out of it.
+    const rosterFrontline = frontlineStaff.filter((f: any) => !f.is_leader);
 
     if (scopeEmails.length === 0) {
       // A manager whose whole team is roster-only. The frontline people are the
@@ -437,15 +499,20 @@ export default async function (req) {
           depth: 1,
           report_count: 0,
           is_root: false,
-          is_frontline: true,
+          // A leader is drawn the way a registered person is: no frontline
+          // badge, and their own numbers beside their name.
+          is_frontline: !ic.is_leader,
           at_risk: false,
           teams_connected: ic.teams_connected,
           last_check_in_at: ic.last_check_in_at,
           growth: ic.growth || null,
-          goals: { total: 0, completed: 0, in_progress: 0, avg_progress: 0 },
+          goals: ic.stats?.goals || { total: 0, completed: 0, in_progress: 0, avg_progress: 0 },
           journeys: ic.growth?.journeys || { enrolled: 0, in_progress: 0, completed: 0 },
-          assessments: { count: 0, latest_overall_pct: ic.growth?.assessment ?? null },
-          checkins: { submitted_count: 0, last_submitted: ic.last_check_in_at || null },
+          assessments: {
+            count: ic.growth?.assessment_count || 0,
+            latest_overall_pct: ic.growth?.assessment ?? null,
+          },
+          checkins: ic.stats?.checkins || { submitted_count: 0, last_submitted: ic.last_check_in_at || null },
           learner_progress: {
             ...(ic.growth?.learning || { started: 0, completed: 0 }),
             in_progress: 0,
@@ -524,8 +591,8 @@ export default async function (req) {
         : null;
       return Response.json({
         ...base,
-        frontline_members: frontlineStaff,
-        frontline_size: frontlineStaff.length,
+        frontline_members: rosterFrontline,
+        frontline_size: rosterFrontline.length,
         hierarchy: emptyHierarchy,
         team_pulse: emptyPulse,
       });
@@ -857,16 +924,22 @@ export default async function (req) {
           depth: 0,
           report_count: 0,
           is_root: false,
-          is_frontline: true,
+          is_frontline: !ic.is_leader,
           at_risk: false,
           teams_connected: ic.teams_connected,
           last_check_in_at: ic.last_check_in_at,
           growth: ic.growth || null,
-          goals: { total: 0, completed: 0, in_progress: 0, avg_progress: 0 },
-          journeys: { enrolled: 0, in_progress: 0, completed: 0 },
-          assessments: { count: 0, latest_overall_pct: null },
-          checkins: { submitted_count: 0, last_submitted: ic.last_check_in_at || null },
-          learner_progress: { started: 0, completed: 0, in_progress: 0 },
+          goals: ic.stats?.goals || { total: 0, completed: 0, in_progress: 0, avg_progress: 0 },
+          journeys: ic.growth?.journeys || { enrolled: 0, in_progress: 0, completed: 0 },
+          assessments: {
+            count: ic.growth?.assessment_count || 0,
+            latest_overall_pct: ic.growth?.assessment ?? null,
+          },
+          checkins: ic.stats?.checkins || { submitted_count: 0, last_submitted: ic.last_check_in_at || null },
+          learner_progress: {
+            ...(ic.growth?.learning || { started: 0, completed: 0 }),
+            in_progress: 0,
+          },
           kpis: [],
         };
         hierarchy.push(node);
@@ -909,8 +982,8 @@ export default async function (req) {
     return Response.json({
       ...base,
       members,
-      frontline_members: frontlineStaff,
-      frontline_size: frontlineStaff.length,
+      frontline_members: rosterFrontline,
+      frontline_size: rosterFrontline.length,
       aggregates,
       at_risk: atRisk,
       subtree_cards: subtreeCards,

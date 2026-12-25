@@ -59,10 +59,21 @@ export async function seedWalkthroughSurfaces(svc, { clientId, driverEmail, tena
       title: r.title || r.role_title || 'Team member',
       team: r.team || r.department || tenantLabel,
       manager: r.manager_email || driverEmail,
+      is_leader: !!r.is_leader,
     }))
     .filter((p) => p.email);
 
-  const learners = people.slice(0, 8);
+  // Leaders and frontline staff both carry learning, journeys and assessments.
+  // A leader's own card has to read like a user's, and the slices below take the
+  // first few people, so the two kinds are interleaved rather than stacked —
+  // otherwise every leader would sit past the cut and show nothing.
+  const leaders = people.filter((p) => p.is_leader);
+  const frontlinePeople = people.filter((p) => !p.is_leader);
+  const learners = [];
+  for (let i = 0; i < Math.max(leaders.length, frontlinePeople.length); i += 1) {
+    if (leaders[i]) learners.push(leaders[i]);
+    if (frontlinePeople[i]) learners.push(frontlinePeople[i]);
+  }
   const driver = { email: driverEmail, name: 'Demo Administrator', title: 'Operations Director', team: tenantLabel, manager: driverEmail };
   const everyone = [driver, ...learners];
 
@@ -508,7 +519,14 @@ export async function seedWalkthroughSurfaces(svc, { clientId, driverEmail, tena
   await svc.entities.DelegationPlan.bulkCreate(delegations);
 
   // ── Leadership Index results, and the profile written from them ─────────
-  const assessments = learners.slice(0, 5).map((person, i) => {
+  // Every leader carries a Leadership Index result, because a leader's card
+  // shows their own score the way a user's does; a few frontline staff are
+  // assessed alongside them.
+  const assessedPeople = [
+    ...learners.filter((p) => p.is_leader),
+    ...learners.filter((p) => !p.is_leader).slice(0, 5),
+  ];
+  const assessments = assessedPeople.map((person, i) => {
     const overall = between(52, 88, person.email);
     return {
       client_id: clientId,

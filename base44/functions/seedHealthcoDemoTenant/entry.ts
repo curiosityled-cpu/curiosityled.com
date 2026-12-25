@@ -14,6 +14,7 @@ import {
 import {
   emailForKey,
   seedLeadership,
+  seedLeaderGoals,
 } from '../../shared/demoLeadership.ts';
 
 /**
@@ -550,6 +551,10 @@ export default async function (req: Request): Promise<Response> {
         department: goal.department,
       });
     }
+
+    // Every leader owns a goal of their own, so their card reads like a user's
+    // rather than showing an empty list beside their name.
+    await seedLeaderGoals({ svc, clientId, rows: leadership.rows });
 
     for (const kpi of KPIS) {
       await svc.entities.KPI.create({

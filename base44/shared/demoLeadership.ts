@@ -111,6 +111,10 @@ export async function seedLeadership({
       team: leader.team || leader.department,
       industry,
       manager_email: managerEmail,
+      // A leader is not frontline: the product reads them as a person with a
+      // team of their own, with their own goals, check-ins and development,
+      // rather than as an IC delivering the queue.
+      is_leader: true,
       is_active: true,
       // A demo leader never receives a check-in card: their address is a
       // placeholder. Their check-in history is seeded instead.
@@ -143,6 +147,42 @@ export async function seedLeadership({
   }
 
   return { rows, byKey };
+}
+
+const LEADER_GOALS = [
+  'Hold a weekly 1:1 with every direct report',
+  'Lift daily check-in participation across the team to 85%',
+  'Close every open development conversation this quarter',
+  'Get every new starter through their first thirty days',
+  'Bring unplanned absence on the team down by a fifth',
+  'Have a career conversation with each high performer',
+];
+
+/**
+ * One goal each leader owns, beside the department goals the tenant already
+ * carries. A leader is read the way a user is, and a user's card shows their own
+ * work — an empty goal list would say the leader owns nothing.
+ */
+export async function seedLeaderGoals({ svc, clientId, rows }: { svc: any; clientId: string; rows: any[] }) {
+  const goals = (rows || []).map((row: any, i: number) => {
+    const title = LEADER_GOALS[i % LEADER_GOALS.length];
+    return {
+      client_id: clientId,
+      user_email: row.email,
+      title,
+      description: `${title} — agreed for this quarter.`,
+      goal_type: 'standard',
+      timeframe_start: daysAgo(60),
+      timeframe_end: daysAgo(-30),
+      status: 'active',
+      progress: 35 + ((i * 13) % 55),
+      visibility: 'shared',
+      view_type: 'table',
+      department: row.department || '',
+    };
+  });
+  if (goals.length === 0) return [];
+  return svc.entities.Goal.bulkCreate(goals);
 }
 
 /** The address of the person above a leader, falling back to the driver. */

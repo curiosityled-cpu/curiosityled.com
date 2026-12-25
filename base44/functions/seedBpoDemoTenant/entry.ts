@@ -14,6 +14,7 @@ import {
 import {
   emailForKey,
   seedLeadership,
+  seedLeaderGoals,
   withLeadershipProfile,
 } from '../../shared/demoLeadership.ts';
 
@@ -448,6 +449,10 @@ export default async function (req: Request): Promise<Response> {
         department: goal.department,
       });
     }
+
+    // Every leader owns a goal of their own, so their card reads like a user's
+    // rather than showing an empty list beside their name.
+    await seedLeaderGoals({ svc, clientId, rows: leadership.rows });
 
     const kpis = [
       { title: 'On-time ETA and status updates', department: 'Logistics', current: 93, target: 98, unit: '%', direction: 'higher_better' },

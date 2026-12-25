@@ -1,7 +1,7 @@
 {
   "name": "ICRoster",
   "type": "object",
-  "description": "Roster of non-user frontline individual contributors (ICs) who submit daily check-ins via Microsoft Teams or a token-gated web page. These staff are not registered app users and are never invited into the platform; their Teams identity or web access token is matched here so check-in submissions can be routed into DailyCheckIn. These employees typically also exist in the client's HRIS, LMS, and Microsoft tenant \u2014 hris_employee_id and source_system help reconcile the roster against those systems. They carry the same role identifiers as registered users (job title, tier, track) so one audience model covers both.",
+  "description": "Roster of people who are tracked by the organisation but do not hold a platform login. Two kinds sit here: frontline individual contributors, who submit daily check-ins via Microsoft Teams or a token-gated web page and are never invited into the platform, and leaders (supervisors, managers, directors, vice-presidents, executives) whose reporting line and development are recorded here even though they have no account. These employees typically also exist in the client's HRIS, LMS, and Microsoft tenant \u2014 hris_employee_id and source_system help reconcile the roster against those systems. They carry the same role identifiers as registered users (job title, tier, track) so one audience model covers both.",
   "properties": {
     "description": {
       "type": "string",
@@ -10,11 +10,16 @@
     },
     "name": {
       "type": "string",
-      "description": "Full name of the frontline staff member"
+      "description": "Full name of the person on the roster"
     },
     "email": {
       "type": "string",
       "description": "Email used as user_email on DailyCheckIn records. Should match the Teams account email/UPN for identity matching. Also used as the email notification destination."
+    },
+    "is_leader": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this person leads others rather than working at the frontline. A leader is presented the way a registered person is \u2014 their own goals, check-ins and development on their card, no frontline badge \u2014 because their work is managing a team, not delivering the queue. False is the default: a roster entry is frontline unless it is marked otherwise."
     },
     "job_title": {
       "type": "string",
@@ -48,7 +53,7 @@
     },
     "client_id": {
       "type": "string",
-      "description": "ID of the client (tenant) this IC belongs to"
+      "description": "ID of the client (tenant) this person belongs to"
     },
     "team": {
       "type": "string",
@@ -64,17 +69,17 @@
     },
     "manager_email": {
       "type": "string",
-      "description": "Email of the IC's manager (an app user who can view this IC's check-in data and sees them in their team view)"
+      "description": "Email of the person's manager. A roster leader's manager may be another roster leader or an app user; either way this is what draws the reporting line."
     },
     "is_active": {
       "type": "boolean",
       "default": true,
-      "description": "Whether this IC is currently active and should receive check-in prompts"
+      "description": "Whether this person is currently active and should receive check-in prompts"
     },
     "check_in_enabled": {
       "type": "boolean",
       "default": true,
-      "description": "Whether this IC should receive daily check-in cards via Teams"
+      "description": "Whether this person should receive daily check-in cards via Teams"
     },
     "preferred_channel": {
       "type": "string",
@@ -84,11 +89,11 @@
         "both"
       ],
       "default": "both",
-      "description": "Where this IC receives check-in notifications. 'teams' = Adaptive Card only; 'email' = email with web link only; 'both' = Teams card plus email. ICs without a Teams conversation automatically fall back to email."
+      "description": "Where this person receives check-in notifications. 'teams' = Adaptive Card only; 'email' = email with web link only; 'both' = Teams card plus email. People without a Teams conversation automatically fall back to email."
     },
     "web_access_token": {
       "type": "string",
-      "description": "Unguessable token used to build the IC's private web check-in link (https://curiosityled.ai/ic-checkin?token=...). The link is not indexed and is only usable by whoever holds the token."
+      "description": "Unguessable token used to build this person's private web check-in link (https://curiosityled.ai/ic-checkin?token=...). The link is not indexed and is only usable by whoever holds the token."
     },
     "hris_employee_id": {
       "type": "string",
@@ -108,11 +113,11 @@
     "last_check_in_at": {
       "type": "string",
       "format": "date-time",
-      "description": "Timestamp of the most recent check-in submitted by this IC"
+      "description": "Timestamp of the most recent check-in submitted by this person"
     },
     "created_by_email": {
       "type": "string",
-      "description": "Email of the admin who added this IC to the roster"
+      "description": "Email of the admin who added this person to the roster"
     }
   },
   "required": [
