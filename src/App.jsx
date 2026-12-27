@@ -51,6 +51,7 @@ import BlogManager from './pages/BlogManager';
 import GrowthStrategyBrief from './pages/GrowthStrategyBrief';
 import Pricing from './pages/Pricing';
 import Explore from './pages/Explore';
+import FirstYearJourneys from './pages/FirstYearJourneys';
 import TenantCleanup from './pages/TenantCleanup';
 import DemoConsole from './pages/DemoConsole';
 
@@ -209,6 +210,9 @@ const AuthenticatedApp = () => {
 
       {/* Public interactive demo — self-contained, never touches app data */}
       <Route path="/explore" element={<Explore />} />
+
+      {/* Public first-year journey maps — three industry-specific demo maps */}
+      <Route path="/first-year" element={<FirstYearJourneys />} />
 
 
       {/* Protected app routes — auth required, unauthenticated users redirect to /login */}
