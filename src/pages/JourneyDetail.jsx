@@ -343,6 +343,7 @@ export default function JourneyDetail() {
           ) : (
             <JourneyTrail
               steps={steps}
+              sections={journey.sections}
               progressMap={progressMap}
               lockedKeys={lockedKeys}
               nextId={next ? contentItemId(next) : null}

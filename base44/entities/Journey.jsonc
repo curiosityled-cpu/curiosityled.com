@@ -169,10 +169,22 @@
           },
           "expected_impact": {
             "type": "number"
+          },
+          "support_level": {
+            "type": "string",
+            "enum": [
+              "platform",
+              "linked"
+            ],
+            "description": "Who carries this step. 'platform' is supported directly by Curiosity Led; 'linked' is an employer-owned task the journey links, reminds and records but never performs or verifies."
+          },
+          "dependency": {
+            "type": "string",
+            "description": "The external system, team or authority a linked task depends on."
           }
         }
       },
-      "description": "Off-platform development experiences included in this journey"
+      "description": "Off-platform development experiences included in this journey, including employer-owned linked tasks"
     },
     "learning_items": {
       "type": "array",
@@ -241,6 +253,42 @@
         "type": "string"
       },
       "description": "The sequence the author arranged the journey's steps in, across every kind of step. Each entry is a step key: 'resource:<learning resource id>', 'experience:<position in the experiences list>' or 'signal:<signal id>'. When present the learner's trail follows this order exactly, so a video, an assessment and a workshop can alternate. When absent the trail falls back to experiences, then learning resources, then signals."
+    },
+    "sections": {
+      "type": "array",
+      "description": "Milestone sections the learner's trail is grouped under, in this order. Each section names the steps that belong to it with the same step keys as step_order ('resource:<id>', 'experience:<index>', 'signal:<id>'), so a journey reads as the first week, then day 30, 60, 90, 180 and 365 rather than as one undifferentiated list.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Stable identifier for the section, e.g. 'week1', 'd90'."
+          },
+          "label": {
+            "type": "string",
+            "description": "Heading shown above the section's steps, e.g. 'First week'."
+          },
+          "range": {
+            "type": "string",
+            "description": "When this section falls in the journey, e.g. 'Days 1\u20137' or 'Months 4\u20136'."
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 600,
+            "description": "One or two sentences on what the person is doing at this milestone, shown under the heading."
+          },
+          "step_keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The steps in this section, in order."
+          }
+        },
+        "required": [
+          "label"
+        ]
+      }
     },
     "target_competencies": {
       "type": "array",
