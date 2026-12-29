@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -8,7 +8,7 @@ import {
   Clock,
   History,
   Layers,
-  Map as MapIcon,
+  LayoutGrid,
   List,
   Loader2,
   PlayCircle,
@@ -26,13 +26,11 @@ import {
   COUNTED_STEP_KINDS,
 } from "@/lib/journeyProgress";
 import { journeyMissions } from "@/lib/journeyMissions";
+import JourneyRoad from "@/components/journey-trail/JourneyRoad";
 import JourneyTrail from "@/components/journey-trail/JourneyTrail";
 import JourneySidePanel from "@/components/journey-trail/JourneySidePanel";
 import JourneyStepSheet from "@/components/journey-trail/JourneyStepSheet";
 import JourneyFinish from "@/components/journey-trail/JourneyFinish";
-import JourneyLevelMap from "@/components/journey-trail/JourneyLevelMap";
-import JourneyLevelPage from "@/components/journey-trail/JourneyLevelPage";
-import { buildLevels, levelOfStep } from "@/lib/journeyLevels";
 import { cn } from "@/lib/utils";
 
 const RECORD_ID = /^[0-9a-f]{24}$/i;
@@ -61,9 +59,6 @@ export default function JourneyDetail() {
   const [view, setView] = useState("map");
   const [openKey, setOpenKey] = useState(null);
   const [lastVisited, setLastVisited] = useState(null);
-  // null means the map; a level key means the learner is standing in that level.
-  const [activeLevelKey, setActiveLevelKey] = useState(null);
-  const pathRef = useRef(null);
 
   // The learner's place is remembered on their own device, so coming back to a
   // journey says where they left off without storing anything about them here.
@@ -77,6 +72,19 @@ export default function JourneyDetail() {
       setLastVisited(null);
     }
   }, [lastKey]);
+
+  const openStepAt = useCallback(
+    (key) => {
+      setOpenKey(key);
+      setLastVisited(key);
+      try {
+        if (lastKey) window.localStorage.setItem(lastKey, key);
+      } catch {
+        /* private mode — the cue is a convenience, never a record */
+      }
+    },
+    [lastKey]
+  );
 
   const load = useCallback(async () => {
     if (!journeyId || !email) return;
@@ -192,54 +200,6 @@ export default function JourneyDetail() {
         : [],
     [journey, steps, progressMap, enrollment, nextStep]
   );
-
-  // The same journey, read as levels: one milestone at a time, so the path never
-  // shows every step at once and each milestone has its own ground to stand on.
-  const levels = useMemo(
-    () =>
-      buildLevels({
-        steps,
-        sections: journey?.sections,
-        progressMap,
-        lockedKeys,
-        nextKey: nextStep?.key || null,
-      }),
-    [steps, journey, progressMap, lockedKeys, nextStep]
-  );
-
-  const activeLevelIndex = levels.findIndex((level) => level.key === activeLevelKey);
-  const activeLevel = activeLevelIndex >= 0 ? levels[activeLevelIndex] : null;
-  const prevLevel = activeLevelIndex > 0 ? levels[activeLevelIndex - 1] : null;
-  const nextLevel =
-    activeLevelIndex >= 0 && activeLevelIndex < levels.length - 1
-      ? levels[activeLevelIndex + 1]
-      : null;
-
-  // Opening a step from anywhere — the map, a resume cue, the next-action button —
-  // stands the learner in the level that step belongs to.
-  const openStepAt = useCallback(
-    (key) => {
-      setOpenKey(key);
-      setLastVisited(key);
-      const level = levelOfStep(levels, key);
-      if (level) setActiveLevelKey(level.key);
-      try {
-        if (lastKey) window.localStorage.setItem(lastKey, key);
-      } catch {
-        /* private mode — the cue is a convenience, never a record */
-      }
-    },
-    [lastKey, levels]
-  );
-
-  // Entering a level starts at its beginning rather than wherever the previous
-  // level left the page scrolled to.
-  useEffect(() => {
-    if (!activeLevelKey || !pathRef.current) return;
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-    const top = pathRef.current.getBoundingClientRect().top + window.scrollY - 88;
-    window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
-  }, [activeLevelKey]);
 
   const openStep = useMemo(
     () => steps.find((step) => step.key === openKey) || null,
@@ -468,17 +428,11 @@ export default function JourneyDetail() {
         {/* Path + context */}
         <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold tracking-tight text-[var(--pf-text)]">
-              {view === "map" && activeLevel ? `Level ${activeLevel.numeral}` : "Your path"}
-            </h2>
+            <h2 className="text-lg font-bold tracking-tight text-[var(--pf-text)]">Your path</h2>
             <p className="text-xs text-[var(--pf-muted)]">
-              {view === "list"
-                ? "Every step, in order."
-                : activeLevel
-                ? `${activeLevel.done} of ${activeLevel.total} steps done — open a stop to work on it here.`
-                : isComplete
-                ? "You can revisit any level."
-                : "Choose a level to enter — you won't lose your place."}
+              {isComplete
+                ? "You can revisit any step."
+                : "Open a stop to work on it here — you won't lose your place."}
             </p>
           </div>
 
@@ -491,10 +445,7 @@ export default function JourneyDetail() {
               type="button"
               role="tab"
               aria-selected={view === "map"}
-              onClick={() => {
-                setView("map");
-                setActiveLevelKey(null);
-              }}
+              onClick={() => setView("map")}
               className={cn(
                 VIEW_BUTTON,
                 view === "map"
@@ -502,7 +453,7 @@ export default function JourneyDetail() {
                   : "text-[var(--pf-muted)] hover:text-[var(--pf-text)]"
               )}
             >
-              <MapIcon className="h-3.5 w-3.5" /> Map
+              <LayoutGrid className="h-3.5 w-3.5" /> Path
             </button>
             <button
               type="button"
@@ -533,7 +484,7 @@ export default function JourneyDetail() {
         )}
 
         <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="min-w-0" ref={pathRef}>
+          <div className="min-w-0">
             {steps.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-[var(--pf-soft-border)] bg-[var(--pf-surface)] p-10 text-center">
                 <Layers className="mx-auto mb-3 h-8 w-8 text-[var(--pf-muted)]/40" />
@@ -544,25 +495,15 @@ export default function JourneyDetail() {
                   Its owner can add learning resources, signals and experiences.
                 </p>
               </div>
-            ) : view === "map" && activeLevel ? (
-              <JourneyLevelPage
-                key={activeLevel.key}
-                level={activeLevel}
-                levelCount={levels.length}
-                prevLevel={prevLevel}
-                nextLevel={nextLevel}
+            ) : view === "map" ? (
+              <JourneyRoad
+                steps={steps}
+                sections={journey.sections}
                 progressMap={progressMap}
                 lockedKeys={lockedKeys}
                 nextKey={nextStep?.key || null}
                 lastVisitedKey={lastVisited}
-                onSelectStep={openStepAt}
-                onOpenMap={() => setActiveLevelKey(null)}
-                onOpenLevel={(level) => setActiveLevelKey(level.key)}
-              />
-            ) : view === "map" ? (
-              <JourneyLevelMap
-                levels={levels}
-                onOpenLevel={(level) => setActiveLevelKey(level.key)}
+                onSelect={(step) => openStepAt(step.key)}
               />
             ) : (
               <JourneyTrail
