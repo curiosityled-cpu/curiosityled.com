@@ -9,7 +9,8 @@ import {
   Brain, Target, Home, BarChart2, Users, LogOut, Menu, X,
   ChevronRight, ChevronLeft, Bell, User, ArrowLeft,
   Settings, Shield, ShieldCheck, UserCog, Dumbbell, Sun, Moon, ChevronDown, FolderOpen,
-  ClipboardList, Layers, Network, GraduationCap, PenLine, Lock, Bot, LifeBuoy, Plug, FlaskConical } from "lucide-react";
+  ClipboardList, Layers, Network, GraduationCap, PenLine, Lock, Bot, LifeBuoy, Plug, FlaskConical,
+  Compass } from "lucide-react";
 import { useModuleAccess, PATH_MODULE_KEY } from "@/lib/moduleAccess";
 import { useTheme } from "@/lib/ThemeContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -253,11 +254,14 @@ function MVPLayoutInner({ children }) {
   // The demonstration console is where the synthetic walkthrough tenants are
   // rebuilt and reshaped before a prospect sees them.
   const demoNavItem = { label: 'Demo Console', path: '/demo-console', icon: FlaskConical };
+  // The Living Journey Design Lab is an isolated prototype: Platform Admin only,
+  // never part of the learner's navigation.
+  const livingJourneyNavItem = { label: 'Living Journey Lab', path: '/living-journey-preview', icon: Compass };
   const extraNavItems = [
-    ...(isPlatformAdminRole ? [blogNavItem, supportHubNavItem, demoNavItem] : []),
+    ...(isPlatformAdminRole ? [blogNavItem, supportHubNavItem, demoNavItem, livingJourneyNavItem] : []),
     helpNavItem,
   ];
-  const hiddenNavPaths = isPlatformAdminRole ? [] : [blogNavItem.path, supportHubNavItem.path, demoNavItem.path];
+  const hiddenNavPaths = isPlatformAdminRole ? [] : [blogNavItem.path, supportHubNavItem.path, demoNavItem.path, livingJourneyNavItem.path];
   const hasNavGroup = rawNavItems.some(item => item.group);
   const navItems = rawNavItems
     .map(item => item.group

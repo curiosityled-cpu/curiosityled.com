@@ -1,0 +1,213 @@
+import React from "react";
+import { ArrowLeft, CheckCircle2, Compass, LayoutList, Map, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import ProgressRing from "@/components/living-journey/ProgressRing";
+import { ProgressBar } from "@/components/living-journey/MissionBadges";
+import ChapterNavigator from "@/components/living-journey/ChapterNavigator";
+import ChapterBriefing from "@/components/living-journey/ChapterBriefing";
+import LivingWorld from "@/components/living-journey/LivingWorld";
+import MissionList from "@/components/living-journey/MissionList";
+import MissionPanel from "@/components/living-journey/MissionPanel";
+import { missionState, nextMission } from "@/lib/living-journey/progress";
+
+/**
+ * One reusable chapter page. Every chapter in every fixture is rendered by this
+ * template: the narrative, the world, the hotspots and the missions all come from
+ * the chapter's own configuration.
+ */
+export default function ChapterPage({
+  row,
+  derived,
+  state,
+  mode,
+  onModeChange,
+  selectedMissionKey,
+  onSelectMission,
+  onOpenMission,
+  onOverview,
+  onSelectChapter,
+  onPrev,
+  onNext,
+  onReturnToCurrent,
+  showBriefing,
+  onDismissBriefing,
+  onReviewRecap,
+}) {
+  const { chapter, progress, locked } = row;
+  const missions = chapter.missions || [];
+  const hasWorld = !!chapter.worldId && (chapter.hotspots || []).length > 0;
+  const index = derived.rows.findIndex((r) => r.chapter.key === chapter.key);
+
+  const activeMission =
+    missions.find((m) => m.key === selectedMissionKey) ||
+    nextMission(row, state) ||
+    missions[0] ||
+    null;
+  const activeStatus = activeMission ? missionState(row, activeMission, state) : "locked";
+
+  return (
+    <div className="pb-10">
+      <div className="mx-auto max-w-[1400px] px-4 pt-5 sm:px-6 sm:pt-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <button
+              type="button"
+              onClick={onOverview}
+              className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> {derived.rows.length} chapters · journey overview
+            </button>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+              Chapter {index + 1} of {derived.rows.length} · {chapter.range}
+            </p>
+            <h1 className="mt-1.5 text-[26px] font-extrabold leading-[1.12] tracking-tight sm:text-[30px]">
+              {chapter.label}
+            </h1>
+            <p className="mt-2 max-w-[62ch] text-[13.5px] leading-relaxed text-muted-foreground">
+              {chapter.objective}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-5">
+            <ProgressRing
+              value={derived.progress.percent}
+              size={64}
+              label="Journey"
+              sublabel={`${derived.progress.chaptersComplete}/${derived.progress.chaptersTotal} chapters`}
+            />
+            <div className="min-w-[8.5rem]">
+              <p className="text-[11px] font-semibold text-muted-foreground">Chapter progress</p>
+              <p className="text-lg font-extrabold tabular-nums leading-tight">{progress.percent}%</p>
+              <ProgressBar
+                value={progress.percent}
+                className="mt-1"
+                tone={progress.complete ? "bg-emerald-500" : "bg-[#0202ff]"}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {hasWorld && (
+            <div className="flex items-center rounded-lg border border-border bg-card p-0.5" role="group" aria-label="Chapter view">
+              <button
+                type="button"
+                onClick={() => onModeChange("world")}
+                aria-pressed={mode === "world"}
+                className={cn(
+                  "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[11px] font-semibold transition-colors",
+                  mode === "world" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <Map className="h-3.5 w-3.5" /> World
+              </button>
+              <button
+                type="button"
+                onClick={() => onModeChange("list")}
+                aria-pressed={mode === "list"}
+                className={cn(
+                  "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[11px] font-semibold transition-colors",
+                  mode === "list" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <LayoutList className="h-3.5 w-3.5" /> List
+              </button>
+            </div>
+          )}
+
+          {progress.complete && (
+            <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={onReviewRecap}>
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Chapter recap
+            </Button>
+          )}
+
+          {derived.recommendedKey && derived.recommendedKey !== chapter.key && (
+            <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={onReturnToCurrent}>
+              <Sparkles className="h-3.5 w-3.5" /> Return to current chapter
+            </Button>
+          )}
+
+          <Button size="sm" variant="ghost" className="h-8 gap-1.5 text-xs text-muted-foreground" onClick={onOverview}>
+            <Compass className="h-3.5 w-3.5" /> Return to overview
+          </Button>
+        </div>
+      </div>
+
+      <div className="mt-4">
+        <ChapterNavigator
+          derived={derived}
+          currentKey={chapter.key}
+          recommendedKey={derived.recommendedKey}
+          onSelect={onSelectChapter}
+          onOverview={onOverview}
+          onPrev={onPrev}
+          onNext={onNext}
+          onReturnToCurrent={onReturnToCurrent}
+          readOnly={locked}
+        />
+      </div>
+
+      <div className="mx-auto max-w-[1400px] space-y-4 px-4 py-5 sm:px-6">
+        {showBriefing && !locked && (
+          <ChapterBriefing
+            chapter={chapter}
+            onStart={onDismissBriefing}
+            onSkip={onDismissBriefing}
+          />
+        )}
+
+        {missions.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-border bg-card p-6 sm:p-8">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-600">Empty chapter</p>
+            <h2 className="mt-1.5 text-lg font-extrabold tracking-tight">Nothing is configured here yet</h2>
+            <p className="mt-2 max-w-[60ch] text-[13px] leading-relaxed text-muted-foreground">
+              {chapter.emptyNote ||
+                "This milestone has no activities in the prototype. It is shown as empty rather than filled with invented work."}
+            </p>
+            <Button size="sm" variant="outline" className="mt-4 h-8 gap-1.5 text-xs" onClick={onOverview}>
+              <Compass className="h-3.5 w-3.5" /> Back to overview
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[1.6fr_1fr] lg:items-start">
+            <div className="order-2 min-w-0 lg:order-1">
+              {hasWorld && mode === "world" ? (
+                <LivingWorld
+                  row={row}
+                  state={state}
+                  selectedMissionKey={activeMission?.key}
+                  onSelectMission={onSelectMission}
+                />
+              ) : (
+                <MissionList
+                  row={row}
+                  state={state}
+                  selectedMissionKey={activeMission?.key}
+                  onSelectMission={onSelectMission}
+                  onOpenMission={onOpenMission}
+                  readOnly={locked}
+                />
+              )}
+            </div>
+
+            <div className="order-1 lg:order-2 lg:sticky lg:top-[8.5rem]">
+              <MissionPanel
+                row={row}
+                mission={activeMission}
+                status={activeStatus}
+                readOnly={locked}
+                onOpenMission={onOpenMission}
+                onReturnToCurrent={onReturnToCurrent}
+              />
+            </div>
+          </div>
+        )}
+
+        <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
+          {chapter.summary}
+        </p>
+      </div>
+    </div>
+  );
+}

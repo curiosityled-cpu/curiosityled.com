@@ -54,6 +54,7 @@ import Explore from './pages/Explore';
 import FirstYearJourneys from './pages/FirstYearJourneys';
 import TenantCleanup from './pages/TenantCleanup';
 import DemoConsole from './pages/DemoConsole';
+import LivingJourneyPreview from './pages/LivingJourneyPreview';
 
 
 import LeadershipIntelligenceHub from './pages/LeadershipIntelligenceHub';
@@ -306,6 +307,12 @@ const AuthenticatedApp = () => {
       <Route path="/TenantCleanup" element={<PlatformAdminOnly><MVPPage><TenantCleanup /></MVPPage></PlatformAdminOnly>} />
       {/* Demonstration console — Platform Admin only */}
       <Route path="/demo-console" element={<PlatformAdminOnly><MVPPage><DemoConsole /></MVPPage></PlatformAdminOnly>} />
+      {/* Living Journey Design Lab — isolated P1 prototype, Platform Admin only */}
+      <Route path="/living-journey-preview" element={
+        <PlatformAdminOnly>
+          <MVPLayout><LivingJourneyPreview /></MVPLayout>
+        </PlatformAdminOnly>
+      } />
       <Route path="/teams-integration" element={<PlatformAdminOnly><MVPPage><TeamsIntegration /></MVPPage></PlatformAdminOnly>} />
       <Route path="/integrations" element={<MVPPage><IntegrationLibrary /></MVPPage>} />
       <Route path="/integrations/homebase" element={<MVPPage><HomebaseIntegration /></MVPPage>} />

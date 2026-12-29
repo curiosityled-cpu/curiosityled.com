@@ -1,0 +1,83 @@
+import React from "react";
+import { useNavigate } from "react-router-dom";
+import { ArrowLeft, FlaskConical, RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+/**
+ * The Design Lab's own chrome: which synthetic journey is loaded, and the way out.
+ * Deliberately small — it is a testing control, not part of the learner experience.
+ */
+export default function DesignLabBar({ fixtures, fixtureId, onFixtureChange, onReset, disabled }) {
+  const navigate = useNavigate();
+  const fixture = fixtures.find((f) => f.id === fixtureId);
+
+  return (
+    <div className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
+      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
+        <div className="flex items-center gap-2.5">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#0202ff]/10 text-[#0202ff]">
+            <FlaskConical className="h-4 w-4" />
+          </span>
+          <div className="leading-tight">
+            <p className="text-[13px] font-extrabold tracking-tight">Living Journey Design Lab</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              P1 prototype · synthetic data
+            </p>
+          </div>
+        </div>
+
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <label htmlFor="lj-fixture" className="sr-only">
+            Synthetic journey fixture
+          </label>
+          <select
+            id="lj-fixture"
+            value={fixtureId}
+            disabled={disabled}
+            onChange={(e) => onFixtureChange(e.target.value)}
+            className="h-9 max-w-[15rem] rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0202ff]"
+          >
+            {fixtures.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name} — {f.scenario}
+              </option>
+            ))}
+          </select>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onReset}
+            disabled={disabled}
+            className="h-9 gap-1.5 text-xs"
+            title="Reset the prototype's mock progress to this fixture's starting point"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reset
+          </Button>
+
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => navigate("/DevelopmentManager")}
+            className="h-9 gap-1.5 bg-foreground text-xs text-background hover:bg-foreground/90"
+            title="Leave the prototype and return to the application"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Exit to app
+          </Button>
+        </div>
+      </div>
+
+      {fixture && (
+        <div className="border-t border-border/70 bg-muted/40">
+          <p className="mx-auto max-w-[1400px] px-4 py-1.5 text-[11px] text-muted-foreground sm:px-6">
+            <span className="font-semibold text-foreground/80">{fixture.scenario}:</span>{" "}
+            {fixture.demonstrates}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
