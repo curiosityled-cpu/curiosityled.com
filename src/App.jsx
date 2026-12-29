@@ -29,9 +29,6 @@ import DiagnosticAnalytics from './pages/DiagnosticAnalytics';
 import MyLeadership from './pages/MyLeadership';
 import MyDevelopment from './pages/MyDevelopment';
 import JourneyDetail from './pages/JourneyDetail';
-import LivingJourneyHome from './pages/LivingJourneyHome';
-import LivingJourneyOverview from './pages/LivingJourneyOverview';
-import LivingJourneyChapter from './pages/LivingJourneyChapter';
 import CoursePlayer from './pages/CoursePlayer';
 import SignalPlayer from './pages/SignalPlayer';
 import MyGoalsMVP from './pages/MyGoalsMVP';
@@ -273,10 +270,6 @@ const AuthenticatedApp = () => {
       <Route path="/CustomAssessmentBuilder" element={<Navigate to="/DevelopmentManager?tab=signals" replace />} />
       <Route path="/my-development" element={<MVPLayout><MyDevelopment /></MVPLayout>} />
       <Route path="/journey/:journeyId" element={<MVPLayout><JourneyDetail /></MVPLayout>} />
-      {/* Living-journey prototype — opt-in, sample data only, writes nothing */}
-      <Route path="/journey-preview" element={<MVPLayout><LivingJourneyHome /></MVPLayout>} />
-      <Route path="/journey-preview/:journeyKey" element={<MVPLayout><LivingJourneyOverview /></MVPLayout>} />
-      <Route path="/journey-preview/:journeyKey/:sectionKey" element={<MVPLayout><LivingJourneyChapter /></MVPLayout>} />
       <Route path="/course/:courseId" element={<MVPLayout><CoursePlayer /></MVPLayout>} />
       <Route path="/course/:courseId/:lessonId" element={<MVPLayout><CoursePlayer /></MVPLayout>} />
       <Route path="/signal/:id" element={<MVPPage><SignalPlayer /></MVPPage>} />
