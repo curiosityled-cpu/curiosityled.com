@@ -1,9 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, CalendarClock, CheckCircle2, Clock, Layers, Loader2 } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarClock,
+  CheckCircle2,
+  Clock,
+  Layers,
+  LayoutGrid,
+  List,
+  Loader2,
+  PlayCircle,
+} from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
+import { useAtreusChat } from "@/components/ai/AtreusContext";
 import { dueMeta, DUE_TONE_CLASSES } from "@/lib/learning";
 import {
   journeySteps,
@@ -13,20 +24,29 @@ import {
   stepIsDone,
   COUNTED_STEP_KINDS,
 } from "@/lib/journeyProgress";
+import { journeyMissions } from "@/lib/journeyMissions";
+import JourneyMap from "@/components/journey-trail/JourneyMap";
 import JourneyTrail from "@/components/journey-trail/JourneyTrail";
+import JourneySidePanel from "@/components/journey-trail/JourneySidePanel";
+import JourneyStepSheet from "@/components/journey-trail/JourneyStepSheet";
 import JourneyFinish from "@/components/journey-trail/JourneyFinish";
 import { cn } from "@/lib/utils";
 
 const RECORD_ID = /^[0-9a-f]{24}$/i;
 
+const VIEW_BUTTON =
+  "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pf-accent)]";
+
 /**
- * One journey, seen as a trail: every step in the order it was authored, each one
- * opening in place, and a single progress rule for the whole path.
+ * One journey, as a place: a visual path of recognisable stops, a context column
+ * that says what is next and what it earns, and every step opening as a focused
+ * activity without losing the learner's place.
  */
 export default function JourneyDetail() {
   const { journeyId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { openWithContext } = useAtreusChat();
   const email = user?.email || user?.data?.email;
 
   const [journey, setJourney] = useState(null);
@@ -35,6 +55,8 @@ export default function JourneyDetail() {
   const [resources, setResources] = useState({});
   const [loading, setLoading] = useState(true);
   const [busyKey, setBusyKey] = useState(null);
+  const [view, setView] = useState("map");
+  const [openKey, setOpenKey] = useState(null);
 
   const load = useCallback(async () => {
     if (!journeyId || !email) return;
@@ -94,7 +116,6 @@ export default function JourneyDetail() {
     return date;
   }, [startRule, hireDate]);
   const notOpenYet = !!opensOn && opensOn.getTime() > Date.now();
-  // The next step is derived from the trail below, once the locks are known.
 
   // One rule for the whole path: the required learning steps. Optional steps and
   // the experiences that run alongside are never counted against completion.
@@ -128,6 +149,25 @@ export default function JourneyDetail() {
     [steps, lockedKeys, progressMap]
   );
 
+  const missions = useMemo(
+    () =>
+      journey
+        ? journeyMissions({
+            journey,
+            steps,
+            progressMap,
+            contentProgress: enrollment?.content_progress || [],
+            nextStep,
+          })
+        : [],
+    [journey, steps, progressMap, enrollment, nextStep]
+  );
+
+  const openStep = useMemo(
+    () => steps.find((step) => step.key === openKey) || null,
+    [steps, openKey]
+  );
+
   const toggleStep = async (step) => {
     const key = stepProgressKey(step);
     if (!key) return;
@@ -157,7 +197,31 @@ export default function JourneyDetail() {
   };
 
   const startSignal = (step) => {
-    if (step.id) navigate(`/signal/${step.id}`);
+    if (step.id) {
+      setOpenKey(null);
+      navigate(`/signal/${step.id}`);
+    }
+  };
+
+  const askAtreus = (step) => {
+    if (!journey) return;
+    setOpenKey(null);
+    openWithContext({
+      context: {
+        pageType: "journey_step",
+        journey_id: journey.id,
+        journey_title: journey.title,
+        journey_objective: journey.description,
+        step_key: step?.key || null,
+        step_title: step?.title || null,
+        step_kind: step?.kind || null,
+        journey_percent: percent,
+        next_step_title: nextStep?.title || null,
+      },
+      starterMessage: step
+        ? `I'm on "${step.title}" in my journey "${journey.title}". Help me get the most out of it.`
+        : `I'm working through my journey "${journey.title}". What should I focus on next?`,
+    });
   };
 
   if (loading) {
@@ -220,7 +284,7 @@ export default function JourneyDetail() {
 
   return (
     <div className="pf-canvas min-h-screen pb-16">
-      <div className="mx-auto w-full max-w-4xl px-4 pt-5 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1180px] px-4 pt-5 sm:px-6 lg:px-8">
         <Link
           to="/my-development"
           className="inline-flex items-center gap-2 text-sm text-[var(--pf-muted)] transition-colors hover:text-[var(--pf-text)]"
@@ -228,15 +292,15 @@ export default function JourneyDetail() {
           <ArrowLeft className="h-4 w-4" /> My development
         </Link>
 
-        {/* Journey overview */}
+        {/* Journey hero */}
         <div className="mt-4 overflow-hidden rounded-3xl border border-[var(--pf-soft-border)] bg-[var(--pf-surface)] shadow-sm">
-          <div className="relative h-32 w-full sm:h-40">
+          <div className="relative h-32 w-full sm:h-44">
             {journey.thumbnail_url ? (
               <img src={journey.thumbnail_url} alt="" className="h-full w-full object-cover" />
             ) : (
               <div className="h-full w-full bg-gradient-to-br from-[#0202ff] via-[#2a1fd6] to-[#070a2b]" />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
             <div className="absolute bottom-3.5 left-4 right-4 flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wider text-white backdrop-blur">
                 {journey.type === "learning_path" ? "Sequenced path" : "Curriculum"}
@@ -255,27 +319,29 @@ export default function JourneyDetail() {
           </div>
 
           <div className="p-5 sm:p-6">
-            <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-[var(--pf-text)]">
-              {journey.title}
-            </h1>
-            {journey.description && (
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--pf-muted)]">
-                {journey.description}
-              </p>
-            )}
-
-            {(journey.target_competencies || []).length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {(journey.target_competencies || []).slice(0, 6).map((competency) => (
-                  <span
-                    key={competency}
-                    className="rounded-full border border-[var(--pf-soft-border)] bg-[var(--pf-soft)] px-2 py-0.5 text-[11px] text-[var(--pf-muted)]"
-                  >
-                    {competency}
-                  </span>
-                ))}
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-[var(--pf-text)]">
+                  {journey.title}
+                </h1>
+                {journey.description && (
+                  <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--pf-muted)]">
+                    {journey.description}
+                  </p>
+                )}
               </div>
-            )}
+
+              {nextStep && !isComplete && (
+                <button
+                  type="button"
+                  onClick={() => setOpenKey(nextStep.key)}
+                  className="inline-flex flex-shrink-0 items-center gap-2 rounded-full bg-[#0202ff] px-4 py-2 text-[12px] font-bold text-white transition-colors hover:bg-[#0101dd] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0202ff]"
+                >
+                  <PlayCircle className="h-4 w-4" />
+                  Continue
+                </button>
+              )}
+            </div>
 
             {/* One progress number for the whole path */}
             <div className="mt-5 rounded-2xl border border-[var(--pf-soft-border)] bg-[var(--pf-panel)] px-4 py-3">
@@ -321,47 +387,119 @@ export default function JourneyDetail() {
           </div>
         )}
 
-        {/* The trail */}
-        <div className="mt-6">
-          <div className="mb-3 flex items-end justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold tracking-tight text-[var(--pf-text)]">Your path</h2>
-              <p className="text-xs text-[var(--pf-muted)]">
-                {isComplete
-                  ? "You can revisit any step."
-                  : "Open a step to work on it here — you won't lose your place."}
-              </p>
-            </div>
-            {nextStep && !isComplete && (
-              <span className="hidden text-[11px] text-[var(--pf-muted)] sm:block">
-                Next up: {nextStep.title || "continue the path"}
-              </span>
+        {/* Path + context */}
+        <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold tracking-tight text-[var(--pf-text)]">Your path</h2>
+            <p className="text-xs text-[var(--pf-muted)]">
+              {isComplete
+                ? "You can revisit any step."
+                : "Open a stop to work on it here — you won't lose your place."}
+            </p>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Journey view"
+            className="inline-flex items-center gap-0.5 rounded-full border border-[var(--pf-border)] bg-[var(--pf-surface)] p-0.5"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === "map"}
+              onClick={() => setView("map")}
+              className={cn(
+                VIEW_BUTTON,
+                view === "map"
+                  ? "bg-[var(--pf-soft)] text-[var(--pf-text)]"
+                  : "text-[var(--pf-muted)] hover:text-[var(--pf-text)]"
+              )}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" /> Path
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === "list"}
+              onClick={() => setView("list")}
+              className={cn(
+                VIEW_BUTTON,
+                view === "list"
+                  ? "bg-[var(--pf-soft)] text-[var(--pf-text)]"
+                  : "text-[var(--pf-muted)] hover:text-[var(--pf-text)]"
+              )}
+            >
+              <List className="h-3.5 w-3.5" /> List
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="min-w-0">
+            {steps.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-[var(--pf-soft-border)] bg-[var(--pf-surface)] p-10 text-center">
+                <Layers className="mx-auto mb-3 h-8 w-8 text-[var(--pf-muted)]/40" />
+                <p className="text-sm font-medium text-[var(--pf-text)]">
+                  This journey has no steps yet
+                </p>
+                <p className="mt-1 text-xs text-[var(--pf-muted)]">
+                  Its owner can add learning resources, signals and experiences.
+                </p>
+              </div>
+            ) : view === "map" ? (
+              <JourneyMap
+                steps={steps}
+                sections={journey.sections}
+                progressMap={progressMap}
+                lockedKeys={lockedKeys}
+                nextKey={nextStep?.key || null}
+                onSelect={(step) => setOpenKey(step.key)}
+              />
+            ) : (
+              <JourneyTrail
+                steps={steps}
+                sections={journey.sections}
+                progressMap={progressMap}
+                lockedKeys={lockedKeys}
+                nextKey={nextStep?.key || null}
+                resources={resources}
+                busyKey={busyKey}
+                journeyId={journey.id}
+                onToggle={toggleStep}
+                onStartSignal={startSignal}
+              />
             )}
           </div>
 
-          {steps.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[var(--pf-soft-border)] bg-[var(--pf-surface)] p-10 text-center">
-              <Layers className="mx-auto mb-3 h-8 w-8 text-[var(--pf-muted)]/40" />
-              <p className="text-sm font-medium text-[var(--pf-text)]">This journey has no steps yet</p>
-              <p className="mt-1 text-xs text-[var(--pf-muted)]">
-                Its owner can add learning resources, signals and experiences.
-              </p>
-            </div>
-          ) : (
-            <JourneyTrail
+          <aside className="lg:sticky lg:top-24 lg:self-start">
+            <JourneySidePanel
+              journey={journey}
               steps={steps}
-              sections={journey.sections}
               progressMap={progressMap}
-              lockedKeys={lockedKeys}
-              nextKey={nextStep?.key || null}
-              resources={resources}
-              busyKey={busyKey}
-              onToggle={toggleStep}
-              onStartSignal={startSignal}
+              missions={missions}
+              nextStep={nextStep}
+              percent={percent}
+              doneRequired={doneRequired}
+              requiredTotal={requiredSteps.length}
+              isComplete={isComplete}
+              onSelectStep={setOpenKey}
+              onAskAtreus={askAtreus}
             />
-          )}
+          </aside>
         </div>
       </div>
+
+      <JourneyStepSheet
+        step={openStep}
+        resource={openStep?.id ? resources[openStep.id] : null}
+        done={openStep ? stepIsDone(openStep, progressMap) : false}
+        busy={!!openStep && busyKey === openStep.key}
+        journeyId={journey.id}
+        onClose={() => setOpenKey(null)}
+        onToggle={toggleStep}
+        onStartSignal={startSignal}
+        onAskAtreus={askAtreus}
+      />
     </div>
   );
 }

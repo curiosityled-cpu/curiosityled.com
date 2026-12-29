@@ -195,8 +195,8 @@ export default function MyDevelopment() {
               />
             </div>
 
-            {/* Courses and experiences */}
-            <div className="mt-8 grid gap-6 lg:grid-cols-2">
+            {/* Courses */}
+            <div className="mt-8">
               <LearningRows
                 items={showCompletedLearning ? completedLearning : activeLearning}
                 loading={loading}
@@ -206,7 +206,10 @@ export default function MyDevelopment() {
                 onMarkComplete={markComplete}
                 busyId={busyId}
               />
+            </div>
 
+            {/* Experiences */}
+            <div className="mt-8">
               <ExperienceRows
                 experiences={shownExperiences}
                 loading={loadingExperiences}

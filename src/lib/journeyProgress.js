@@ -160,3 +160,27 @@ export const journeySteps = (journey) => {
   const position = (step) => (rank.has(step.key) ? rank.get(step.key) : Number.MAX_SAFE_INTEGER);
   return [...defaultOrder].sort((a, b) => position(a) - position(b));
 };
+
+/**
+ * The same ordered trail, grouped under its milestone sections. A step the
+ * sections do not name still appears, after them, so nothing authored is hidden.
+ */
+export const groupStepsBySection = (steps = [], sections) => {
+  if (!Array.isArray(sections) || !sections.length) return [{ section: null, steps }];
+
+  const byKey = new Map(steps.map((step) => [step.key, step]));
+  const claimed = new Set();
+  const groups = [];
+
+  sections.forEach((section, index) => {
+    const list = (section.step_keys || []).map((key) => byKey.get(key)).filter(Boolean);
+    list.forEach((step) => claimed.add(step.key));
+    if (list.length) {
+      groups.push({ section: { ...section, key: section.key || `section-${index}` }, steps: list });
+    }
+  });
+
+  const rest = steps.filter((step) => !claimed.has(step.key));
+  if (rest.length) groups.push({ section: null, steps: rest });
+  return groups;
+};

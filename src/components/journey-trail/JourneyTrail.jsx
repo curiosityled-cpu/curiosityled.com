@@ -11,7 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import JourneyStepPanel from "@/components/journey-trail/JourneyStepPanel";
-import { stepIsDone } from "@/lib/journeyProgress";
+import { groupStepsBySection, stepIsDone } from "@/lib/journeyProgress";
 import { cn } from "@/lib/utils";
 
 const KIND_LABEL = {
@@ -59,6 +59,7 @@ export default function JourneyTrail({
   nextKey,
   resources,
   busyKey,
+  journeyId,
   onToggle,
   onStartSignal,
 }) {
@@ -66,28 +67,7 @@ export default function JourneyTrail({
 
   // Group the ordered steps under their milestone sections. A step the sections do
   // not name still appears, after them, so nothing authored is ever hidden.
-  const groups = useMemo(() => {
-    const build = (list, section) => ({ section, steps: list });
-    if (!Array.isArray(sections) || !sections.length) {
-      return [build(steps, null)];
-    }
-
-    const byKey = new Map(steps.map((step) => [step.key, step]));
-    const claimed = new Set();
-    const grouped = [];
-
-    sections.forEach((section, index) => {
-      const list = (section.step_keys || []).map((key) => byKey.get(key)).filter(Boolean);
-      list.forEach((step) => claimed.add(step.key));
-      if (list.length) {
-        grouped.push(build(list, { ...section, key: section.key || `section-${index}` }));
-      }
-    });
-
-    const rest = steps.filter((step) => !claimed.has(step.key));
-    if (rest.length) grouped.push(build(rest, null));
-    return grouped;
-  }, [steps, sections]);
+  const groups = useMemo(() => groupStepsBySection(steps, sections), [steps, sections]);
 
   // Numbering runs across the whole path, not within each section.
   let position = 0;
@@ -197,6 +177,7 @@ export default function JourneyTrail({
                 resource={resource}
                 done={done}
                 busy={busy}
+                journeyId={journeyId}
                 onToggle={onToggle}
                 onStartSignal={onStartSignal}
               />

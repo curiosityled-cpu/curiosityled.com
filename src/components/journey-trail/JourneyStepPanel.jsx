@@ -25,7 +25,15 @@ const QUIET_BUTTON =
  * from here so the learner never loses their place in the path, and every step —
  * including the ones that happen away from Curiosity Led — has one way to close it.
  */
-export default function JourneyStepPanel({ step, resource, done, busy, onToggle, onStartSignal }) {
+export default function JourneyStepPanel({
+  step,
+  resource,
+  done,
+  busy,
+  journeyId,
+  onToggle,
+  onStartSignal,
+}) {
   const fileUri = getResourceFileUri(resource);
   const kind = getResourceMediaKind(resource);
   const playsVideoFile = kind === "video" && !!fileUri;
@@ -114,7 +122,10 @@ export default function JourneyStepPanel({ step, resource, done, busy, onToggle,
           <p className="text-[11px] text-[var(--pf-muted)]">
             Runs inside Curiosity Led, in the Atreus panel.
           </p>
-          <Link to={`/ConversationalModule?moduleId=${step.id}`} className={BUTTON}>
+          <Link
+            to={`/ConversationalModule?moduleId=${step.id}${journeyId ? `&journeyId=${journeyId}` : ""}`}
+            className={BUTTON}
+          >
             <MessageSquare className="h-3.5 w-3.5" />
             Start the conversation
           </Link>
