@@ -23,12 +23,54 @@ export const levelNumeral = (index) => ROMAN[index] || String(index + 1);
  * levels read as different ground rather than one long grey corridor.
  */
 const TINTS = [
-  { place: "Dawn ridge", from: "#e8f1f4", to: "#cfe0d8", accent: "#3B7890" },
-  { place: "Amber vale", from: "#f8f0df", to: "#e6d3b2", accent: "#9a6b24" },
-  { place: "Jade basin", from: "#e8f4ec", to: "#cbe3d3", accent: "#2f7d55" },
-  { place: "Dusk moor", from: "#edf0f8", to: "#d3d7ea", accent: "#4d5596" },
-  { place: "Rose bluff", from: "#f9eef0", to: "#e7d1d6", accent: "#a34d5f" },
-  { place: "Slate pass", from: "#edf1f4", to: "#d0d9e0", accent: "#4a6274" },
+  {
+    place: "Dawn ridge",
+    from: "#e8f1f4",
+    to: "#cfe0d8",
+    accent: "#3B7890",
+    image:
+      "https://media.base44.com/images/public/69d4650b54be3dc79a1fd0b9/bf392602b3d5cec26886e55ac13a0467_generated_image.png",
+  },
+  {
+    place: "Amber vale",
+    from: "#f8f0df",
+    to: "#e6d3b2",
+    accent: "#9a6b24",
+    image:
+      "https://media.base44.com/images/public/69d4650b54be3dc79a1fd0b9/7bde3ad92cbece2bf579e49f9adcd0e4_generated_image.png",
+  },
+  {
+    place: "Jade basin",
+    from: "#e8f4ec",
+    to: "#cbe3d3",
+    accent: "#2f7d55",
+    image:
+      "https://media.base44.com/images/public/69d4650b54be3dc79a1fd0b9/f4ffc2e19e2b7813fc734339423e6444_generated_image.png",
+  },
+  {
+    place: "Dusk moor",
+    from: "#edf0f8",
+    to: "#d3d7ea",
+    accent: "#4d5596",
+    image:
+      "https://media.base44.com/images/public/69d4650b54be3dc79a1fd0b9/c5ff9a985edb30c5e8bb9860b4845f81_generated_image.png",
+  },
+  {
+    place: "Rose bluff",
+    from: "#f9eef0",
+    to: "#e7d1d6",
+    accent: "#a34d5f",
+    image:
+      "https://media.base44.com/images/public/69d4650b54be3dc79a1fd0b9/f226e8e018c7e622771cc80687404af1_generated_image.png",
+  },
+  {
+    place: "Slate pass",
+    from: "#edf1f4",
+    to: "#d0d9e0",
+    accent: "#4a6274",
+    image:
+      "https://media.base44.com/images/public/69d4650b54be3dc79a1fd0b9/a79b2e5002660be45ef78a9b99368f2a_generated_image.png",
+  },
 ];
 
 export function buildLevels({ steps = [], sections, progressMap = {}, lockedKeys, nextKey } = {}) {
