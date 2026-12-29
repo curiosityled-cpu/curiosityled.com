@@ -235,6 +235,8 @@ export default function JourneyRoad({
               strokeWidth="6"
               strokeLinecap="round"
               opacity="0.9"
+              pathLength="1"
+              className="journey-draw"
             />
           )}
           <path
