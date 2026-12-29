@@ -2,7 +2,7 @@ import React from "react";
 import { Brain } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import JourneyStepPanel from "@/components/journey-trail/JourneyStepPanel";
-import { STEP_STYLE } from "@/components/journey-trail/JourneyMap";
+import { STEP_STYLE } from "@/lib/journeyStepStyle";
 import { cn } from "@/lib/utils";
 
 /**

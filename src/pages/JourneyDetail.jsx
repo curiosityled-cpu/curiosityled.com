@@ -6,6 +6,7 @@ import {
   CalendarClock,
   CheckCircle2,
   Clock,
+  History,
   Layers,
   LayoutGrid,
   List,
@@ -25,7 +26,7 @@ import {
   COUNTED_STEP_KINDS,
 } from "@/lib/journeyProgress";
 import { journeyMissions } from "@/lib/journeyMissions";
-import JourneyMap from "@/components/journey-trail/JourneyMap";
+import JourneyRoad from "@/components/journey-trail/JourneyRoad";
 import JourneyTrail from "@/components/journey-trail/JourneyTrail";
 import JourneySidePanel from "@/components/journey-trail/JourneySidePanel";
 import JourneyStepSheet from "@/components/journey-trail/JourneyStepSheet";
@@ -57,6 +58,33 @@ export default function JourneyDetail() {
   const [busyKey, setBusyKey] = useState(null);
   const [view, setView] = useState("map");
   const [openKey, setOpenKey] = useState(null);
+  const [lastVisited, setLastVisited] = useState(null);
+
+  // The learner's place is remembered on their own device, so coming back to a
+  // journey says where they left off without storing anything about them here.
+  const lastKey = journeyId ? `journey:last:${journeyId}` : null;
+
+  useEffect(() => {
+    if (!lastKey) return;
+    try {
+      setLastVisited(window.localStorage.getItem(lastKey));
+    } catch {
+      setLastVisited(null);
+    }
+  }, [lastKey]);
+
+  const openStepAt = useCallback(
+    (key) => {
+      setOpenKey(key);
+      setLastVisited(key);
+      try {
+        if (lastKey) window.localStorage.setItem(lastKey, key);
+      } catch {
+        /* private mode — the cue is a convenience, never a record */
+      }
+    },
+    [lastKey]
+  );
 
   const load = useCallback(async () => {
     if (!journeyId || !email) return;
@@ -148,6 +176,16 @@ export default function JourneyDetail() {
     () => steps.find((step) => !lockedKeys.has(step.key) && !stepIsDone(step, progressMap)) || null,
     [steps, lockedKeys, progressMap]
   );
+
+  // The step they were last inside, unless it is the same one already offered as
+  // the next move — then the cue would only repeat itself.
+  const resumeStep = useMemo(() => {
+    if (!lastVisited) return null;
+    const step = steps.find((entry) => entry.key === lastVisited);
+    if (!step) return null;
+    if (nextStep && step.key === nextStep.key) return null;
+    return step;
+  }, [lastVisited, steps, nextStep]);
 
   const missions = useMemo(
     () =>
@@ -334,7 +372,7 @@ export default function JourneyDetail() {
               {nextStep && !isComplete && (
                 <button
                   type="button"
-                  onClick={() => setOpenKey(nextStep.key)}
+                  onClick={() => openStepAt(nextStep.key)}
                   className="inline-flex flex-shrink-0 items-center gap-2 rounded-full bg-[#0202ff] px-4 py-2 text-[12px] font-bold text-white transition-colors hover:bg-[#0101dd] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0202ff]"
                 >
                   <PlayCircle className="h-4 w-4" />
@@ -434,6 +472,17 @@ export default function JourneyDetail() {
           </div>
         </div>
 
+        {resumeStep && (
+          <button
+            type="button"
+            onClick={() => openStepAt(resumeStep.key)}
+            className="mt-3 inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--pf-soft-border)] bg-[var(--pf-surface)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--pf-text)] transition-colors hover:bg-[var(--pf-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pf-accent)]"
+          >
+            <History className="h-3.5 w-3.5 flex-shrink-0 text-[var(--pf-accent)]" />
+            <span className="truncate">You left off on “{resumeStep.title}” — pick it up</span>
+          </button>
+        )}
+
         <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0">
             {steps.length === 0 ? (
@@ -447,13 +496,14 @@ export default function JourneyDetail() {
                 </p>
               </div>
             ) : view === "map" ? (
-              <JourneyMap
+              <JourneyRoad
                 steps={steps}
                 sections={journey.sections}
                 progressMap={progressMap}
                 lockedKeys={lockedKeys}
                 nextKey={nextStep?.key || null}
-                onSelect={(step) => setOpenKey(step.key)}
+                lastVisitedKey={lastVisited}
+                onSelect={(step) => openStepAt(step.key)}
               />
             ) : (
               <JourneyTrail
@@ -482,7 +532,7 @@ export default function JourneyDetail() {
               doneRequired={doneRequired}
               requiredTotal={requiredSteps.length}
               isComplete={isComplete}
-              onSelectStep={setOpenKey}
+              onSelectStep={openStepAt}
               onAskAtreus={askAtreus}
             />
           </aside>
