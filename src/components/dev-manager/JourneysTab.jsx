@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { useClient } from "@/components/contexts/ClientContext";
 import { Badge } from "@/components/ui/badge";
@@ -88,6 +89,7 @@ function AssignDialog({ open, onClose, journey, users, onAssigned }) {
 }
 
 export default function JourneysTab({ user, coacheeEmails }) {
+  const navigate = useNavigate();
   const { activeClientId } = useClient();
   const [journeys, setJourneys] = useState([]);
   const [users, setUsers] = useState([]);
@@ -306,6 +308,9 @@ export default function JourneysTab({ user, coacheeEmails }) {
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => { setEditing(journey); setShowEditor(true); }}>
                             <Pencil className="w-4 h-4 mr-2" /> Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => navigate(`/journey/${journey.id}`)}>
+                            <Play className="w-4 h-4 mr-2" /> Open as a learner
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => setAssigning(journey)}>
                             <UserPlus className="w-4 h-4 mr-2" /> Assign to participants

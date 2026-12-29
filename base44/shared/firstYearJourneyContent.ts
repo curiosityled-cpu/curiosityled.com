@@ -21,10 +21,15 @@ export const SUPPORT_LINKED = "linked";
 export const SUPPORT_PLATFORM = "platform";
 
 export function activityDescription(activity) {
-  const lines = [
+  const opening =
     activity.support === SUPPORT_LINKED
-      ? "Linked task — owned outside Curiosity Led."
-      : "Curiosity Led carries this step directly.",
+      ? activity.type === "meeting"
+        ? "Meeting — scheduled in your own calendar."
+        : "Linked task — owned outside Curiosity Led."
+      : "Curiosity Led carries this step directly.";
+
+  const lines = [
+    opening,
     `What you do: ${activity.does}`,
     `Why it matters: ${activity.why}`,
     `Owner: ${activity.owner}`,
@@ -45,6 +50,297 @@ const linked = (activity) => ({ ...activity, kind: "experience", type: "linked_t
 
 const platform = (type, activity) => ({ ...activity, kind: "experience", type, support: SUPPORT_PLATFORM });
 
+/* ── The rest of the blend ────────────────────────────────────────────────────
+   A milestone is not a list of tasks. Alongside the on-the-job experiences and
+   the reading, a journey carries Curiosity Led courses, guided conversations,
+   signals, and resources that live outside the platform entirely. Each kind names
+   its content by key, so the same first week can be seeded again without
+   duplicating a course, a module or a link.
+───────────────────────────────────────────────────────────────────────────── */
+const courseShell = (mediaKey) => ({ kind: "course", support: SUPPORT_PLATFORM, mediaKey });
+const conversation = (mediaKey) => ({ kind: "module", support: SUPPORT_PLATFORM, mediaKey });
+const externalLink = (mediaKey) => ({ kind: "external", support: SUPPORT_LINKED, mediaKey });
+const knowledgeCheck = (mediaKey) => ({ kind: "signal", support: SUPPORT_PLATFORM, mediaKey });
+const meeting = (activity) => ({ ...activity, kind: "experience", type: "meeting", support: SUPPORT_LINKED });
+
+/**
+ * The content a first week needs beyond the tasks: one short course built as a
+ * shell inside Curiosity Led, one guided conversation, one knowledge check, and
+ * two resources that live outside the platform. Only content that exists is
+ * referenced — the external links are published pages on AONL's own site.
+ */
+export const FIRST_WEEK_ENRICHMENT = {
+  "healthco-nurse-manager": {
+    course: {
+      title: "Your first week on the unit",
+      moduleTitle: "Week one",
+      description:
+        "Three short lessons for the week before anything changes: what the role actually carries, the five conversations that set up the year, and what to protect before the rota arrives.",
+      estimatedMinutes: 35,
+      lessons: [
+        {
+          title: "What the unit expects of a new manager",
+          duration: "10 min read",
+          summary: "The accountability a nurse manager carries, and what deliberately stays elsewhere.",
+          content: `A nurse manager inherits a unit that already runs. The rota is published, the acuity is what it is, and the team has its own habits. Very little in the first week should change, and nothing should change before the team has been heard.
+
+**What the role actually carries**
+
+- Twenty-four-hour accountability for the unit's standard of care.
+- The staffing and skill mix each shift runs on.
+- The conversations nobody else is having with the team.
+- The escalation path for everything that goes wrong at 3am.
+
+**What it does not carry**
+
+Clinical judgement about a nurse's competence — that stays with Clinical Education. Budget authority sits with the director. Quality data belongs to the quality system, and the improvement work runs with Quality.
+
+**Try this now**
+
+Write down the four things you believe you are accountable for. You will test that list against your director in your first one-to-one, and again at day 90.`,
+        },
+        {
+          title: "The five conversations of week one",
+          duration: "12 min read",
+          summary: "Five conversations that decide how the next twelve months go.",
+          content: `You cannot meet everyone properly in five days. You can start five conversations that decide how the next twelve months go.
+
+1. **The director.** What is this unit judged on, and what would make you say in six months that I am doing this well?
+2. **Each direct report.** What works on this unit, what breaks, and what did the last manager never fix?
+3. **The charge nurses.** Which decisions land on them at 3am, and which of those should not.
+4. **Clinical Education.** What competence do I hold the team to, and who signs off mine?
+5. **The physician group.** What do they need from the unit, and how do they escalate?
+
+For each conversation: one question written down before it, and one sentence of notes after it. That is the whole discipline — and it is the difference between a first week you remember and one you reconstruct from a calendar six months later.`,
+        },
+        {
+          title: "What to protect before the rota arrives",
+          duration: "10 min read",
+          summary: "The three things a new manager gives away first, and how to hold them.",
+          content: `The first thing a new manager gives away is the time they meant to spend leading. It usually goes to a shift that needs covering.
+
+**Protect these three things in week one**
+
+- **A two-hour block each week for one-to-ones.** Put it in the calendar before the first rota conversation, so it is a commitment rather than an intention.
+- **An hour at the start of each shift to walk the unit.** You learn more in that hour than in any report you will be sent.
+- **The end of the day.** Notes taken while the day is still in your head are worth three times what they are worth a week later.
+
+**Notice what you are holding**
+
+Covering a shift feels useful and is sometimes necessary. If you do it twice in the first month, name it out loud to your director: it is a staffing conversation, not a personal failing.`,
+        },
+      ],
+    },
+
+    module: {
+      title: "The conversation you have before you change anything",
+      moduleKey: "nm-first-conversation",
+      description:
+        "A guided conversation with Atreus about the unit you have just inherited: what you have already heard, who told you, and what you might be about to fix that is not broken.",
+      durationMinutes: 20,
+      competencies: ["Situational Intelligence"],
+      steps: [
+        {
+          step_type: "intro",
+          learning_objective: "Name what you have already been told about the unit, and by whom.",
+          content:
+            "You are about to walk onto a unit that already has its own way of working. Before you change anything, let us work out what you have heard — and what you might be about to fix that is not broken.\n\nStart with what you have been told about this unit since you accepted the role.",
+          coaching_notes:
+            "Open warmly. Ask one question at a time and reflect back what the manager says in their own words before moving on. Do not offer solutions yet.",
+          success_criteria: "The manager has described at least two things they have been told about the unit.",
+        },
+        {
+          step_type: "question",
+          learning_objective: "Separate first-hand observation from second-hand account.",
+          content:
+            "Who told you that — and had they worked on this unit themselves, or were they repeating something?\n\nSecond-hand accounts are not wrong, but they are someone else's read of a situation that has since changed.",
+          coaching_notes:
+            "Help the manager sort what they have seen themselves from what they have inherited as opinion. Keep it curious, not corrective.",
+          success_criteria: "The manager has identified the source of at least one belief about the unit.",
+        },
+        {
+          step_type: "scenario",
+          learning_objective: "Practise responding to team scepticism without defending or over-promising.",
+          content:
+            "A charge nurse says, flatly: 'The last three managers promised the same thing and nothing changed.'\n\nWhat do you say in that moment? Try it out on me — I will answer as the charge nurse.",
+          coaching_notes:
+            "Play the charge nurse: brief, sceptical, not hostile. Reward answers that acknowledge the history and commit to something small and checkable. Push back on grand promises.",
+          success_criteria: "The manager has responded without defending the previous managers or over-promising.",
+        },
+        {
+          step_type: "reflection",
+          learning_objective: "Commit to one thing that will not change in the first month.",
+          content:
+            "What is one thing you will deliberately not change in your first month, and why?\n\nThen: what is the one thing you will change, and how will the team know it happened?",
+          coaching_notes:
+            "Push for specificity on both halves. A 'not changing' answer should name a practice and a reason; a 'changing' answer should be visible to the team within a week.",
+          success_criteria: "The manager has named one thing to leave alone and one visible change.",
+        },
+        {
+          step_type: "summary",
+          learning_objective: "Leave with one sentence to carry into the first one-to-one.",
+          content:
+            "Here is what I heard: you are holding a set of accounts about this unit, at least one of which you have not seen for yourself, and you have decided to change one visible thing rather than ten invisible ones.\n\nTake one sentence from this conversation into your first one-to-one with your director. What is it?",
+          coaching_notes:
+            "Close by helping the manager state the sentence plainly. Congratulate them on a specific observation rather than in general.",
+          success_criteria: "The manager has stated one sentence to carry into the director conversation.",
+        },
+      ],
+    },
+
+    signal: {
+      title: "First week knowledge check",
+      description:
+        "Six questions on what a nurse manager carries in week one, who owns what, and what to protect. Scored, with the reasoning shown against each answer.",
+      passingScore: 70,
+      questions: [
+        {
+          id: "q1",
+          question_text: "A nurse manager's first week is best spent on which of these?",
+          type: "multiple_choice",
+          required: true,
+          options: [
+            "Restructuring the rota to fix the staffing pattern",
+            "Listening to the team and confirming access to the systems the unit runs on",
+            "Starting a quality improvement project with a baseline",
+            "Reviewing the previous manager's performance record",
+          ],
+          scoring: {
+            enabled: true,
+            correct_answers: [
+              "Listening to the team and confirming access to the systems the unit runs on",
+            ],
+            points: 1,
+          },
+          explanation:
+            "Week one is for access and listening. Restructuring and improvement work need a baseline and a relationship that does not exist yet.",
+        },
+        {
+          id: "q2",
+          question_text: "Who owns clinical competency sign-off for a new nurse manager?",
+          type: "multiple_choice",
+          required: true,
+          options: [
+            "The nurse manager themselves",
+            "The unit's charge nurses",
+            "Clinical Education",
+            "The Director of Nursing",
+          ],
+          scoring: { enabled: true, correct_answers: ["Clinical Education"], points: 1 },
+          explanation:
+            "The clinical judgement about competence stays with Clinical Education. The manager holds the record that it happened, not the verdict.",
+        },
+        {
+          id: "q3",
+          question_text: "What is the first thing to protect in week one?",
+          type: "multiple_choice",
+          required: true,
+          options: [
+            "Time for a one-to-one with every direct report",
+            "A full audit of the unit's incident reports",
+            "The unit's overtime budget",
+            "Your own clinical shifts on the floor",
+          ],
+          scoring: {
+            enabled: true,
+            correct_answers: ["Time for a one-to-one with every direct report"],
+            points: 1,
+          },
+          explanation:
+            "The one-to-one block is the first thing given away and the hardest to recover. Put it in the calendar before the rota conversation.",
+        },
+        {
+          id: "q4",
+          question_text:
+            "A charge nurse tells you the last three managers promised change and nothing happened. What is the strongest response?",
+          type: "multiple_choice",
+          required: true,
+          options: [
+            "Explain what will be different this time",
+            "Acknowledge the history, then commit to one small thing you can be held to",
+            "Say you cannot comment on previous managers",
+            "Ask them to give you six months before judging",
+          ],
+          scoring: {
+            enabled: true,
+            correct_answers: [
+              "Acknowledge the history, then commit to one small thing you can be held to",
+            ],
+            points: 1,
+          },
+          explanation:
+            "Acknowledge the history, then commit to one small thing you can be held to. Promises are what the team has already stopped believing.",
+        },
+        {
+          id: "q5",
+          question_text: "Which of these does the nurse manager NOT own in the first year?",
+          type: "multiple_choice",
+          required: true,
+          options: [
+            "The standard of care on the unit, around the clock",
+            "The staffing and skill mix each shift runs on",
+            "The budget authority for the unit's establishment",
+            "The escalation path for overnight incidents",
+          ],
+          scoring: {
+            enabled: true,
+            correct_answers: ["The budget authority for the unit's establishment"],
+            points: 1,
+          },
+          explanation:
+            "Budget authority sits with the director. The manager argues the case for resourcing; they do not hold the authority.",
+        },
+        {
+          id: "q6",
+          question_text: "Why hold the first one-to-one with the director in week one?",
+          type: "multiple_choice",
+          required: true,
+          options: [
+            "So the director can approve your plan before you start",
+            "So the month's priorities come from the director's expectations, not an assumed version of them",
+            "Because the review cycle requires it",
+            "So you have someone to escalate to",
+          ],
+          scoring: {
+            enabled: true,
+            correct_answers: [
+              "So the month's priorities come from the director's expectations, not an assumed version of them",
+            ],
+            points: 1,
+          },
+          explanation:
+            "The conversation sets what the year is judged on. Held in week one, it is still a plan; held at day 90, it is a defence.",
+        },
+      ],
+    },
+
+    external: [
+      {
+        key: "talks",
+        title: "AONL Thought Leader Talks",
+        provider: "American Organization for Nursing Leadership",
+        type: "video",
+        url: "https://www.aonl.org/resources/thought-leaders",
+        duration: "15–45 min each",
+        access: "Free",
+        description:
+          "Short recorded talks from nursing leaders on the problems a new manager meets first: staffing, retention, quality and the manager's own span of accountability. Watch one that matches the week you are having.",
+      },
+      {
+        key: "competencies",
+        title: "AONL Nurse Leader Core Competencies",
+        provider: "American Organization for Nursing Leadership",
+        type: "article",
+        url: "https://www.aonl.org/resources/nurse-leader-competencies",
+        duration: "20 min read",
+        access: "Free",
+        description:
+          "The competency framework the role is measured against in most US health systems. Read the communication and business-skills domains first; they are the two a clinical promotion leaves thinnest.",
+      },
+    ],
+  },
+};
+
 export const FIRST_YEAR_JOURNEYS = [
   {
     key: "healthco-nurse-manager",
@@ -61,8 +357,18 @@ export const FIRST_YEAR_JOURNEYS = [
         label: "First week",
         range: "Days 1–7",
         summary:
-          "Orientation, access and listening. The manager meets the unit and the people before changing anything, and the clinical obligations run alongside rather than being absorbed.",
+          "Ten steps in the order a real first week happens: a short course, the first one-to-one booked with the director, the access and competency tasks the employer owns, two reads from outside Curiosity Led, a guided conversation, the listening round with the team, and a knowledge check that closes the week.",
         activities: [
+          courseShell("course"),
+          meeting({
+            title: "First one-to-one with the Director of Nursing",
+            owner: "Director of Nursing & new manager",
+            does: "Book 45 minutes with your director in your own calendar, send the invitation, and take three questions about what the unit is judged on.",
+            why: "The first month's priorities are set in this conversation. Having it in week one means working to the director's real expectations rather than an assumed version of them.",
+            cx: "Holds the agenda, the three questions and the notes afterwards. The invitation is sent from your own connected calendar — this journey never sends it for you.",
+            evidence: "Invitation sent from your calendar, and notes captured after the meeting.",
+            dependency: "Your connected Outlook or Google calendar",
+          }),
           linked({
             title: "Unit orientation and clinical system access",
             owner: "HealthCo IT & Clinical Education",
@@ -72,6 +378,8 @@ export const FIRST_YEAR_JOURNEYS = [
             evidence: "Access confirmed and every checklist item closed.",
             dependency: "EMR, eMAR, scheduling and rostering systems",
           }),
+          externalLink("talks"),
+          conversation("module"),
           linked({
             title: "Licensure, mandatory training and competency validation",
             owner: "HealthCo Clinical Education",
@@ -89,6 +397,8 @@ export const FIRST_YEAR_JOURNEYS = [
             cx: "Prep for each conversation and notes in one place, so the second conversation starts where the first ended.",
             evidence: "A first one-to-one held with each direct report.",
           }),
+          externalLink("competencies"),
+          knowledgeCheck("check"),
           resource("Reading the room before the shift starts"),
         ],
       },

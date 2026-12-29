@@ -8,9 +8,10 @@ import { dueMeta, DUE_TONE_CLASSES } from "@/lib/learning";
 import {
   journeySteps,
   progressByContentId,
-  journeyProgressPatch,
-  nextContentItem,
-  contentItemId,
+  journeyStepPatch,
+  stepProgressKey,
+  stepIsDone,
+  COUNTED_STEP_KINDS,
 } from "@/lib/journeyProgress";
 import JourneyTrail from "@/components/journey-trail/JourneyTrail";
 import JourneyFinish from "@/components/journey-trail/JourneyFinish";
@@ -93,18 +94,15 @@ export default function JourneyDetail() {
     return date;
   }, [startRule, hireDate]);
   const notOpenYet = !!opensOn && opensOn.getTime() > Date.now();
-  const next = useMemo(
-    () => (journey ? nextContentItem(journey, enrollment?.content_progress) : null),
-    [journey, enrollment]
-  );
+  // The next step is derived from the trail below, once the locks are known.
 
   // One rule for the whole path: the required learning steps. Optional steps and
   // the experiences that run alongside are never counted against completion.
   const requiredSteps = useMemo(
-    () => steps.filter((step) => step.kind === "resource" && !step.optional),
+    () => steps.filter((step) => COUNTED_STEP_KINDS.includes(step.kind) && !step.optional),
     [steps]
   );
-  const doneRequired = requiredSteps.filter((step) => progressMap[step.id] === "completed").length;
+  const doneRequired = requiredSteps.filter((step) => stepIsDone(step, progressMap)).length;
   const percent = requiredSteps.length
     ? Math.round((doneRequired / requiredSteps.length) * 100)
     : 0;
@@ -117,15 +115,24 @@ export default function JourneyDetail() {
     let blocked = false;
     steps.forEach((step) => {
       if (blocked && step.sequential) locked.add(step.key);
-      if (step.sequential && progressMap[step.id] !== "completed") blocked = true;
+      if (step.sequential && !stepIsDone(step, progressMap)) blocked = true;
     });
     return locked;
   }, [journey, steps, progressMap]);
 
+  // The next step the learner can open: the first in trail order that is neither
+  // locked nor done. Courses, conversations and experiences close the same way a
+  // learning resource does, so the path always has a real next step.
+  const nextStep = useMemo(
+    () => steps.find((step) => !lockedKeys.has(step.key) && !stepIsDone(step, progressMap)) || null,
+    [steps, lockedKeys, progressMap]
+  );
+
   const toggleStep = async (step) => {
-    if (step.kind !== "resource" || !step.id) return;
-    const nowComplete = progressMap[step.id] !== "completed";
-    const patch = journeyProgressPatch(journey, enrollment?.content_progress, step.id, nowComplete);
+    const key = stepProgressKey(step);
+    if (!key) return;
+    const nowComplete = progressMap[key] !== "completed";
+    const patch = journeyStepPatch(journey, enrollment, step, nowComplete);
 
     setBusyKey(step.key);
     try {
@@ -325,9 +332,9 @@ export default function JourneyDetail() {
                   : "Open a step to work on it here — you won't lose your place."}
               </p>
             </div>
-            {next && !isComplete && (
+            {nextStep && !isComplete && (
               <span className="hidden text-[11px] text-[var(--pf-muted)] sm:block">
-                Next up: {next.title || "continue the path"}
+                Next up: {nextStep.title || "continue the path"}
               </span>
             )}
           </div>
@@ -346,7 +353,7 @@ export default function JourneyDetail() {
               sections={journey.sections}
               progressMap={progressMap}
               lockedKeys={lockedKeys}
-              nextId={next ? contentItemId(next) : null}
+              nextKey={nextStep?.key || null}
               resources={resources}
               busyKey={busyKey}
               onToggle={toggleStep}

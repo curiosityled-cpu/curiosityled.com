@@ -3,28 +3,45 @@ import {
   CheckCircle2,
   ChevronDown,
   Circle,
+  ClipboardCheck,
+  GraduationCap,
   Lock,
-  MessageSquare,
+  MessagesSquare,
   PlayCircle,
   Sparkles,
 } from "lucide-react";
 import JourneyStepPanel from "@/components/journey-trail/JourneyStepPanel";
+import { stepIsDone } from "@/lib/journeyProgress";
 import { cn } from "@/lib/utils";
 
 const KIND_LABEL = {
   resource: "Learn",
+  course: "Course",
+  module: "Conversation",
   signal: "Reflect",
   experience: "Experience",
+};
+
+const KIND_ICON = {
+  course: GraduationCap,
+  module: MessagesSquare,
+  signal: ClipboardCheck,
+  experience: Sparkles,
 };
 
 const stepMeta = (step, resource) => {
   const parts = [KIND_LABEL[step.kind] || "Step"];
   if (step.kind === "resource") {
     if (resource?.type) parts.push(String(resource.type).replace(/_/g, " "));
+    if (resource?.provider) parts.push(resource.provider);
     if (resource?.duration_string) parts.push(resource.duration_string);
   }
   if (step.kind === "signal" && step.subtitle) parts.push(String(step.subtitle).replace(/_/g, " "));
-  if (step.kind === "experience" && step.subtitle) parts.push(String(step.subtitle).replace(/_/g, " "));
+  if (step.kind === "experience") {
+    if (step.subtitle) parts.push(String(step.subtitle).replace(/_/g, " "));
+    if (step.entry?.support_level === "linked") parts.push("Employer-owned");
+  }
+  if (step.kind === "course" && step.entry?.provider) parts.push(step.entry.provider);
   return parts.filter(Boolean).join(" · ");
 };
 
@@ -39,13 +56,12 @@ export default function JourneyTrail({
   sections,
   progressMap,
   lockedKeys,
-  nextId,
+  nextKey,
   resources,
   busyKey,
   onToggle,
   onStartSignal,
 }) {
-  const nextKey = steps.find((step) => step.kind === "resource" && step.id === nextId)?.key;
   const [openKey, setOpenKey] = useState(nextKey || null);
 
   // Group the ordered steps under their milestone sections. A step the sections do
@@ -61,9 +77,7 @@ export default function JourneyTrail({
     const grouped = [];
 
     sections.forEach((section, index) => {
-      const list = (section.step_keys || [])
-        .map((key) => byKey.get(key))
-        .filter(Boolean);
+      const list = (section.step_keys || []).map((key) => byKey.get(key)).filter(Boolean);
       list.forEach((step) => claimed.add(step.key));
       if (list.length) {
         grouped.push(build(list, { ...section, key: section.key || `section-${index}` }));
@@ -84,11 +98,12 @@ export default function JourneyTrail({
 
   const renderStep = ({ step, index }, isLast) => {
     const resource = step.id ? resources[step.id] : null;
-    const done = step.kind === "resource" && progressMap[step.id] === "completed";
+    const done = stepIsDone(step, progressMap);
     const locked = lockedKeys.has(step.key);
     const isNext = !done && !locked && step.key === nextKey;
     const busy = busyKey === step.key;
     const open = openKey === step.key;
+    const Icon = KIND_ICON[step.kind];
 
     return (
       <li key={step.key} className="relative pl-11 sm:pl-14">
@@ -140,7 +155,8 @@ export default function JourneyTrail({
           >
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--pf-muted)]">
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--pf-muted)]">
+                  {Icon && <Icon className="h-3 w-3" />}
                   {KIND_LABEL[step.kind] || "Step"}
                 </span>
                 {step.optional && (
@@ -168,13 +184,9 @@ export default function JourneyTrail({
             </span>
 
             <span className="flex flex-shrink-0 items-center gap-1.5 text-[var(--pf-muted)]">
-              {step.kind === "signal" && <MessageSquare className="h-3.5 w-3.5" />}
-              {step.kind === "experience" && <Sparkles className="h-3.5 w-3.5" />}
               {isNext && <PlayCircle className="h-4 w-4 text-[#0202ff]" />}
               {!locked && !open && <Circle className="h-1.5 w-1.5 fill-current" />}
-              <ChevronDown
-                className={cn("h-4 w-4 transition-transform", open && "rotate-180")}
-              />
+              <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
             </span>
           </button>
 

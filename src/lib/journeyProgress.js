@@ -13,6 +13,27 @@ export const progressByContentId = (contentProgress = []) =>
   Object.fromEntries((contentProgress || []).map((row) => [row.learning_resource_id, row.status]));
 
 /**
+ * The step kinds the learner works through and ticks off themselves. Experiences
+ * and signals sit beside them: they are part of the journey, but they are not
+ * counted against the journey's completion rule.
+ */
+export const COUNTED_STEP_KINDS = ["resource", "course", "module"];
+
+/**
+ * The key a step's completion is stored under. A learning resource keeps its own
+ * resource id, because every journey recorded progress that way before courses and
+ * conversations existed. Every other kind uses its step key, so a course, a
+ * conversation and an experience each hold their own completion without colliding
+ * with a resource id.
+ */
+export const stepProgressKey = (step) => (step?.kind === "resource" ? step.id : step?.key);
+
+export const stepIsDone = (step, progressMap = {}) => {
+  const key = stepProgressKey(step);
+  return !!key && progressMap[key] === "completed";
+};
+
+/**
  * The author's sequence. An explicit `order` value is the sequence the builder saved
  * when steps were arranged by hand, so it wins over the position in the array; a list
  * with no order values is already in the order it was authored.
@@ -25,63 +46,47 @@ const inAuthoredOrder = (list = []) => {
   return [...list].sort((a, b) => Number(a.order) - Number(b.order));
 };
 
-/** The first required-or-not item the learner has not finished yet. */
-export const nextContentItem = (journey, contentProgress) => {
-  const done = progressByContentId(contentProgress);
-  return (
-    inAuthoredOrder(journeyContent(journey)).find(
-      (entry) => done[contentItemId(entry)] !== "completed"
-    ) || null
-  );
-};
-
 /**
- * The enrollment patch for marking one content item done/not done, including the
- * journey's recomputed completion — the same rule the journey has always used.
+ * The enrollment patch for one step, including the journey's recomputed
+ * completion — counted over the steps the learner actually works through.
  */
-export const journeyProgressPatch = (journey, contentProgress, targetId, nowComplete) => {
-  const content = journeyContent(journey);
-  const current = progressByContentId(contentProgress);
-
-  const content_progress = content.map((entry) => {
-    const id = contentItemId(entry);
-    const isTarget = id === targetId;
-    const status = isTarget
-      ? nowComplete
-        ? "completed"
-        : "not_started"
-      : current[id] || "not_started";
-    return {
-      learning_resource_id: id,
-      status,
-      ...(isTarget && nowComplete ? { completed_date: new Date().toISOString() } : {}),
-    };
+export const journeyStepPatch = (journey, enrollment, step, nowComplete) => {
+  const key = stepProgressKey(step);
+  const content_progress = (enrollment?.content_progress || []).filter(
+    (row) => row.learning_resource_id !== key
+  );
+  content_progress.push({
+    learning_resource_id: key,
+    status: nowComplete ? "completed" : "not_started",
+    ...(nowComplete ? { completed_date: new Date().toISOString() } : {}),
   });
 
-  const required = content.filter((entry) => !entry.is_optional);
-  const doneRequired = required.filter(
-    (entry) =>
-      content_progress.find((row) => row.learning_resource_id === contentItemId(entry))?.status ===
-      "completed"
-  ).length;
-  const completion_percentage = required.length
-    ? Math.round((doneRequired / required.length) * 100)
+  const counted = journeySteps(journey).filter(
+    (entry) => COUNTED_STEP_KINDS.includes(entry.kind) && !entry.optional
+  );
+  const done = new Set(
+    content_progress.filter((row) => row.status === "completed").map((row) => row.learning_resource_id)
+  );
+  const doneCount = counted.filter((entry) => done.has(stepProgressKey(entry))).length;
+  const completion_percentage = counted.length
+    ? Math.round((doneCount / counted.length) * 100)
     : 0;
 
   return {
     content_progress,
     completion_percentage,
     status:
-      required.length && doneRequired === required.length ? "completed" : "in_progress",
+      counted.length && doneCount === counted.length ? "completed" : "in_progress",
   };
 };
 
 /**
  * One ordered trail, in the sequence the journey was authored in.
  *
- * The builder lays a journey out as experiences, then learning resources, then signals,
- * so the trail follows that same order — and each list keeps the arrangement the author
- * gave it (including any explicit `order` saved by reordering steps by hand).
+ * A journey is a blend: on-the-job experiences, learning resources (including
+ * external ones), Curiosity Led courses, guided conversations and signals. The
+ * trail follows the author's arrangement across every kind, so a video, a
+ * conversation and a workshop can alternate.
  */
 export const journeySteps = (journey) => {
   const resourceSteps = inAuthoredOrder(journeyContent(journey)).map((entry, index) => ({
@@ -92,6 +97,29 @@ export const journeySteps = (journey) => {
     subtitle: entry.type || null,
     optional: !!entry.is_optional,
     sequential: entry.unlock_condition === "sequential",
+    entry,
+  }));
+
+  const courseSteps = (journey?.course_items || []).map((entry, index) => ({
+    key: `course:${entry.course_id || index}`,
+    kind: "course",
+    id: entry.course_id,
+    title: entry.title || "Course",
+    subtitle: entry.provider || "Curiosity Led course",
+    optional: false,
+    sequential: false,
+    entry,
+  }));
+
+  const moduleSteps = (journey?.module_items || []).map((entry, index) => ({
+    key: `module:${entry.module_id || index}`,
+    kind: "module",
+    id: entry.module_id,
+    title: entry.title || "Guided conversation",
+    subtitle: "Guided conversation",
+    optional: false,
+    sequential: false,
+    entry,
   }));
 
   const signalSteps = (journey?.signal_items || []).map((entry, index) => ({
@@ -102,6 +130,7 @@ export const journeySteps = (journey) => {
     subtitle: entry.signal_type || null,
     optional: false,
     sequential: false,
+    entry,
   }));
 
   const experienceSteps = inAuthoredOrder(journey?.experiences || []).map((entry, index) => ({
@@ -114,11 +143,16 @@ export const journeySteps = (journey) => {
     entry,
   }));
 
-  const defaultOrder = [...experienceSteps, ...resourceSteps, ...signalSteps];
+  const defaultOrder = [
+    ...experienceSteps,
+    ...resourceSteps,
+    ...courseSteps,
+    ...moduleSteps,
+    ...signalSteps,
+  ];
 
   // An explicit `step_order` is the sequence the author arranged across every kind of
-  // step, so a video, an assessment and a workshop can alternate. Without one the trail
-  // falls back to the order the journey builder lists the sections in.
+  // step. Without one the trail falls back to the order the builder lists the kinds in.
   const arranged = journey?.step_order;
   if (!Array.isArray(arranged) || !arranged.length) return defaultOrder;
 

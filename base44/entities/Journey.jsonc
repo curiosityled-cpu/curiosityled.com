@@ -176,7 +176,7 @@
               "platform",
               "linked"
             ],
-            "description": "Who carries this step. 'platform' is supported directly by Curiosity Led; 'linked' is an employer-owned task the journey links, reminds and records but never performs or verifies."
+            "description": "Who carries this step. 'platform' is supported directly by Curiosity Led; 'linked' is an employer-owned task or meeting the journey links, reminds and records but never performs or verifies."
           },
           "dependency": {
             "type": "string",
@@ -184,7 +184,7 @@
           }
         }
       },
-      "description": "Off-platform development experiences included in this journey, including employer-owned linked tasks"
+      "description": "Off-platform development experiences included in this journey, including employer-owned linked tasks and meetings"
     },
     "learning_items": {
       "type": "array",
@@ -209,7 +209,56 @@
           }
         }
       },
-      "description": "Learning resources included in this journey"
+      "description": "Learning resources included in this journey, including external resources that open outside Curiosity Led"
+    },
+    "course_items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "description": "ID of the Curiosity Led course"
+          },
+          "title": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "default": "not_started"
+          }
+        },
+        "required": [
+          "course_id"
+        ]
+      },
+      "description": "Curiosity Led courses included in this journey, worked through inside the platform with lesson progress recorded"
+    },
+    "module_items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "module_id": {
+            "type": "string",
+            "description": "ID of the ConversationalLearningModule"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "default": "not_started"
+          }
+        },
+        "required": [
+          "module_id"
+        ]
+      },
+      "description": "Guided conversations with Atreus included in this journey"
     },
     "signal_items": {
       "type": "array",
@@ -252,11 +301,11 @@
       "items": {
         "type": "string"
       },
-      "description": "The sequence the author arranged the journey's steps in, across every kind of step. Each entry is a step key: 'resource:<learning resource id>', 'experience:<position in the experiences list>' or 'signal:<signal id>'. When present the learner's trail follows this order exactly, so a video, an assessment and a workshop can alternate. When absent the trail falls back to experiences, then learning resources, then signals."
+      "description": "The sequence the author arranged the journey's steps in, across every kind of step. Each entry is a step key: 'resource:<learning resource id>', 'course:<course id>', 'module:<conversational module id>', 'experience:<position in the experiences list>' or 'signal:<signal id>'. When present the learner's trail follows this order exactly, so a video, an assessment, a conversation and a workshop can alternate."
     },
     "sections": {
       "type": "array",
-      "description": "Milestone sections the learner's trail is grouped under, in this order. Each section names the steps that belong to it with the same step keys as step_order ('resource:<id>', 'experience:<index>', 'signal:<id>'), so a journey reads as the first week, then day 30, 60, 90, 180 and 365 rather than as one undifferentiated list.",
+      "description": "Milestone sections the learner's trail is grouped under, in this order. Each section names the steps that belong to it with the same step keys as step_order, so a journey reads as the first week, then day 30, 60, 90, 180 and 365 rather than as one undifferentiated list.",
       "items": {
         "type": "object",
         "properties": {
