@@ -2,98 +2,124 @@ import React from "react";
 import { Check, Lock, Minus, PlayCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { worldFor } from "@/lib/living-journey/worlds";
-import {
-  STATUS_DOT,
-  destinationCopy,
-  destinationFraming,
-  destinationZone,
-} from "@/lib/living-journey/atlas";
+import { CHIP_TONE, destinationCopy, destinationZone } from "@/lib/living-journey/atlas";
+import { ProgressBar } from "@/components/living-journey/MissionBadges";
 
 /**
- * One destination standing in the atlas, beside the one in focus.
+ * One destination in the atlas.
  *
- * The artwork is the destination, not a thumbnail of it: the chapter's own world
- * is framed on the place its next work sits in, so two chapters sharing a world
- * still open on different ground. Every word — range, title, status, progress —
- * sits on the card surface under the image rather than over it, so titles stay
- * readable whatever the artwork is doing, and a future chapter keeps its
- * environment recognisable instead of being blacked out.
+ * The artwork is the destination, not a thumbnail of it: the chapter's own
+ * environment is cropped to the place its next work sits in, so two chapters
+ * sharing one world still stand on different ground. Scale carries the story —
+ * the recommended chapter is the largest window in the field — while the chip
+ * and the detail line say the same thing in words, so state never rests on
+ * colour or size alone.
  *
- * Selecting a destination brings it into focus; it never navigates and never
- * moves the recommendation.
+ * A locked destination keeps its artwork legible: it is dimmed slightly and
+ * marked, never blacked out, because a chapter ahead should still be worth
+ * looking at.
  */
-export default function AtlasDestination({ row, state, isCurrent, shareIndex = 0, onFocus }) {
+const HEIGHT = { current: 292, completed: 218, available: 206, locked: 190, empty: 190 };
+
+export default function AtlasDestination({ row, index, state, isCurrent, onOpen, onPreview }) {
   const world = worldFor(row.chapter.worldId);
   const zone = destinationZone(row, state);
   const copy = destinationCopy(row, isCurrent, state);
-  const framing = destinationFraming(zone, shareIndex, 1.34);
   const StatusIcon = copy.done ? Check : copy.locked ? Lock : copy.empty ? Minus : PlayCircle;
 
   return (
-    <li className="relative flex min-w-[108px] shrink-0 grow-[0.55] basis-[108px]">
+    <li
+      className={cn(
+        "relative flex shrink-0 grow basis-0",
+        isCurrent ? "min-w-[228px] grow-[2.4]" : "min-w-[126px]"
+      )}
+    >
       <button
         type="button"
-        onClick={() => onFocus(row.chapter.key)}
-        aria-label={`View ${row.chapter.label}, ${row.chapter.range}, ${copy.chip}, ${copy.detail}`}
+        onClick={() => (copy.locked ? onPreview(row.chapter.key) : onOpen(row.chapter.key))}
+        aria-label={`${row.chapter.label}, ${row.chapter.range}, ${copy.chip}, ${copy.detail}${
+          copy.optionalOpen ? `, ${copy.optionalOpen} optional open` : ""
+        }`}
+        style={{ height: HEIGHT[copy.tone] }}
         className={cn(
-          "group flex w-full flex-col overflow-hidden rounded-2xl border bg-card text-left",
+          "group relative flex w-full flex-col overflow-hidden rounded-2xl border bg-slate-900 text-left",
           "transition-[transform,box-shadow,border-color] duration-300 motion-safe:hover:-translate-y-1",
           "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0202ff]",
-          isCurrent
-            ? "border-[#0202ff] ring-2 ring-[#0202ff]/25 shadow-[0_18px_44px_-30px_rgba(2,2,255,0.9)]"
-            : "border-border hover:border-foreground/25",
-          copy.done && !isCurrent && "border-emerald-300",
-          copy.locked && "border-dashed",
-          copy.empty && !isCurrent && "border-amber-300/70"
+          copy.done && "border-emerald-400/50",
+          copy.locked && "border-dashed border-white/25",
+          copy.empty && "border-amber-300/60",
+          copy.tone === "available" && "border-white/15",
+          isCurrent &&
+            "border-[#0202ff] shadow-[0_24px_64px_-32px_rgba(2,2,255,0.8)] ring-2 ring-[#0202ff]/25"
         )}
       >
-        <span className="relative block h-[120px] overflow-hidden bg-slate-900">
-          {world?.image ? (
-            <img
-              src={world.image}
-              alt=""
-              aria-hidden
-              className={cn(
-                "absolute inset-0 h-full w-full object-cover",
-                copy.locked && "saturate-[0.85] brightness-[0.97]"
-              )}
-              style={framing}
-            />
-          ) : (
-            <span
-              aria-hidden
-              className={cn(
-                "absolute inset-0 bg-gradient-to-br",
-                world?.sceneTone || "from-[#101828] via-[#1b2233] to-[#080b12]"
-              )}
-            />
-          )}
-          {isCurrent && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-[#0202ff]" />}
-        </span>
+        {world?.image ? (
+          <img
+            src={world.image}
+            alt=""
+            aria-hidden
+            className={cn(
+              "absolute inset-0 h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.05]",
+              copy.locked && "saturate-[0.78] brightness-[0.94]"
+            )}
+            style={{ objectPosition: `${zone?.x ?? 50}% ${zone?.y ?? 50}%` }}
+          />
+        ) : (
+          <span
+            aria-hidden
+            className={cn(
+              "absolute inset-0 bg-gradient-to-br",
+              world?.sceneTone || "from-[#101828] via-[#1b2233] to-[#080b12]"
+            )}
+          />
+        )}
 
-        <span className="flex flex-1 flex-col gap-1 p-2">
-          <span className="flex items-center gap-1">
-            <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", STATUS_DOT[copy.tone])} />
-            <span className="truncate text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-              {row.chapter.range}
-            </span>
-          </span>
+        <span
+          aria-hidden
+          className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/45 to-black/10"
+        />
 
-          <span className="line-clamp-2 text-[11.5px] font-extrabold leading-[1.18] tracking-tight">
-            {row.chapter.label}
-          </span>
-
-          <span className="mt-auto flex items-center justify-between gap-1 pt-0.5 text-[9.5px] font-semibold text-muted-foreground">
+        <span className="relative z-10 flex flex-1 flex-col justify-between p-3">
+          <span className="flex items-start justify-between gap-1">
             <span
               className={cn(
-                "inline-flex items-center gap-1 truncate",
-                isCurrent && "font-bold text-[#0202ff]"
+                "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wider backdrop-blur",
+                CHIP_TONE[copy.tone]
               )}
             >
-              <StatusIcon className="h-2.5 w-2.5 shrink-0" />
-              <span className="truncate">{copy.chip}</span>
+              <StatusIcon className="h-2.5 w-2.5" />
+              {copy.chip}
             </span>
-            <span className="shrink-0 tabular-nums">{row.progress.percent}%</span>
+            <span className="text-[9.5px] font-bold tabular-nums tracking-[0.14em] text-white/55">
+              {String(index + 1).padStart(2, "0")}
+            </span>
+          </span>
+
+          <span>
+            <span className="block text-[9.5px] font-bold uppercase tracking-[0.16em] text-white/60">
+              {row.chapter.range}
+            </span>
+            <span
+              className={cn(
+                "mt-1 block font-extrabold leading-[1.12] tracking-tight text-white",
+                isCurrent ? "text-[19px] sm:text-[21px]" : "text-[13px]"
+              )}
+            >
+              {row.chapter.label}
+            </span>
+            <span className="mt-1.5 flex items-center gap-1 text-[10px] font-semibold text-white/70">
+              <span className="truncate">
+                {copy.detail}
+                {copy.optionalOpen > 0 ? ` · ${copy.optionalOpen} optional` : ""}
+              </span>
+            </span>
+            {!copy.empty && (
+              <ProgressBar
+                value={row.progress.percent}
+                tone={copy.done ? "bg-emerald-400" : "bg-white"}
+                className="mt-2 h-1 bg-white/20"
+              />
+            )}
           </span>
         </span>
       </button>
