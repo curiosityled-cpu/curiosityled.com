@@ -25,25 +25,25 @@ export const ATLAS_STATE_LABEL = {
  * segment — the one leaving the chapter the journey is asking for.
  */
 export const ATLAS_SEGMENTS = [
-  "M25.6 8 C38 3 55 3 68 8",
-  "M68 8 C56 22 34 28 25.6 42",
-  "M25.6 42 C38 37 55 47 68 42",
-  "M68 42 C56 56 34 62 25.6 76",
-  "M25.6 76 C38 71 55 81 68 76",
+  "M26 10 C40 4 56 4 68.5 10",
+  "M68.5 10 C57 22 38 28 26 40",
+  "M26 40 C40 35 56 45 68.5 40",
+  "M68.5 40 C57 54 38 60 26 71",
+  "M26 71 C40 66 56 76 68.5 71",
 ];
 
-/** The whole trail, drawn as one etched line. */
+/** The whole trail, drawn as one dashed thread. */
 export const ATLAS_PATH =
-  "M25.6 8 C38 3 55 3 68 8 C56 22 34 28 25.6 42 C38 37 55 47 68 42 C56 56 34 62 25.6 76 C38 71 55 81 68 76";
+  "M26 10 C40 4 56 4 68.5 10 C57 22 38 28 26 40 C40 35 56 45 68.5 40 C57 54 38 60 26 71 C40 66 56 76 68.5 71";
 
-/** Where the recommended stop's marker sits, per stop index. */
+/** Where each stop's marker sits, by its order in the journey. */
 export const ATLAS_ANCHORS = [
-  [25.6, 8],
-  [68, 8],
-  [25.6, 42],
-  [68, 42],
-  [25.6, 76],
-  [68, 76],
+  [26, 10],
+  [68.5, 10],
+  [26, 40],
+  [68.5, 40],
+  [26, 71],
+  [68.5, 71],
 ];
 
 /**
