@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { ArrowLeft, CheckCircle2, Compass, LayoutList, Map, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -38,6 +38,13 @@ export default function ChapterPage({
   const missions = chapter.missions || [];
   const hasWorld = !!chapter.worldId && (chapter.hotspots || []).length > 0;
   const index = derived.rows.findIndex((r) => r.chapter.key === chapter.key);
+
+  // If the environment's artwork is missing or fails to load, the chapter falls
+  // back to its list — the same missions, reachable and readable, nothing lost.
+  const [artworkFailed, setArtworkFailed] = useState(false);
+  useEffect(() => {
+    setArtworkFailed(false);
+  }, [chapter.key]);
 
   const activeMission =
     missions.find((m) => m.key === selectedMissionKey) ||
@@ -170,14 +177,24 @@ export default function ChapterPage({
             </Button>
           </div>
         ) : (
-          <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[1.6fr_1fr] lg:items-start">
+          <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[1.7fr_1fr] lg:items-start">
             <div className="order-2 min-w-0 lg:order-1">
+              {artworkFailed && (
+                <p className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold leading-snug text-amber-800">
+                  This environment's artwork could not load, so the chapter is shown as a list. The
+                  missions, progress and navigation are unchanged.
+                </p>
+              )}
               {hasWorld && mode === "world" ? (
                 <LivingWorld
                   row={row}
                   state={state}
                   selectedMissionKey={activeMission?.key}
                   onSelectMission={onSelectMission}
+                  onArtworkUnavailable={() => {
+                    setArtworkFailed(true);
+                    onModeChange("list");
+                  }}
                 />
               ) : (
                 <MissionList

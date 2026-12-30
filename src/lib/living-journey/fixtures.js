@@ -51,11 +51,14 @@ const CH_WEEK1 = {
       "You have an honest baseline for how safe care feels to the team.",
     ],
   },
+  // Hotspot coordinates are percentages of the rendered artwork's own bounds
+  // (WorldArt keeps the frame at the image's aspect ratio, so they never drift).
+  // Order matches the mission order, so the numbered pins read the same as the list.
   hotspots: [
-    { id: "hs-w1-station", missionKey: "unit-orientation", label: "The nurses' station", x: 30, y: 58 },
-    { id: "hs-w1-board", missionKey: "safety-baseline", label: "The safety board", x: 47, y: 39 },
-    { id: "hs-w1-corridor", missionKey: "shift-handover", label: "Handover in the corridor", x: 63, y: 49 },
-    { id: "hs-w1-room", missionKey: "one-to-ones-first-round", label: "Three short conversations", x: 80, y: 68 },
+    { id: "hs-w1-corridor", missionKey: "unit-orientation", label: "The corridor, end to end", x: 47, y: 46 },
+    { id: "hs-w1-station", missionKey: "shift-handover", label: "The nurses' station", x: 21, y: 59 },
+    { id: "hs-w1-board", missionKey: "safety-baseline", label: "The safety board", x: 16, y: 43 },
+    { id: "hs-w1-room", missionKey: "one-to-ones-first-round", label: "A patient room doorway", x: 82, y: 52 },
   ],
   missions: [
     {
@@ -178,10 +181,10 @@ const CH_D30 = {
     ],
   },
   hotspots: [
-    { id: "hs-d30-grid", missionKey: "staffing-rhythm", label: "The staffing grid", x: 22, y: 44 },
-    { id: "hs-d30-charge", missionKey: "charge-nurse-agreements", label: "Charge nurse huddle", x: 45, y: 62 },
-    { id: "hs-d30-listen", missionKey: "listening-round", label: "The listening round", x: 70, y: 47 },
-    { id: "hs-d30-pulse", missionKey: "thirty-day-pulse", label: "Thirty-day pulse", x: 86, y: 66 },
+    { id: "hs-d30-grid", missionKey: "staffing-rhythm", label: "The wall monitors", x: 27, y: 40 },
+    { id: "hs-d30-charge", missionKey: "charge-nurse-agreements", label: "The charge nurse desk", x: 20, y: 61 },
+    { id: "hs-d30-listen", missionKey: "listening-round", label: "The handover corridor", x: 56, y: 55 },
+    { id: "hs-d30-pulse", missionKey: "thirty-day-pulse", label: "The sunlit doorway", x: 84, y: 51 },
   ],
   missions: [
     {
@@ -260,16 +263,126 @@ const CH_D30 = {
   ],
 };
 
+const CH_D60 = {
+  key: "ch-d60",
+  label: "First sixty days",
+  range: "Days 31–60",
+  objective:
+    "Make the agreements belong to the team rather than to you, and notice who is growing.",
+  summary:
+    "The rules exist and the floor is calmer. This month is about the routines that keep holding when you are not standing there.",
+  worldId: OPS,
+  requires: ["ch-d30"],
+  briefing: {
+    title: "From your rhythm to theirs",
+    body: "Anything that only works because you are present is not yet a system. This month hands pieces of it over.",
+    points: [
+      "Let the team read its own roster before you defend it.",
+      "Build one feedback loop they run without you in the room.",
+      "Name who is growing, and who you have quietly written off.",
+    ],
+  },
+  recap: {
+    title: "Sixty days, closed",
+    body: "The unit now has routines that survive a week of you being in meetings.",
+    highlights: [
+      "Rostering is read by the team, not only by you.",
+      "One feedback loop has an owner who is not you.",
+      "You can name two people who are growing and one who needs a different conversation.",
+    ],
+  },
+  hotspots: [
+    { id: "hs-d60-board", missionKey: "roster-through-team", label: "The roster wall", x: 21, y: 33 },
+    { id: "hs-d60-desk", missionKey: "feedback-loop", label: "The team huddle", x: 38, y: 71 },
+    { id: "hs-d60-monitors", missionKey: "who-is-growing", label: "The monitor wall", x: 66, y: 31 },
+    { id: "hs-d60-pulse", missionKey: "sixty-day-pulse", label: "Sixty-day pulse", x: 58, y: 67 },
+  ],
+  missions: [
+    {
+      key: "roster-through-team",
+      title: "Let the team read its own roster",
+      kind: "course",
+      required: true,
+      minutes: 25,
+      summary:
+        "How to hand roster scrutiny to the team without handing away the accountability for safety.",
+      prepare: [
+        "Have next month's draft roster open while you read.",
+        "Decide the two constraints you will not negotiate, and why.",
+      ],
+      reflect: ["What did the team see in the draft that you had stopped noticing?"],
+      content: {
+        heading: "A roster the team can defend",
+        bullets: [
+          "Publish the draft before it is final, with the constraints stated.",
+          "Let the people who work the shifts find the unsafe combination.",
+          "Keep accountability for the final call, not for every swap.",
+          "Review the roster once a month as a team, not once a year as a complaint.",
+        ],
+      },
+    },
+    {
+      key: "feedback-loop",
+      title: "One feedback loop the team owns",
+      kind: "experience",
+      required: true,
+      minutes: 45,
+      summary:
+        "Set up a short weekly routine — safety, flow, or what went well — that runs without you chairing it.",
+      prepare: [
+        "Choose the smallest loop that would actually catch a problem early.",
+        "Name the person who will run it, before the meeting.",
+      ],
+      reflect: ["What would make this loop die quietly in six weeks?"],
+      content: {
+        checklist: [
+          "Pick one question the loop asks every week.",
+          "Name an owner who is not you.",
+          "Agree where the answer is written down and who reads it.",
+          "Attend twice, then step out and check it still happened.",
+        ],
+      },
+    },
+    {
+      key: "who-is-growing",
+      title: "Who is growing, and who is stuck?",
+      kind: "module",
+      required: true,
+      minutes: 25,
+      summary:
+        "A guided conversation about the people you have stopped seeing clearly, and what to do about it.",
+      prepare: [
+        "Bring two names: one you are investing in, one you have quietly given up on.",
+      ],
+      reflect: ["What would you say to the person you have given up on, if you were honest?"],
+      content: {
+        opening:
+          "Think of the person on your team you have stopped expecting anything new from. What did they do, and when did you decide it?",
+      },
+    },
+    {
+      key: "sixty-day-pulse",
+      title: "Sixty-day pulse",
+      kind: "signal",
+      required: false,
+      minutes: 8,
+      summary: "A short read on whether the routines are holding while you are away from the floor.",
+      prepare: ["Answer about the last two weeks, not about the good week."],
+      reflect: ["Which routine would you protect first?"],
+    },
+  ],
+};
+
 const CH_D90 = {
   key: "ch-d90",
   label: "First ninety days",
-  range: "Days 31–90",
+  range: "Days 61–90",
   objective:
     "Move from stabilising the unit to shaping how it runs, with evidence rather than instinct.",
   summary:
     "You are past survival. This quarter asks you to run a real quality review, hold the conversation you have been avoiding, and commit to one measurable change.",
   worldId: OPS,
-  requires: ["ch-d30"],
+  requires: ["ch-d60"],
   briefing: {
     title: "You are now leading, not landing",
     body: "The unit is stable enough to improve. Choose one thing, measure it honestly, and let the team own part of it.",
@@ -289,10 +402,10 @@ const CH_D90 = {
     ],
   },
   hotspots: [
-    { id: "hs-d90-board", missionKey: "quality-review", label: "The quality wall", x: 26, y: 38 },
-    { id: "hs-d90-desk", missionKey: "difficult-conversation", label: "The quiet office", x: 52, y: 58 },
-    { id: "hs-d90-flow", missionKey: "improvement-commitment", label: "Patient flow display", x: 74, y: 42 },
-    { id: "hs-d90-review", missionKey: "ninety-day-review", label: "Director's review", x: 87, y: 66 },
+    { id: "hs-d90-board", missionKey: "quality-review", label: "The data wall", x: 20, y: 32 },
+    { id: "hs-d90-desk", missionKey: "difficult-conversation", label: "The side desk", x: 38, y: 71 },
+    { id: "hs-d90-flow", missionKey: "improvement-commitment", label: "The monitor wall", x: 66, y: 30 },
+    { id: "hs-d90-review", missionKey: "ninety-day-review", label: "The phone bank", x: 58, y: 67 },
   ],
   missions: [
     {
@@ -413,9 +526,9 @@ const CH_D180 = {
     ],
   },
   hotspots: [
-    { id: "hs-d180-peer", missionKey: "peer-network", label: "Across the corridor", x: 24, y: 52 },
-    { id: "hs-d180-data", missionKey: "retention-plan", label: "Retention data", x: 55, y: 40 },
-    { id: "hs-d180-pace", missionKey: "sustainability-check", label: "Your own pace", x: 79, y: 62 },
+    { id: "hs-d180-peer", missionKey: "peer-network", label: "The far end of the room", x: 86, y: 56 },
+    { id: "hs-d180-data", missionKey: "retention-plan", label: "The data wall", x: 22, y: 34 },
+    { id: "hs-d180-pace", missionKey: "sustainability-check", label: "Your corner of the desk", x: 14, y: 62 },
   ],
   missions: [
     {
@@ -476,6 +589,103 @@ const CH_D180 = {
   ],
 };
 
+const CH_D365 = {
+  key: "ch-d365",
+  label: "End of year one",
+  range: "Months 7–12",
+  objective:
+    "Make the year visible: what changed, what you would defend, and what you hand on.",
+  summary:
+    "The last stretch of the first year. Less about adding anything, and more about being able to say plainly what you did, what it cost, and what comes next.",
+  worldId: OPS,
+  requires: ["ch-d180"],
+  briefing: {
+    title: "A year you can describe",
+    body: "Year-end is not a performance review. It is the point where you can tell the story of the unit in numbers and in people.",
+    points: [
+      "Gather evidence you would show a sceptical director.",
+      "Say what the team can now do without you.",
+      "Decide what you are carrying into year two, and what you are putting down.",
+    ],
+  },
+  recap: {
+    title: "Year one, closed",
+    body: "You arrived on a floor you did not choose and leave it a unit with a memory of its own.",
+    highlights: [
+      "The year is evidenced, not remembered.",
+      "The team can describe what it owns without you.",
+      "You have named the leadership work of year two.",
+    ],
+  },
+  hotspots: [
+    { id: "hs-d365-board", missionKey: "year-in-evidence", label: "The year in data", x: 22, y: 33 },
+    { id: "hs-d365-desk", missionKey: "team-you-leave", label: "The team you leave behind", x: 40, y: 72 },
+    { id: "hs-d365-monitors", missionKey: "year-two", label: "Into year two", x: 68, y: 30 },
+  ],
+  missions: [
+    {
+      key: "year-in-evidence",
+      title: "Your year in evidence",
+      kind: "signal",
+      required: true,
+      minutes: 20,
+      summary:
+        "A structured read on the year: what moved, what did not, and what you can actually prove.",
+      prepare: ["Answer before you look at the dashboard, then again after."],
+      reflect: ["Which number would you defend to a patient's family?"],
+      content: {
+        questions: [
+          {
+            q: "I can show evidence for the improvement I claim this year.",
+            options: ["Yes, clearly", "Partly", "Not really"],
+          },
+          {
+            q: "The unit would run a safe shift without me for a week.",
+            options: ["Yes", "Mostly", "No"],
+          },
+        ],
+      },
+    },
+    {
+      key: "team-you-leave",
+      title: "The team you leave behind",
+      kind: "experience",
+      required: true,
+      minutes: 60,
+      summary:
+        "A session with the team on what it now owns, written in their words rather than yours.",
+      prepare: [
+        "Ask the team what they would keep if you left tomorrow.",
+        "Write down what they say without editing it.",
+      ],
+      reflect: ["What did they claim that you did not expect?"],
+      content: {
+        checklist: [
+          "Name three things the team now owns without you.",
+          "Ask each charge nurse what they would keep.",
+          "Write it down in their words and post it at the station.",
+          "Tell your director what the team can now do.",
+        ],
+      },
+    },
+    {
+      key: "year-two",
+      title: "What you carry into year two",
+      kind: "module",
+      required: true,
+      minutes: 30,
+      summary:
+        "A closing conversation about the leader you were this year and the one you are choosing to be next.",
+      prepare: ["Bring the thing you are still avoiding, and say it out loud."],
+      reflect: ["What will you stop doing in year two?"],
+      content: {
+        opening:
+          "A year in, what is the work you now know is yours — and what have you kept doing that someone else should have been doing since month four?",
+      },
+    },
+  ],
+};
+
 const CH_D180_EMPTY = {
   ...CH_D180,
   key: "ch-d180",
@@ -505,8 +715,9 @@ const CH_LEADING_SELF = {
     highlights: ["Your pattern is named.", "You have one behaviour to practise."],
   },
   hotspots: [
-    { id: "hs-ls-station", missionKey: "your-pattern", label: "Under pressure", x: 32, y: 55 },
-    { id: "hs-ls-room", missionKey: "pattern-in-practice", label: "In practice", x: 68, y: 62 },
+    { id: "hs-ls-station", missionKey: "your-pattern", label: "The station at shift change", x: 21, y: 59 },
+    { id: "hs-ls-room", missionKey: "pattern-in-practice", label: "The corridor", x: 55, y: 55 },
+    { id: "hs-ls-pulse", missionKey: "charge-nurse-pulse", label: "A quiet doorway", x: 82, y: 52 },
   ],
   missions: [
     {
@@ -573,9 +784,9 @@ const CH_OPERATIONS_BASICS = {
     highlights: ["You can read acuity against staffing.", "Escalation has a route you trust."],
   },
   hotspots: [
-    { id: "hs-ob-grid", missionKey: "acuity-staffing", label: "Acuity and staffing", x: 28, y: 42 },
-    { id: "hs-ob-drill", missionKey: "escalation-drill", label: "Escalation drill", x: 58, y: 60 },
-    { id: "hs-ob-flow", missionKey: "flow-check", label: "Flow check", x: 82, y: 44 },
+    { id: "hs-ob-grid", missionKey: "acuity-staffing", label: "The data wall", x: 20, y: 33 },
+    { id: "hs-ob-drill", missionKey: "escalation-drill", label: "The desk", x: 44, y: 72 },
+    { id: "hs-ob-flow", missionKey: "flow-check", label: "The monitor wall", x: 78, y: 31 },
   ],
   missions: [
     {
@@ -638,8 +849,8 @@ const CH_LEADING_OTHERS = {
     highlights: ["A change is underway.", "An owner other than you exists."],
   },
   hotspots: [
-    { id: "hs-lo-team", missionKey: "team-change", label: "The team change", x: 34, y: 50 },
-    { id: "hs-lo-review", missionKey: "change-review", label: "Review", x: 72, y: 58 },
+    { id: "hs-lo-team", missionKey: "team-change", label: "The long desk", x: 38, y: 70 },
+    { id: "hs-lo-review", missionKey: "change-review", label: "The monitor wall", x: 66, y: 30 },
   ],
   missions: [
     {
@@ -692,9 +903,9 @@ const CH_DELEGATION = {
     highlights: ["Two handovers made explicit.", "One check-in rhythm agreed."],
   },
   hotspots: [
-    { id: "hs-dg-station", missionKey: "what-to-delegate", label: "What to hand over", x: 30, y: 52 },
-    { id: "hs-dg-handover", missionKey: "hand-it-over", label: "The handover", x: 60, y: 60 },
-    { id: "hs-dg-check", missionKey: "delegation-check", label: "Check-in", x: 82, y: 46 },
+    { id: "hs-dg-station", missionKey: "what-to-delegate", label: "The nurses' station", x: 21, y: 59 },
+    { id: "hs-dg-handover", missionKey: "hand-it-over", label: "The handover corridor", x: 55, y: 55 },
+    { id: "hs-dg-check", missionKey: "delegation-check", label: "A patient room doorway", x: 82, y: 52 },
   ],
   missions: [
     {
@@ -794,37 +1005,30 @@ const UNSECTIONED = [
   },
 ];
 
+/**
+ * The six synthetic journeys the Design Lab can load.
+ *
+ * `group: "primary"` marks the two states of the nurse-manager journey the
+ * blueprint demonstrates — the same six milestones, at two different points in
+ * the year. Everything else is an alternate shape kept for testing.
+ */
 export const FIXTURES = [
   {
-    id: "early-sequential",
-    name: "Early sequential",
-    scenario: "Early-stage sequential journey",
-    demonstrates:
-      "A first-year nurse manager in week one: chapter one open, everything after it gated behind it.",
-    journey: {
-      title: "First Year as a Nurse Manager",
-      objective:
-        "Lead a hospital unit from surviving the first month to running it deliberately by the end of year one.",
-      audience: "Newly appointed nurse managers · HealthCo demo tenant",
-      durationLabel: "12 months · 4 milestone chapters",
-    },
-    chapters: [CH_WEEK1, CH_D30, CH_D90, CH_D180],
-    seeded: ["ch-week1/unit-orientation", "ch-week1/shift-handover"],
-  },
-  {
     id: "later-sequential",
-    name: "Later sequential",
-    scenario: "Later-stage sequential journey",
+    primary: true,
+    group: "primary",
+    name: "Nurse manager · month three",
+    scenario: "Primary demonstration · month three",
     demonstrates:
-      "The same journey at month three: earlier chapters closed, one current, one still locked with a preview.",
+      "The full six-milestone year at day 90: three milestones closed, the fourth in progress, six months and year one still ahead.",
     journey: {
       title: "First Year as a Nurse Manager",
       objective:
         "Lead a hospital unit from surviving the first month to running it deliberately by the end of year one.",
       audience: "Newly appointed nurse managers · HealthCo demo tenant",
-      durationLabel: "12 months · 4 milestone chapters",
+      durationLabel: "12 months · 6 milestone chapters",
     },
-    chapters: [CH_WEEK1, CH_D30, CH_D90, CH_D180],
+    chapters: [CH_WEEK1, CH_D30, CH_D60, CH_D90, CH_D180, CH_D365],
     seeded: [
       "ch-week1/unit-orientation",
       "ch-week1/shift-handover",
@@ -833,13 +1037,34 @@ export const FIXTURES = [
       "ch-d30/staffing-rhythm",
       "ch-d30/charge-nurse-agreements",
       "ch-d30/listening-round",
+      "ch-d60/roster-through-team",
+      "ch-d60/feedback-loop",
+      "ch-d60/who-is-growing",
       "ch-d90/quality-review",
     ],
   },
   {
+    id: "early-sequential",
+    group: "primary",
+    name: "Nurse manager · week one",
+    scenario: "Primary demonstration · week one",
+    demonstrates:
+      "The same journey on day three: the first milestone open, every later milestone gated behind the one before it.",
+    journey: {
+      title: "First Year as a Nurse Manager",
+      objective:
+        "Lead a hospital unit from surviving the first month to running it deliberately by the end of year one.",
+      audience: "Newly appointed nurse managers · HealthCo demo tenant",
+      durationLabel: "12 months · 6 milestone chapters",
+    },
+    chapters: [CH_WEEK1, CH_D30, CH_D60, CH_D90, CH_D180, CH_D365],
+    seeded: ["ch-week1/unit-orientation", "ch-week1/shift-handover"],
+  },
+  {
     id: "parallel",
+    group: "alternate",
     name: "Parallel",
-    scenario: "Parallel journey with multiple available chapters",
+    scenario: "Alternate · parallel journey",
     demonstrates:
       "Two chapters open at once with no dependency between them, and a third gated behind both.",
     journey: {
@@ -854,8 +1079,9 @@ export const FIXTURES = [
   },
   {
     id: "single-section",
+    group: "alternate",
     name: "Single section",
-    scenario: "Single-section journey",
+    scenario: "Alternate · single-section journey",
     demonstrates:
       "A focused journey with one chapter and nothing to unlock: the smallest valid shape.",
     journey: {
@@ -869,8 +1095,9 @@ export const FIXTURES = [
   },
   {
     id: "empty-chapter",
+    group: "alternate",
     name: "Empty chapter",
-    scenario: "Empty chapter in an otherwise populated journey",
+    scenario: "Alternate · empty chapter",
     demonstrates:
       "A milestone with no configured activities, because the employer delivers it. Shown honestly as empty.",
     journey: {
@@ -878,9 +1105,9 @@ export const FIXTURES = [
       objective:
         "Lead a hospital unit from surviving the first month to running it deliberately by the end of year one.",
       audience: "Newly appointed nurse managers · HealthCo demo tenant",
-      durationLabel: "12 months · 4 milestone chapters",
+      durationLabel: "12 months · 5 milestone chapters",
     },
-    chapters: [CH_WEEK1, CH_D30, CH_D90, CH_D180_EMPTY],
+    chapters: [CH_WEEK1, CH_D30, CH_D60, CH_D90, CH_D180_EMPTY],
     seeded: [
       "ch-week1/unit-orientation",
       "ch-week1/shift-handover",
@@ -890,6 +1117,9 @@ export const FIXTURES = [
       "ch-d30/charge-nurse-agreements",
       "ch-d30/listening-round",
       "ch-d30/thirty-day-pulse",
+      "ch-d60/roster-through-team",
+      "ch-d60/feedback-loop",
+      "ch-d60/who-is-growing",
       "ch-d90/quality-review",
       "ch-d90/difficult-conversation",
       "ch-d90/improvement-commitment",
@@ -898,8 +1128,9 @@ export const FIXTURES = [
   },
   {
     id: "unsectioned",
+    group: "alternate",
     name: "Unsectioned",
-    scenario: "Unsectioned journey",
+    scenario: "Alternate · unsectioned journey",
     demonstrates:
       "A journey with no milestone sections at all: one implicit chapter, list mode only, no world.",
     journey: {
@@ -915,4 +1146,6 @@ export const FIXTURES = [
   },
 ];
 
-export const fixtureById = (id) => FIXTURES.find((f) => f.id === id) || FIXTURES[0];
+export const primaryFixture = () => FIXTURES.find((f) => f.primary) || FIXTURES[0];
+
+export const fixtureById = (id) => FIXTURES.find((f) => f.id === id) || primaryFixture();

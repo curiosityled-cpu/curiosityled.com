@@ -3,6 +3,7 @@ import { ArrowRight, CheckCircle2, Compass, MapPin, Sparkles } from "lucide-reac
 import { Button } from "@/components/ui/button";
 import ProgressRing from "@/components/living-journey/ProgressRing";
 import ChapterCard from "@/components/living-journey/ChapterCard";
+import JourneyStory from "@/components/living-journey/JourneyStory";
 import WorldArt from "@/components/living-journey/WorldArt";
 import { StatusBadge } from "@/components/living-journey/MissionBadges";
 import { worldFor } from "@/lib/living-journey/worlds";
@@ -114,6 +115,8 @@ export default function JourneyOverview({ fixture, derived, state, onOpenChapter
           )}
         </div>
       </section>
+
+      <JourneyStory derived={derived} onOpenChapter={onOpenChapter} />
 
       <section>
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">

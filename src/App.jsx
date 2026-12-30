@@ -307,8 +307,19 @@ const AuthenticatedApp = () => {
       <Route path="/TenantCleanup" element={<PlatformAdminOnly><MVPPage><TenantCleanup /></MVPPage></PlatformAdminOnly>} />
       {/* Demonstration console — Platform Admin only */}
       <Route path="/demo-console" element={<PlatformAdminOnly><MVPPage><DemoConsole /></MVPPage></PlatformAdminOnly>} />
-      {/* Living Journey Design Lab — isolated P1 prototype, Platform Admin only */}
+      {/* Living Journey Design Lab — isolated P1B prototype, Platform Admin only.
+          Every chapter is its own directly linkable URL under the lab route. */}
       <Route path="/living-journey-preview" element={
+        <PlatformAdminOnly>
+          <MVPLayout><LivingJourneyPreview /></MVPLayout>
+        </PlatformAdminOnly>
+      } />
+      <Route path="/living-journey-preview/:chapterKey" element={
+        <PlatformAdminOnly>
+          <MVPLayout><LivingJourneyPreview /></MVPLayout>
+        </PlatformAdminOnly>
+      } />
+      <Route path="/living-journey-preview/:chapterKey/:missionKey" element={
         <PlatformAdminOnly>
           <MVPLayout><LivingJourneyPreview /></MVPLayout>
         </PlatformAdminOnly>

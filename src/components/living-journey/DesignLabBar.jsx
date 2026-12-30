@@ -37,11 +37,22 @@ export default function DesignLabBar({ fixtures, fixtureId, onFixtureChange, onR
             onChange={(e) => onFixtureChange(e.target.value)}
             className="h-9 max-w-[15rem] rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0202ff]"
           >
-            {fixtures.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name} — {f.scenario}
-              </option>
-            ))}
+            {[
+              { key: "primary", label: "Primary demonstration journey" },
+              { key: "alternate", label: "Alternate test journeys" },
+            ].map((group) => {
+              const items = fixtures.filter((f) => (f.group || "alternate") === group.key);
+              if (items.length === 0) return null;
+              return (
+                <optgroup key={group.key} label={group.label}>
+                  {items.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name} — {f.scenario}
+                    </option>
+                  ))}
+                </optgroup>
+              );
+            })}
           </select>
 
           <Button

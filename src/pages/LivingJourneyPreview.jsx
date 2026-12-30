@@ -1,78 +1,106 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Compass } from "lucide-react";
 import DesignLabBar from "@/components/living-journey/DesignLabBar";
 import JourneyOverview from "@/components/living-journey/JourneyOverview";
 import ChapterPage from "@/components/living-journey/ChapterPage";
 import ChapterRecap from "@/components/living-journey/ChapterRecap";
 import DecisionTheater from "@/components/living-journey/DecisionTheater";
-import { FIXTURES, fixtureById } from "@/lib/living-journey/fixtures";
+import { FIXTURES, fixtureById, primaryFixture } from "@/lib/living-journey/fixtures";
+import { loadMockState, saveMockState } from "@/lib/living-journey/sessionMock";
 import {
   deriveJourney,
   initialMockState,
   missionId,
   missionState,
   nextChapterRow,
-  nextMission,
 } from "@/lib/living-journey/progress";
 
 /**
- * Living Journey Design Lab — P1.
+ * Living Journey Design Lab — P1 / P1B.
  *
  * An isolated, Platform Admin-only prototype of the Living Journey experience.
  * Everything it shows comes from local synthetic fixtures; it never reads a
  * Journey or JourneyEnrollment, never writes progress, and never calls an agent,
  * a player, an award or a backend command.
  *
- * Presentation is kept apart from progress on purpose: the fixture describes what
- * a journey *is*, `mock` records what the learner *has done*, and `deriveJourney`
- * turns the two into everything on screen. That is the contract a later live
- * adapter would fill instead of the fixture.
+ * The URL is the source of truth for *where you are*:
+ *   /living-journey-preview                     journey overview
+ *   /living-journey-preview/:chapterKey         one chapter, directly linkable
+ *   /living-journey-preview/:chapterKey/:missionKey   that chapter's Decision Theater
+ * `?fixture=` keeps the loaded synthetic journey in the link, so refresh, back,
+ * forward and a pasted URL all land in the same place. Navigating never changes
+ * progress, eligibility or the recommended resume point — only finishing a
+ * mission in the theater does that, and only in this tab.
  */
+
+const BASE = "/living-journey-preview";
 
 const compactViewport = () =>
   typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches;
 
 export default function LivingJourneyPreview() {
-  const [fixtureId, setFixtureId] = useState(FIXTURES[0].id);
-  const fixture = useMemo(() => fixtureById(fixtureId), [fixtureId]);
+  const navigate = useNavigate();
+  const { chapterKey, missionKey } = useParams();
+  const [searchParams] = useSearchParams();
+  const requestedFixture = searchParams.get("fixture");
 
-  const [mock, setMock] = useState(() => initialMockState(fixtureById(FIXTURES[0].id)));
-  const [view, setView] = useState("overview");
-  const [chapterKey, setChapterKey] = useState(null);
-  const [missionKey, setMissionKey] = useState(null);
-  const [selectedMissionKey, setSelectedMissionKey] = useState(null);
+  const fixture = useMemo(
+    () => fixtureById(requestedFixture || primaryFixture().id),
+    [requestedFixture]
+  );
+
+  const [mock, setMock] = useState(() => loadMockState(fixture));
+  const [recapKey, setRecapKey] = useState(null);
   const [mode, setMode] = useState(() => (compactViewport() ? "list" : "world"));
   const [briefed, setBriefed] = useState([]);
+  // Which mission the chapter panel is showing. Selection is presentation only —
+  // it is never part of the URL and never changes progress.
+  const [selectedMissionKey, setSelectedMissionKey] = useState(null);
+
+  // A different synthetic journey has its own mock progress.
+  useEffect(() => {
+    setMock(loadMockState(fixture));
+    setRecapKey(null);
+    setBriefed([]);
+  }, [fixture]);
+
+  useEffect(() => {
+    setSelectedMissionKey(null);
+  }, [chapterKey]);
 
   const derived = useMemo(() => deriveJourney(fixture, mock), [fixture, mock]);
   const row = chapterKey ? derived.rowFor(chapterKey) : null;
-  const mission = row && missionKey ? (row.chapter.missions || []).find((m) => m.key === missionKey) : null;
+  const mission =
+    row && missionKey
+      ? (row.chapter.missions || []).find((m) => m.key === missionKey) || null
+      : null;
+  const showingRecap = !!row && recapKey === row.chapter.key && !missionKey;
+  const canLaunch = !!row && !row.locked && !!mission;
+  const index = row ? derived.rows.findIndex((r) => r.chapter.key === row.chapter.key) : -1;
 
-  const loadFixture = (id) => {
-    const next = fixtureById(id);
-    setFixtureId(next.id);
-    setMock(initialMockState(next));
-    setView("overview");
-    setChapterKey(null);
-    setMissionKey(null);
-    setSelectedMissionKey(null);
-    setBriefed([]);
+  const withFixture = (path) => `${path}?fixture=${encodeURIComponent(fixture.id)}`;
+  const overviewUrl = withFixture(BASE);
+  const chapterUrl = (key) => withFixture(`${BASE}/${key}`);
+
+  const openChapter = (key) => navigate(chapterUrl(key));
+  const openMission = (key) => row && navigate(`${chapterUrl(row.chapter.key)}/${key}`);
+  const goOverview = () => {
+    setRecapKey(null);
+    navigate(overviewUrl);
   };
-
-  const openChapter = (key) => {
-    setChapterKey(key);
-    setMissionKey(null);
-    setSelectedMissionKey(null);
-    setView("chapter");
-  };
-
   const returnToCurrent = () => {
     if (derived.recommendedKey) openChapter(derived.recommendedKey);
-    else setView("overview");
+    else goOverview();
   };
-
-  const openMission = (key) => {
-    setMissionKey(key);
-    setView("theater");
+  const changeFixture = (id) => navigate(`${BASE}?fixture=${encodeURIComponent(id)}`);
+  const resetFixture = () => {
+    const fresh = initialMockState(fixture);
+    setMock(fresh);
+    saveMockState(fixture, fresh);
+    setRecapKey(null);
+    setBriefed([]);
+    navigate(overviewUrl);
   };
 
   const finishMission = () => {
@@ -82,17 +110,12 @@ export default function LivingJourneyPreview() {
       done: { ...mock.done, [missionId(row.chapter.key, mission.key)]: true },
     };
     setMock(nextMock);
+    saveMockState(fixture, nextMock);
 
-    const nextDerived = deriveJourney(fixture, nextMock);
-    const nextRow = nextDerived.rowFor(row.chapter.key);
-    setMissionKey(null);
-
-    if (nextRow?.progress.complete) {
-      setView("recap");
-      return;
-    }
-    setSelectedMissionKey(nextMission(nextRow, nextMock)?.key || null);
-    setView("chapter");
+    const nextRow = deriveJourney(fixture, nextMock).rowFor(row.chapter.key);
+    if (nextRow?.progress.complete) setRecapKey(row.chapter.key);
+    // Replace, so Back leaves the mission instead of reopening a finished one.
+    navigate(chapterUrl(row.chapter.key), { replace: true });
   };
 
   const dismissBriefing = () => {
@@ -100,18 +123,18 @@ export default function LivingJourneyPreview() {
   };
 
   const showBriefing =
-    view === "chapter" && !!row && !row.locked && !!row.chapter.briefing && !briefed.includes(row.chapter.key);
+    !!row && !row.locked && !!row.chapter.briefing && !briefed.includes(row.chapter.key);
 
   return (
     <div className="min-h-screen bg-background pb-6">
       <DesignLabBar
         fixtures={FIXTURES}
-        fixtureId={fixtureId}
-        onFixtureChange={loadFixture}
-        onReset={() => loadFixture(fixtureId)}
+        fixtureId={fixture.id}
+        onFixtureChange={changeFixture}
+        onReset={resetFixture}
       />
 
-      {view === "overview" && (
+      {!chapterKey && (
         <JourneyOverview
           fixture={fixture}
           derived={derived}
@@ -121,7 +144,62 @@ export default function LivingJourneyPreview() {
         />
       )}
 
-      {view === "chapter" && row && (
+      {chapterKey && !row && (
+        <div className="mx-auto max-w-2xl px-6 py-16 text-center">
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+            Chapter not found
+          </p>
+          <h1 className="mt-2 text-xl font-extrabold tracking-tight">
+            This journey has no chapter called “{chapterKey}”
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            The link points at a milestone that is not configured in the loaded synthetic journey.
+            Nothing was changed. Pick a chapter from the overview, or continue where the journey
+            recommends.
+          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={goOverview}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold"
+            >
+              <Compass className="h-3.5 w-3.5" /> Journey overview
+            </button>
+            {derived.recommendedKey && (
+              <button
+                type="button"
+                onClick={returnToCurrent}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0202ff] px-3 text-xs font-semibold text-white"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> Current chapter
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {row && showingRecap && (
+        <ChapterRecap
+          row={row}
+          derived={derived}
+          nextRow={nextChapterRow(derived, row.chapter.key)}
+          onOverview={goOverview}
+          onNextChapter={openChapter}
+          onPreviewChapter={openChapter}
+        />
+      )}
+
+      {canLaunch && !showingRecap && (
+        <DecisionTheater
+          chapter={row.chapter}
+          mission={mission}
+          status={missionState(row, mission, mock)}
+          onBack={() => navigate(chapterUrl(row.chapter.key))}
+          onComplete={finishMission}
+        />
+      )}
+
+      {row && !showingRecap && !canLaunch && (
         <ChapterPage
           row={row}
           derived={derived}
@@ -131,62 +209,18 @@ export default function LivingJourneyPreview() {
           selectedMissionKey={selectedMissionKey}
           onSelectMission={setSelectedMissionKey}
           onOpenMission={openMission}
-          onOverview={() => setView("overview")}
+          onOverview={goOverview}
           onSelectChapter={openChapter}
-          onPrev={() => {
-            const index = derived.rows.findIndex((r) => r.chapter.key === row.chapter.key);
-            if (index > 0) openChapter(derived.rows[index - 1].chapter.key);
-          }}
-          onNext={() => {
-            const index = derived.rows.findIndex((r) => r.chapter.key === row.chapter.key);
-            if (index >= 0 && index < derived.rows.length - 1) openChapter(derived.rows[index + 1].chapter.key);
-          }}
+          onPrev={() => index > 0 && openChapter(derived.rows[index - 1].chapter.key)}
+          onNext={() =>
+            index >= 0 && index < derived.rows.length - 1 && openChapter(derived.rows[index + 1].chapter.key)
+          }
           onReturnToCurrent={returnToCurrent}
           showBriefing={showBriefing}
           onDismissBriefing={dismissBriefing}
-          onReviewRecap={() => setView("recap")}
+          onReviewRecap={() => setRecapKey(row.chapter.key)}
         />
       )}
-
-      {view === "recap" && row && (
-        <ChapterRecap
-          row={row}
-          derived={derived}
-          nextRow={nextChapterRow(derived, row.chapter.key)}
-          onOverview={() => setView("overview")}
-          onNextChapter={openChapter}
-          onPreviewChapter={openChapter}
-        />
-      )}
-
-      {view === "theater" && row && mission && (
-        <DecisionTheater
-          chapter={row.chapter}
-          mission={mission}
-          status={missionState(row, mission, mock)}
-          onBack={() => {
-            setMissionKey(null);
-            setSelectedMissionKey(mission.key);
-            setView("chapter");
-          }}
-          onComplete={finishMission}
-        />
-      )}
-
-      {(view === "chapter" && !row) || (view === "recap" && !row) || (view === "theater" && (!row || !mission)) ? (
-        <div className="mx-auto max-w-2xl px-6 py-16 text-center">
-          <p className="text-sm text-muted-foreground">
-            This fixture no longer has the chapter you were viewing. Return to the overview to continue.
-          </p>
-          <button
-            type="button"
-            onClick={() => setView("overview")}
-            className="mt-4 rounded-lg bg-[#0202ff] px-4 py-2 text-sm font-semibold text-white"
-          >
-            Back to overview
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }

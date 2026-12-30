@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Info } from "lucide-react";
 import WorldArt from "@/components/living-journey/WorldArt";
 import WorldHotspot from "@/components/living-journey/WorldHotspot";
@@ -9,15 +9,24 @@ import { missionState } from "@/lib/living-journey/progress";
  * The chapter's environment. Hotspots are placed from the chapter's own config,
  * so one world can hold several different arrangements.
  */
-export default function LivingWorld({ row, state, selectedMissionKey, onSelectMission }) {
+export default function LivingWorld({ row, state, selectedMissionKey, onSelectMission, onArtworkUnavailable }) {
   const { chapter } = row;
   const world = worldFor(chapter.worldId);
   const missions = chapter.missions || [];
   const hotspots = chapter.hotspots || [];
 
+  // No artwork for this world at all: the chapter falls back to its list rather
+  // than showing pins on an empty panel.
+  useEffect(() => {
+    if (!world?.image) onArtworkUnavailable?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [world?.image]);
+
   return (
     <div className="space-y-2">
-      <WorldArt world={world} className="h-[320px] sm:h-[420px] lg:h-[540px]">
+      {/* The frame takes the artwork's own ratio, so the environment is shown whole
+          and every hotspot percentage lands on the place it names at any width. */}
+      <WorldArt world={world} preserveAspect className="w-full" onUnavailable={onArtworkUnavailable}>
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/40" />
 
         <div className="absolute left-4 top-4 z-20 max-w-[70%]">

@@ -271,6 +271,11 @@ function MVPLayoutInner({ children }) {
 
   // Determine if current page is a "sub-page" (not a core nav root)
   const coreNavPaths = navItems.flatMap(i => i.group ? i.children.map(c => c.path.split('?')[0]) : [i.path.split('?')[0]]);
+  // The Living Journey Design Lab suppresses the global Atreus launcher: the
+  // prototype shows its own clearly-labelled scripted Atreus moments instead.
+  // Presentation only — no agent, permission or global behaviour is touched.
+  const inDesignLab = location.pathname.startsWith('/living-journey-preview');
+
   const isSubPage = !coreNavPaths.includes(location.pathname) &&
     location.pathname !== '/' &&
     location.pathname !== '/my-leadership';
@@ -739,10 +744,10 @@ function MVPLayoutInner({ children }) {
         <FirstLoginLinker />
       </main>
 
-      {/* Floating Atreus Button — draggable, always accessible */}
-      {!showAtreus &&
+      {/* Floating Atreus Button — draggable, always accessible (hidden in the Design Lab) */}
+      {!showAtreus && !inDesignLab &&
       <DraggableAtreusButton
-        visible={!showAtreus}
+        visible={!showAtreus && !inDesignLab}
         onClick={() => { clearPending(); openAtreusDefault(); }}
       />
       }
