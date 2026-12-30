@@ -80,6 +80,7 @@ export default function LivingWorld({
               index={index}
               state={zoneState}
               selected={selectedZoneId === hotspot.id}
+              dimmed={!!selectedZoneId && selectedZoneId !== hotspot.id}
               onSelect={() => {
                 onSelectZone?.(hotspot);
                 if (primary) onSelectMission(primary.key);
@@ -97,10 +98,12 @@ export default function LivingWorld({
         )}
       </WorldArt>
 
-      <p className="flex items-start gap-1.5 px-1 text-[11px] leading-snug text-muted-foreground">
-        <Info className="mt-px h-3 w-3 shrink-0" />
-        Select a place to narrow the chapter's activities to it. Every activity is also in List mode.
-      </p>
+      {!selectedZoneId && (
+        <p className="flex items-start gap-1.5 px-1 text-[11px] leading-snug text-muted-foreground">
+          <Info className="mt-px h-3 w-3 shrink-0" />
+          Select a place to see the activities it holds. Every activity is also in List mode.
+        </p>
+      )}
     </div>
   );
 }

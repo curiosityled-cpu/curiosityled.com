@@ -29,7 +29,10 @@ export default function ChapterNavigator({
   const isOnRecommended = currentKey === recommendedKey;
 
   return (
-    <div className="sticky top-[5.4rem] z-20 border-y border-border bg-background/90 backdrop-blur-md">
+    <nav
+      aria-label="Chapters"
+      className="sticky top-[5.4rem] z-20 border-y border-border bg-background/90 backdrop-blur-md"
+    >
       <div className="mx-auto flex max-w-[1400px] items-center gap-2 px-3 py-2 sm:px-6">
         <Button
           variant="ghost"
@@ -107,6 +110,6 @@ export default function ChapterNavigator({
           Read-only preview. Nothing on this page can be launched or marked complete.
         </p>
       )}
-    </div>
+    </nav>
   );
 }
