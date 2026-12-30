@@ -5,20 +5,13 @@ import { worldFor } from "@/lib/living-journey/worlds";
 import { missionState, nextMission } from "@/lib/living-journey/progress";
 import { ATLAS_STATE_LABEL } from "@/lib/living-journey/atlas";
 
-/** Status chips, in the platform's badge language. */
-const STATE_CHIP = {
-  completed: "bg-emerald-50 text-emerald-700",
-  current: "bg-[#0202ff]/10 text-[#0202ff]",
-  available: "bg-[#0202ff]/10 text-[#0202ff]",
-  locked: "bg-gray-100 text-gray-500",
-  empty: "bg-amber-50 text-amber-700",
-};
+/** The recommended stop's one call to action. */
+const FILLED =
+  "mt-3 inline-flex items-center gap-2 rounded-full border border-[#F4B88E] bg-[#F4B88E] px-4 py-2.5 text-[11px] uppercase tracking-[0.18em] text-[#101521] transition-[background-color,color,box-shadow] duration-200 hover:bg-[#101521] hover:text-[#F4B88E] hover:shadow-[0_0_16px_rgba(244,184,142,0.4)] active:shadow-[0_0_6px_rgba(244,184,142,0.6)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#B4E0D5]";
 
-const ACTION_PRIMARY =
-  "inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#0202ff] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#0101dd] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0202ff]";
-
-const ACTION_SECONDARY =
-  "inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0202ff]";
+/** Every other stop: review, open, or the permitted read-only preview. */
+const OUTLINE =
+  "mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#B4E0D5] bg-transparent px-3 py-[7px] text-[10px] uppercase tracking-[0.18em] text-[#B4E0D5] transition-[background-color,color] duration-200 hover:bg-[#B4E0D5] hover:text-[#101521] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#F4B88E]";
 
 /**
  * One stop on the chart: the chapter's own environment as its image, its
@@ -49,12 +42,7 @@ export default function AtlasNode({ row, state, isRecommended, isSelected, onSel
         : "Open chapter";
 
   return (
-    <article
-      className={cn(
-        "flex h-full flex-col rounded-xl border bg-card p-3 shadow-sm transition-shadow",
-        isRecommended ? "border-[#0202ff]/40 shadow-md" : "border-border hover:shadow-md"
-      )}
-    >
+    <article className="min-w-0">
       <button
         type="button"
         onClick={locked && !isSelected ? onSelect : onOpen}
@@ -63,60 +51,56 @@ export default function AtlasNode({ row, state, isRecommended, isSelected, onSel
             ? `Why ${row.chapter.label} is not open yet`
             : `Open ${row.chapter.label}`
         }
-        className="flex w-full items-start gap-3 rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0202ff]"
+        className="block w-full rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-[#B4E0D5]"
       >
         {world?.image ? (
           <img
             src={world.image}
             alt={`${world.label} environment`}
             className={cn(
-              "shrink-0 rounded-full border-2 object-cover",
+              "block rounded-full border object-cover",
               isRecommended
-                ? "lj-atlas-halo h-16 w-16 border-[#0202ff]"
-                : "h-12 w-12 border-border",
-              locked && "border-dashed grayscale opacity-60",
-              empty && !locked && "opacity-60"
+                ? "lj-atlas-halo h-[150px] w-[150px] border-[#F4B88E] shadow-[0_0_0_7px_rgba(244,184,142,0.12)]"
+                : "h-[92px] w-[92px] border-[#D8E4E8] shadow-[0_0_0_5px_rgba(216,228,232,0.06)]",
+              locked && !isRecommended && "border-dashed border-[#5c6a7d] grayscale brightness-[0.6]",
+              empty && !isRecommended && "opacity-60"
             )}
           />
         ) : (
           <div
             aria-hidden
             className={cn(
-              "shrink-0 rounded-full border-2 border-border bg-muted",
-              isRecommended ? "h-16 w-16" : "h-12 w-12"
+              "block rounded-full border border-[#5c6a7d] bg-gradient-to-br from-[#1a1526] via-[#241f33] to-[#0d0a13]",
+              isRecommended ? "h-[150px] w-[150px]" : "h-[92px] w-[92px]"
             )}
           />
         )}
 
-        <div className="min-w-0">
-          <span
-            className={cn(
-              "inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em]",
-              STATE_CHIP[row.status]
-            )}
-          >
-            {ATLAS_STATE_LABEL[row.status]}
-          </span>
-          <p className="mt-1 text-sm font-semibold leading-snug text-foreground">
-            {row.chapter.label}
-          </p>
-          <p className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-            {row.chapter.range}
-          </p>
-        </div>
+        <p className="mt-3 text-[9px] uppercase tracking-[0.22em] text-[#B4E0D5]">
+          {row.chapter.range} · {ATLAS_STATE_LABEL[row.status]}
+        </p>
+        <p
+          className={cn(
+            "mt-1 font-light tracking-[0.08em] text-[#D8E4E8]",
+            isRecommended ? "text-[22px]" : "text-[15px]"
+          )}
+        >
+          {row.chapter.label}
+        </p>
+        <p className="mt-1.5 max-w-[280px] text-[11px] leading-[1.5] tracking-[0.03em] text-[#9fb0b8]">
+          {row.chapter.objective}
+        </p>
       </button>
 
-      <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-        {row.chapter.objective}
-      </p>
-
       {upcoming && (
-        <p className="mt-1.5 truncate text-xs font-semibold text-[#0202ff]">Next: {upcoming.title}</p>
+        <p className="mt-2.5 text-[11px] leading-[1.5] tracking-[0.05em] text-[#F4B88E]">
+          Next: {upcoming.title}
+        </p>
       )}
 
       {completed && (
-        <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
-          <Check className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600" aria-hidden />
+        <p className="mt-2 flex items-start gap-1.5 text-[10px] leading-[1.5] tracking-[0.04em] text-[#7d8b9c]">
+          <Check className="mt-px h-3 w-3 shrink-0" aria-hidden />
           <span>
             {row.progress.requiredCompleted} of {row.progress.requiredTotal} required done
             {optionalOpen > 0 ? ` · ${optionalOpen} optional open` : ""}
@@ -125,35 +109,29 @@ export default function AtlasNode({ row, state, isRecommended, isSelected, onSel
       )}
 
       {row.status === "available" && (
-        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-2 text-[10px] leading-[1.5] tracking-[0.04em] text-[#7d8b9c]">
           {row.progress.requiredCompleted} of {row.progress.requiredTotal} required done
         </p>
       )}
 
       {locked && isSelected && (
-        <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
-          <Lock className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
+        <p className="mt-2 flex items-start gap-1.5 text-[10px] leading-[1.5] tracking-[0.04em] text-[#7d8b9c]">
+          <Lock className="mt-px h-3 w-3 shrink-0" aria-hidden />
           {row.gateReason}
         </p>
       )}
 
       {empty && (
-        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-2 text-[10px] leading-[1.5] tracking-[0.04em] text-[#7d8b9c]">
           {row.chapter.emptyNote || "No activities are configured in this milestone."}
         </p>
       )}
 
-      <div className="mt-auto pt-3">
-        <button
-          type="button"
-          onClick={onOpen}
-          className={isRecommended ? ACTION_PRIMARY : ACTION_SECONDARY}
-        >
-          {locked && <Eye className="h-3.5 w-3.5" aria-hidden />}
-          {actionLabel}
-          {isRecommended && <ArrowRight className="h-3.5 w-3.5" aria-hidden />}
-        </button>
-      </div>
+      <button type="button" onClick={onOpen} className={isRecommended ? FILLED : OUTLINE}>
+        {locked && <Eye className="h-3 w-3" aria-hidden />}
+        {actionLabel}
+        {isRecommended && <ArrowRight className="h-3 w-3" aria-hidden />}
+      </button>
     </article>
   );
 }

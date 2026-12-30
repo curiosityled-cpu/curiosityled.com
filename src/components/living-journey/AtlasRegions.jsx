@@ -13,36 +13,34 @@ export default function AtlasRegions({ derived }) {
   const ahead = rows.filter((row) => row.status === "locked" || row.status === "empty").length;
 
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-600">
-          Behind you
-        </p>
-        <p className="mt-1 text-sm font-semibold text-foreground">What you have already built</p>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+    <div className="flex flex-col gap-7">
+      <div className="flex flex-col gap-1 text-[10px] uppercase tracking-[0.3em] text-[#B4E0D5]">
+        <span>Behind you</span>
+        <b className="text-[17px] font-light normal-case tracking-[0.08em] text-[#D8E4E8]">
+          What you have already built
+        </b>
+        <span className="max-w-[230px] text-[11px] normal-case tracking-[0.05em] text-[#9fb0b8]">
           {progress.requiredCompleted} of {progress.requiredTotal} required activities complete ·{" "}
           {progress.chaptersComplete} of {progress.chaptersTotal} chapters closed
-        </p>
+        </span>
       </div>
 
-      <div>
-        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0202ff]">
-          Where you are
-        </p>
-        <p className="mt-1 text-sm font-semibold text-foreground">
+      <div className="flex flex-col gap-1 text-[10px] uppercase tracking-[0.3em] text-[#F4B88E]">
+        <span>Where you are</span>
+        <b className="text-[17px] font-light normal-case tracking-[0.08em] text-[#D8E4E8]">
           The chapter asking for you now
-        </p>
+        </b>
       </div>
 
-      <div>
-        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          On the horizon
-        </p>
-        <p className="mt-1 text-sm font-semibold text-foreground">What the year still holds</p>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+      <div className="flex flex-col gap-1 text-[10px] uppercase tracking-[0.3em] text-[#9fb0b8]">
+        <span>On the horizon</span>
+        <b className="text-[17px] font-light normal-case tracking-[0.08em] text-[#D8E4E8]">
+          What the year still holds
+        </b>
+        <span className="max-w-[230px] text-[11px] normal-case tracking-[0.05em] text-[#9fb0b8]">
           {ahead} {ahead === 1 ? "milestone" : "milestones"}
           {locked > 0 ? ` · ${locked} not open yet` : ""}
-        </p>
+        </span>
       </div>
     </div>
   );
