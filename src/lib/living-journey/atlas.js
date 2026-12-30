@@ -16,6 +16,39 @@ export function destinationZone(row, state) {
   return (upcoming && zones.find((z) => (z.stepKeys || []).includes(upcoming.key))) || zones[0] || null;
 }
 
+const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+
+/**
+ * How a destination crops its world.
+ *
+ * The focal point is the chapter's own zone — a fixture fact, never a guess — so
+ * the window opens on the place that chapter's work actually happens. Chapters
+ * standing in the same world are zoomed differently and centred on their own
+ * zone, so two of them never read as the same picture even when the source
+ * artwork is shared. Nothing is generated: this only chooses a frame.
+ */
+export function destinationFraming(zone, shareIndex = 0, base = 1.3) {
+  const x = clamp(zone?.x ?? 50, 10, 90);
+  const y = clamp(zone?.y ?? 50, 15, 85);
+  const zoom = Number((base + (shareIndex % 3) * 0.16).toFixed(2));
+  return {
+    objectPosition: `${x}% ${y}%`,
+    transformOrigin: `${x}% ${y}%`,
+    transform: `scale(${zoom})`,
+  };
+}
+
+/** How many chapters before this one stand in the same world. */
+export function worldShareIndexes(rows = []) {
+  const seen = {};
+  return rows.reduce((map, row) => {
+    const world = row.chapter.worldId || "unsectioned";
+    map[row.chapter.key] = seen[world] || 0;
+    seen[world] = (seen[world] || 0) + 1;
+    return map;
+  }, {});
+}
+
 /** Chip tones, matching the app's existing StatusBadge vocabulary. */
 export const CHIP_TONE = {
   completed: "border-emerald-300 bg-emerald-50 text-emerald-700",
