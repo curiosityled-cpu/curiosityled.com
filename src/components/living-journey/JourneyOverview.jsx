@@ -1,64 +1,65 @@
 import React from "react";
-import TimefoldMasthead from "@/components/living-journey/TimefoldMasthead";
-import TimefoldBehind from "@/components/living-journey/TimefoldBehind";
-import TimefoldNow from "@/components/living-journey/TimefoldNow";
-import TimefoldAhead from "@/components/living-journey/TimefoldAhead";
+import AtlasMasthead from "@/components/living-journey/AtlasMasthead";
+import AtlasMap from "@/components/living-journey/AtlasMap";
+import { worldFor } from "@/lib/living-journey/worlds";
 
 /**
- * Timefold — the journey read as a story in three perspectives rather than a
- * grid of chapters: what is already built behind you, the one chapter asking for
- * you now, and what the year still holds.
+ * Atlas of Becoming — the journey read as a chart rather than a list of chapters.
  *
- * Every configured chapter appears exactly once in that fold, so the fold itself
- * is the navigation across the whole journey. Opening any of them — a closed one,
- * an open one, a locked preview — changes nothing about progress, eligibility or
- * the recommendation.
+ * One route runs through the year, and every configured chapter is a stop on it:
+ * its own environment as the image, its position in the year, and only the facts
+ * that chapter's record actually carries. Behind you, Where you are and On the
+ * horizon are regions of the same chart, not separate screens.
+ *
+ * Opening any stop — a closed one, an open one, a locked preview — changes
+ * nothing about progress, eligibility or the recommendation.
  */
-export default function JourneyOverview({ fixture, derived, state, onOpenChapter, onPreviewChapter }) {
-  const { rows } = derived;
-  const recommendedRow = derived.rowFor(derived.recommendedKey);
-
-  const behind = rows.filter((row) => row.status === "completed");
-  const alsoOpen = rows.filter((row) => row.status === "available");
-  const ahead = rows.filter((row) => row.status === "locked" || row.status === "empty");
-
-  // Anything that is neither behind, recommended nor ahead still belongs on the
-  // horizon — a chapter never disappears from the fold.
-  const placed = new Set(
-    [...behind, ...alsoOpen, ...ahead, recommendedRow].filter(Boolean).map((row) => row.chapter.key)
-  );
-  const leftovers = rows.filter((row) => !placed.has(row.chapter.key));
+export default function JourneyOverview({ fixture, derived, state, onOpenChapter }) {
+  const recommended = derived.rowFor(derived.recommendedKey);
+  // The wash behind the chart is the recommended chapter's own world, so the
+  // atmosphere belongs to the journey instead of an unrelated picture.
+  const backdrop =
+    worldFor(recommended?.chapter.worldId)?.image ||
+    worldFor(derived.rows[0]?.chapter.worldId)?.image ||
+    null;
 
   return (
-    <div className="pb-12">
-      <TimefoldMasthead fixture={fixture} derived={derived} />
+    <div className="lj-atlas relative overflow-hidden px-5 pb-10 pt-11 sm:px-8 lg:px-12">
+      {backdrop && (
+        <>
+          <img
+            src={backdrop}
+            alt=""
+            aria-hidden
+            className="pointer-events-none absolute left-0 top-0 h-[1100px] w-full object-cover opacity-[0.55]"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute left-0 top-0 h-[1100px] w-full"
+            style={{ backgroundImage: "linear-gradient(180deg, rgba(16,21,33,0.55), #101521 96%)" }}
+          />
+        </>
+      )}
 
-      <TimefoldBehind
-        rows={behind}
-        progress={derived.progress}
-        state={state}
-        onOpenChapter={onOpenChapter}
-      />
+      <div className="relative">
+        <AtlasMasthead fixture={fixture} derived={derived} />
 
-      <TimefoldNow
-        row={recommendedRow}
-        state={state}
-        alsoOpen={alsoOpen}
-        derived={derived}
-        onOpenChapter={onOpenChapter}
-      />
+        <AtlasMap
+          rows={derived.rows}
+          derived={derived}
+          state={state}
+          onOpenChapter={onOpenChapter}
+        />
 
-      <TimefoldAhead
-        rows={[...ahead, ...leftovers]}
-        onPreviewChapter={onPreviewChapter}
-        onOpenChapter={onOpenChapter}
-      />
-
-      <p className="mx-auto mt-10 max-w-[1200px] px-4 text-[11px] leading-relaxed text-muted-foreground sm:px-6">
-        Prototype note: progress, eligibility and completion in this Design Lab come from local synthetic
-        fixtures. Nothing here reads or writes a learner record, and no award, certificate or backend
-        command is triggered.
-      </p>
+        <p
+          className="lj-atlas-rise mt-6 max-w-[760px] text-[11px] leading-[1.6] tracking-[0.03em] text-[#7d8b9c]"
+          style={{ animationDelay: "1s" }}
+        >
+          Prototype note: progress, eligibility and completion in this Design Lab come from local
+          synthetic fixtures. Nothing here reads or writes a learner record, and no award, certificate
+          or backend command is triggered.
+        </p>
+      </div>
     </div>
   );
 }
