@@ -11,19 +11,19 @@ export default function TimefoldMasthead({ fixture, derived }) {
   const { progress } = derived;
 
   return (
-    <header className="mx-auto max-w-[1200px] px-4 pt-7 sm:px-6 sm:pt-10">
+    <header className="mx-auto max-w-[1200px] px-4 pt-5 sm:px-6 sm:pt-7">
       <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
         <Compass className="h-3 w-3" /> Timefold
       </p>
 
-      <h1 className="mt-3 max-w-[26ch] text-[30px] font-extrabold leading-[1.06] tracking-tight sm:text-[40px]">
+      <h1 className="mt-2 max-w-[26ch] text-[29px] font-extrabold leading-[1.06] tracking-tight sm:text-[38px]">
         {journey.title}
       </h1>
-      <p className="mt-3 max-w-[54ch] text-[14px] leading-relaxed text-muted-foreground">
+      <p className="mt-2 max-w-[54ch] text-[13.5px] leading-relaxed text-muted-foreground">
         {journey.objective}
       </p>
 
-      <div className="mt-6 flex flex-wrap items-end gap-x-8 gap-y-4 border-t border-border pt-4">
+      <div className="mt-5 flex flex-wrap items-end gap-x-8 gap-y-3 border-t border-border pt-3">
         <div className="min-w-[15rem] flex-1">
           <div className="flex items-baseline justify-between gap-3">
             <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-muted-foreground">

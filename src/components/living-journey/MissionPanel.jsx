@@ -1,13 +1,22 @@
 import React from "react";
 import { ArrowRight, CheckCircle2, Clock, Info, Lock, MapPin, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { KindBadge, ProgressBar, RequiredBadge, StatusBadge } from "@/components/living-journey/MissionBadges";
+import { cn } from "@/lib/utils";
+import { KindBadge, RequiredBadge, StatusBadge } from "@/components/living-journey/MissionBadges";
 
 /**
  * The contextual mission panel: what the selected place in the world actually asks
  * for, and the one action that follows from it.
  */
-export default function MissionPanel({ row, mission, status, readOnly, onOpenMission, onReturnToCurrent }) {
+export default function MissionPanel({
+  row,
+  mission,
+  status,
+  readOnly,
+  onOpenMission,
+  onReturnToCurrent,
+  activeZoneId,
+}) {
   if (!mission) {
     return (
       <aside className="rounded-2xl border border-dashed border-border bg-card p-5 text-sm text-muted-foreground">
@@ -21,9 +30,16 @@ export default function MissionPanel({ row, mission, status, readOnly, onOpenMis
   // Which configured place this activity is mapped to, from the chapter's own zones.
   const zone =
     (row.chapter.hotspots || []).find((spot) => (spot.stepKeys || []).includes(mission.key)) || null;
+  // The place selected in the world and the place this activity sits in, said once.
+  const zoneIsSelected = !!zone && zone.id === activeZoneId;
 
   return (
-    <aside className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
+    <aside
+      className={cn(
+        "space-y-3 rounded-2xl border bg-card p-4 sm:p-5",
+        zoneIsSelected ? "border-[#0202ff]/40 ring-1 ring-[#0202ff]/15" : "border-border"
+      )}
+    >
       <div className="flex flex-wrap items-center gap-1.5">
         <KindBadge kind={mission.kind} />
         <RequiredBadge required={mission.required} />
@@ -44,20 +60,14 @@ export default function MissionPanel({ row, mission, status, readOnly, onOpenMis
           </span>
         ) : null}
         {zone && (
-          <span className="inline-flex items-center gap-1">
+          <span className={cn("inline-flex items-center gap-1", zoneIsSelected && "text-[#0202ff]")}>
             <MapPin className="h-3 w-3" /> {zone.label}
+            {zoneIsSelected && <span className="font-bold">· selected</span>}
           </span>
         )}
         <span className="inline-flex items-center gap-1">
           {row.progress.completed}/{row.progress.total} in this chapter
         </span>
-      </div>
-
-      <div className="space-y-1.5">
-        <ProgressBar value={row.progress.percent} tone={row.progress.complete ? "bg-emerald-500" : "bg-[#0202ff]"} />
-        <p className="text-[11px] text-muted-foreground">
-          Chapter progress · {row.progress.percent}%
-        </p>
       </div>
 
       {locked ? (

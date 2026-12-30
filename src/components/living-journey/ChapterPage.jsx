@@ -20,8 +20,8 @@ import { missionState, nextMission } from "@/lib/living-journey/progress";
  * Layout priority is the environment. The chapter's masthead is deliberately
  * short, the chapter rail is the only chrome above the world, and the world takes
  * roughly two thirds of the desktop content width with the contextual mission
- * panel beside it. On a narrow screen the next mission comes first and the world
- * follows it.
+ * panel beside it. On a narrow screen the world still comes first, so the
+ * environment is what opens the chapter.
  */
 export default function ChapterPage({
   row,
@@ -83,7 +83,7 @@ export default function ChapterPage({
         readOnly={locked}
       />
 
-      <header className="mx-auto max-w-[1400px] px-4 pt-4 sm:px-6 sm:pt-5">
+      <header className="mx-auto max-w-[1400px] px-4 pt-3 sm:px-6 sm:pt-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
@@ -167,11 +167,7 @@ export default function ChapterPage({
 
       <div className="mx-auto max-w-[1400px] space-y-4 px-4 py-4 sm:px-6">
         {showBriefing && !locked && (
-          <ChapterBriefing
-            chapter={chapter}
-            onStart={onDismissBriefing}
-            onSkip={onDismissBriefing}
-          />
+          <ChapterBriefing chapter={chapter} onDismiss={onDismissBriefing} />
         )}
 
         {missions.length === 0 ? (
@@ -188,7 +184,7 @@ export default function ChapterPage({
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)] lg:items-start">
-            <div className="order-2 min-w-0 lg:order-1">
+            <div className="order-1 min-w-0">
               {artworkFailed && (
                 <p className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold leading-snug text-amber-800">
                   This environment's artwork could not load, so the chapter is shown as a list. The
@@ -235,7 +231,7 @@ export default function ChapterPage({
               )}
             </div>
 
-            <div className="order-1 lg:order-2 lg:sticky lg:top-[8.5rem]">
+            <div className="order-2 lg:sticky lg:top-[8.5rem]">
               <MissionPanel
                 row={row}
                 mission={activeMission}
@@ -243,6 +239,7 @@ export default function ChapterPage({
                 readOnly={locked}
                 onOpenMission={onOpenMission}
                 onReturnToCurrent={onReturnToCurrent}
+                activeZoneId={zoneId}
               />
             </div>
           </div>

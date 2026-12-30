@@ -19,7 +19,7 @@ export default function TimefoldNow({ row, state, derived, onOpenChapter }) {
   const lastRow = derived.rows[derived.rows.length - 1] || null;
 
   return (
-    <section aria-labelledby="timefold-now" className="mx-auto max-w-[1200px] px-4 pt-9 sm:px-6">
+    <section aria-labelledby="timefold-now" className="mx-auto max-w-[1200px] px-4 pt-7 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0202ff]">Where you are</p>
@@ -43,7 +43,7 @@ export default function TimefoldNow({ row, state, derived, onOpenChapter }) {
           </h3>
           <p className="mt-2 max-w-[56ch] text-[13px] leading-relaxed text-muted-foreground">
             A milestone shown as empty has no activities configured, so there is nothing to start there
-            either. Review a closed chapter on the route below, or open one that is still ahead.
+            either. Review a closed chapter in the atlas below, or open one that is still ahead.
           </p>
           {lastRow && (
             <Button
@@ -72,7 +72,7 @@ function RecommendedChapter({ row, state, onOpenChapter }) {
 
   return (
     <article className="mt-4 overflow-hidden rounded-3xl border border-border bg-card shadow-[0_24px_70px_-46px_rgba(2,2,255,0.6)]">
-      <div className="relative h-[240px] overflow-hidden bg-slate-900 sm:h-[320px] lg:h-[380px]">
+      <div className="relative h-[212px] overflow-hidden bg-slate-900 sm:h-[264px] lg:h-[300px]">
         {world?.image ? (
           <img
             src={world.image}
@@ -87,7 +87,7 @@ function RecommendedChapter({ row, state, onOpenChapter }) {
         )}
         <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/55 to-black/15" />
 
-        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
+        <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur">
               <Sparkles className="h-2.5 w-2.5" /> Recommended now
@@ -97,7 +97,7 @@ function RecommendedChapter({ row, state, onOpenChapter }) {
             </span>
           </div>
 
-          <h3 className="mt-2.5 max-w-[24ch] text-[24px] font-extrabold leading-[1.08] tracking-tight text-white sm:text-[30px]">
+          <h3 className="mt-2 max-w-[24ch] text-[22px] font-extrabold leading-[1.08] tracking-tight text-white sm:text-[27px]">
             {row.chapter.label}
           </h3>
           <p className="mt-2 max-w-[52ch] text-[12.5px] leading-relaxed text-white/75 sm:text-[13px]">
