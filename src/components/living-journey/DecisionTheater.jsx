@@ -47,7 +47,10 @@ export default function DecisionTheater({ chapter, mission, status, onBack, onCo
   const [stage, setStage] = useState(0);
   const [capture, setCapture] = useState("");
   const Apply = APPLY[mission.kind] || TheaterApplyReading;
-  const world = worldFor("leadership_conversation");
+  // The chapter's configured scenario image frames the theater; where the
+  // presentation sets none, the chapter's own world does. The
+  // leadership-conversation image is scenario imagery only, never a role world.
+  const world = worldFor(chapter.scenarioWorldId || chapter.worldId || "leadership_conversation");
   const completed = status === "completed";
   const isLast = stage === STAGES.length - 1;
 
@@ -126,7 +129,9 @@ export default function DecisionTheater({ chapter, mission, status, onBack, onCo
             {stage === 0 && (
               <div className="mt-2 space-y-3">
                 <h2 className="text-base font-extrabold tracking-tight">What this mission asks</h2>
-                <p className="text-[13px] leading-relaxed text-muted-foreground">{mission.summary}</p>
+                {mission.summary && (
+                  <p className="text-[13px] leading-relaxed text-muted-foreground">{mission.summary}</p>
+                )}
 
                 <div className="rounded-xl border border-violet-200 bg-violet-50 p-3">
                   <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-violet-800">
@@ -243,12 +248,14 @@ export default function DecisionTheater({ chapter, mission, status, onBack, onCo
               <dt className="text-muted-foreground">Chapter</dt>
               <dd className="truncate font-semibold">{chapter.label}</dd>
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <dt className="text-muted-foreground">Time</dt>
-              <dd className="inline-flex items-center gap-1 font-semibold">
-                <Clock className="h-3 w-3" /> {mission.minutes} min
-              </dd>
-            </div>
+            {mission.minutes ? (
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-muted-foreground">Time</dt>
+                <dd className="inline-flex items-center gap-1 font-semibold">
+                  <Clock className="h-3 w-3" /> {mission.minutes} min
+                </dd>
+              </div>
+            ) : null}
             <div className="flex items-center justify-between gap-2">
               <dt className="text-muted-foreground">Commitment</dt>
               <dd className="font-semibold">{mission.required === false ? "Optional" : "Required"}</dd>

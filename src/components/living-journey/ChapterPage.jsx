@@ -42,9 +42,16 @@ export default function ChapterPage({
   // If the environment's artwork is missing or fails to load, the chapter falls
   // back to its list — the same missions, reachable and readable, nothing lost.
   const [artworkFailed, setArtworkFailed] = useState(false);
+  // Which configured place in the world is selected. Selection is presentation
+  // only: never part of the URL, and never a change to progress or the
+  // recommendation.
+  const [zoneId, setZoneId] = useState(null);
   useEffect(() => {
     setArtworkFailed(false);
+    setZoneId(null);
   }, [chapter.key]);
+
+  const selectedZone = (chapter.hotspots || []).find((zone) => zone.id === zoneId) || null;
 
   const activeMission =
     missions.find((m) => m.key === selectedMissionKey) ||
@@ -189,7 +196,8 @@ export default function ChapterPage({
                 <LivingWorld
                   row={row}
                   state={state}
-                  selectedMissionKey={activeMission?.key}
+                  selectedZoneId={zoneId}
+                  onSelectZone={(zone) => setZoneId(zone.id)}
                   onSelectMission={onSelectMission}
                   onArtworkUnavailable={() => {
                     setArtworkFailed(true);
@@ -204,6 +212,8 @@ export default function ChapterPage({
                   onSelectMission={onSelectMission}
                   onOpenMission={onOpenMission}
                   readOnly={locked}
+                  zone={selectedZone}
+                  onClearZone={() => setZoneId(null)}
                 />
               )}
             </div>
@@ -221,9 +231,9 @@ export default function ChapterPage({
           </div>
         )}
 
-        <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
-          {chapter.summary}
-        </p>
+        {chapter.summary && (
+          <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">{chapter.summary}</p>
+        )}
       </div>
     </div>
   );

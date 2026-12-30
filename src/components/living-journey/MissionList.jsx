@@ -16,10 +16,17 @@ export default function MissionList({
   onSelectMission,
   onOpenMission,
   readOnly,
+  zone,
+  onClearZone,
 }) {
-  const missions = row.chapter.missions || [];
+  const allMissions = row.chapter.missions || [];
+  // A selected place narrows the list to the activities mapped to it. Nothing is
+  // ever removed from the chapter — clearing the place brings the rest straight back.
+  const missions = zone
+    ? allMissions.filter((m) => (zone.stepKeys || []).includes(m.key))
+    : allMissions;
 
-  if (missions.length === 0) {
+  if (allMissions.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-border bg-card p-6 text-sm text-muted-foreground">
         {row.chapter.emptyNote || "This chapter has no activities configured."}
@@ -29,12 +36,31 @@ export default function MissionList({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between px-1">
-        <h3 className="text-sm font-extrabold tracking-tight">Chapter activities</h3>
-        <span className="text-[11px] font-semibold text-muted-foreground">
-          {row.progress.completed} of {row.progress.total} done
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        <h3 className="text-sm font-extrabold tracking-tight">
+          {zone ? zone.label : "Chapter activities"}
+        </h3>
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-semibold text-muted-foreground">
+            {row.progress.completed} of {row.progress.total} done
+          </span>
+          {zone && (
+            <button
+              type="button"
+              onClick={onClearZone}
+              className="text-[11px] font-semibold text-[#0202ff] underline-offset-2 hover:underline"
+            >
+              Show all
+            </button>
+          )}
+        </div>
       </div>
+
+      {zone && (
+        <p className="px-1 text-[11px] text-muted-foreground">
+          Showing {missions.length} of {allMissions.length} activities mapped to this place.
+        </p>
+      )}
 
       <ol className="space-y-2">
         {missions.map((mission, index) => {
@@ -62,12 +88,16 @@ export default function MissionList({
                       <StatusBadge status={status} />
                     </div>
                     <p className="mt-1.5 text-[13.5px] font-bold leading-snug">{mission.title}</p>
-                    <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-muted-foreground">
-                      {mission.summary}
-                    </p>
-                    <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-                      <Clock className="h-3 w-3" /> {mission.minutes} min
-                    </p>
+                    {mission.summary && (
+                      <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-muted-foreground">
+                        {mission.summary}
+                      </p>
+                    )}
+                    {mission.minutes ? (
+                      <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                        <Clock className="h-3 w-3" /> {mission.minutes} min
+                      </p>
+                    ) : null}
                   </div>
                 </div>
 

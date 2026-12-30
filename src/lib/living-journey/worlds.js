@@ -2,46 +2,55 @@
  * Living World environments for the Design Lab.
  *
  * A world is a reusable illustrated place a chapter stands in. Several chapters
- * may share one world and differ only in where their hotspots sit, so the world
- * stays a presentation asset and never carries journey logic.
+ * share one world and differ only in where their hotspots sit, so the world stays
+ * a presentation asset and never carries journey logic.
  *
- * `image` is the single swap point for the supplied asset kit: replace the URL
- * and the frame follows the new artwork's own aspect ratio (WorldArt reads it on
- * load), so hotspot percentages stay on the places they name.
- *
- * `aspect` is only the placeholder ratio used before an image loads, or when it
- * is missing entirely.
+ * These are the three original images, published to the app's own public asset
+ * storage at their original size (1672 × 941, 16:9). Nothing was regenerated or
+ * substituted. `WorldArt` reads the loaded image's own ratio, so the frame always
+ * matches the artwork exactly and a hotspot's percentage stays on the place it
+ * names.
  */
 export const WORLDS = {
   nursing_unit: {
     id: "nursing_unit",
     label: "Nursing unit",
     caption:
-      "The floor itself: patient rooms, the station, and the handover that starts every shift.",
+      "The floor itself: the reception, the offices and the lounge where a shift actually starts.",
     image:
-      "https://media.base44.com/images/public/69d4650b54be3dc79a1fd0b9/27e229bbd1f121d64c8092582f3657a3_generated_image.png",
-    aspect: "16 / 9",
-    sceneTone: "from-[#123039] via-[#0e2730] to-[#08161c]",
-    accent: "#7fd4c1",
+      "https://base44.app/api/apps/69d4650b54be3dc79a1fd0b9/files/mp/public/69d4650b54be3dc79a1fd0b9/67c3ac3661abe0f3a0dae63041b7073d_nurse-unit-world.png",
+    aspect: "1672 / 941",
+    width: 1672,
+    height: 941,
+    sceneTone: "from-[#1a1526] via-[#241f33] to-[#0d0a13]",
+    accent: "#b88fd5",
   },
   nursing_operations: {
     id: "nursing_operations",
     label: "Nursing operations",
     caption:
-      "Where the unit meets the hospital: staffing, flow, quality and the numbers behind the week.",
+      "Where the unit meets the hospital: staffing, flow, quality and the rooms those conversations happen in.",
     image:
-      "https://media.base44.com/images/public/69d4650b54be3dc79a1fd0b9/caa5b677cfcf2cb775fbbe25021d1ca4_generated_image.png",
-    aspect: "16 / 9",
-    sceneTone: "from-[#111e2f] via-[#152739] to-[#0a1320]",
-    accent: "#8fb8e8",
+      "https://base44.app/api/apps/69d4650b54be3dc79a1fd0b9/files/mp/public/69d4650b54be3dc79a1fd0b9/dad63e5b030288599901f33b4bb79f88_nurse-operations-world.png",
+    aspect: "1672 / 941",
+    width: 1672,
+    height: 941,
+    sceneTone: "from-[#171523] via-[#221d2e] to-[#0b0910]",
+    accent: "#c9a7d6",
   },
+  /**
+   * Scenario imagery only. This image frames the Decision Theater; it is not a
+   * navigable role world and has no hotspots of its own.
+   */
   leadership_conversation: {
     id: "leadership_conversation",
     label: "Leadership conversation",
     caption: "The room where the harder conversations actually happen.",
     image:
-      "https://media.base44.com/images/public/69d4650b54be3dc79a1fd0b9/c82ae42b434ad507e58455f38bc765d7_generated_image.png",
-    aspect: "16 / 9",
+      "https://base44.app/api/apps/69d4650b54be3dc79a1fd0b9/files/mp/public/69d4650b54be3dc79a1fd0b9/a23eb7f431159e44f5ed9559409e5e97_leadership-conversation.png",
+    aspect: "1672 / 941",
+    width: 1672,
+    height: 941,
     sceneTone: "from-[#1a1526] via-[#231a30] to-[#0d0a13]",
     accent: "#e0b78a",
   },

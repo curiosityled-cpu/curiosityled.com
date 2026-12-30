@@ -30,7 +30,9 @@ export default function ChapterRecap({ row, derived, nextRow, onOverview, onNext
               <CheckCircle2 className="h-3 w-3" /> Chapter complete
             </p>
             <h1 className="mt-2 text-2xl font-extrabold tracking-tight">{recap.title || row.chapter.label}</h1>
-            <p className="mt-2 max-w-[56ch] text-sm leading-relaxed text-emerald-900/80">{recap.body}</p>
+            {recap.body && (
+              <p className="mt-2 max-w-[56ch] text-sm leading-relaxed text-emerald-900/80">{recap.body}</p>
+            )}
           </div>
           <ProgressRing
             value={derived.progress.percent}
@@ -66,7 +68,7 @@ export default function ChapterRecap({ row, derived, nextRow, onOverview, onNext
           value={reflection}
           onChange={(e) => setReflection(e.target.value)}
           rows={3}
-          placeholder="What changed in how you lead this unit?"
+          placeholder={row.chapter.debriefPrompt || "What changed in how you lead this unit?"}
           className="mt-2.5 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0202ff]"
         />
       </div>

@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowRight, CheckCircle2, Clock, Info, Lock, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, Clock, Info, Lock, MapPin, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { KindBadge, ProgressBar, RequiredBadge, StatusBadge } from "@/components/living-journey/MissionBadges";
 
@@ -18,6 +18,9 @@ export default function MissionPanel({ row, mission, status, readOnly, onOpenMis
 
   const locked = status === "locked";
   const done = status === "completed";
+  // Which configured place this activity is mapped to, from the chapter's own zones.
+  const zone =
+    (row.chapter.hotspots || []).find((spot) => (spot.stepKeys || []).includes(mission.key)) || null;
 
   return (
     <aside className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
@@ -29,13 +32,22 @@ export default function MissionPanel({ row, mission, status, readOnly, onOpenMis
 
       <div>
         <h2 className="text-[17px] font-extrabold leading-tight tracking-tight">{mission.title}</h2>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">{mission.summary}</p>
+        {mission.summary && (
+          <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">{mission.summary}</p>
+        )}
       </div>
 
-      <div className="flex items-center gap-3 text-[11px] font-semibold text-muted-foreground">
-        <span className="inline-flex items-center gap-1">
-          <Clock className="h-3 w-3" /> {mission.minutes} min
-        </span>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-muted-foreground">
+        {mission.minutes ? (
+          <span className="inline-flex items-center gap-1">
+            <Clock className="h-3 w-3" /> {mission.minutes} min
+          </span>
+        ) : null}
+        {zone && (
+          <span className="inline-flex items-center gap-1">
+            <MapPin className="h-3 w-3" /> {zone.label}
+          </span>
+        )}
         <span className="inline-flex items-center gap-1">
           {row.progress.completed}/{row.progress.total} in this chapter
         </span>

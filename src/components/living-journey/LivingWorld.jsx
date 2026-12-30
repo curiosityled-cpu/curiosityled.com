@@ -6,10 +6,21 @@ import { worldFor } from "@/lib/living-journey/worlds";
 import { missionState } from "@/lib/living-journey/progress";
 
 /**
- * The chapter's environment. Hotspots are placed from the chapter's own config,
- * so one world can hold several different arrangements.
+ * The chapter's environment. Each configured zone is one place in the artwork
+ * holding that zone's steps, so one world can carry several different
+ * arrangements — and a chapter can share a world with another chapter.
+ *
+ * Every pin is its own button. Selecting a place narrows the chapter's mission
+ * list to the activities mapped to it; list mode is always the equivalent path.
  */
-export default function LivingWorld({ row, state, selectedMissionKey, onSelectMission, onArtworkUnavailable }) {
+export default function LivingWorld({
+  row,
+  state,
+  selectedZoneId,
+  onSelectZone,
+  onSelectMission,
+  onArtworkUnavailable,
+}) {
   const { chapter } = row;
   const world = worldFor(chapter.worldId);
   const missions = chapter.missions || [];
@@ -39,16 +50,40 @@ export default function LivingWorld({ row, state, selectedMissionKey, onSelectMi
         </div>
 
         {hotspots.map((hotspot, index) => {
-          const mission = missions.find((m) => m.key === hotspot.missionKey);
+          const zoneMissions = (hotspot.stepKeys || [])
+            .map((key) => missions.find((m) => m.key === key))
+            .filter(Boolean);
+          const states = zoneMissions.map((m) => missionState(row, m, state));
+
+          // A place reads complete when everything in it is done, locked when
+          // nothing in it can be opened yet, and available in between.
+          const zoneState =
+            states.length === 0
+              ? "locked"
+              : states.every((s) => s === "completed")
+                ? "completed"
+                : states.every((s) => s === "locked")
+                  ? "locked"
+                  : "available";
+
+          const primary =
+            zoneMissions.find((m) => missionState(row, m, state) === "available") ||
+            zoneMissions.find((m) => missionState(row, m, state) === "completed") ||
+            zoneMissions[0] ||
+            null;
+
           return (
             <WorldHotspot
               key={hotspot.id}
               hotspot={hotspot}
-              mission={mission}
+              mission={primary}
               index={index}
-              state={mission ? missionState(row, mission, state) : "locked"}
-              selected={selectedMissionKey === hotspot.missionKey}
-              onSelect={onSelectMission}
+              state={zoneState}
+              selected={selectedZoneId === hotspot.id}
+              onSelect={() => {
+                onSelectZone?.(hotspot);
+                if (primary) onSelectMission(primary.key);
+              }}
             />
           );
         })}
@@ -64,7 +99,7 @@ export default function LivingWorld({ row, state, selectedMissionKey, onSelectMi
 
       <p className="flex items-start gap-1.5 px-1 text-[11px] leading-snug text-muted-foreground">
         <Info className="mt-px h-3 w-3 shrink-0" />
-        Select a place to see its mission. Every mission is also in List mode.
+        Select a place to narrow the chapter's activities to it. Every activity is also in List mode.
       </p>
     </div>
   );

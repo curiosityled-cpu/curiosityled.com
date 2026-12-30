@@ -1,12 +1,13 @@
 /**
  * Derivation for the Living Journey Design Lab.
  *
- * The prototype keeps its own mock state (a set of completed mission keys) and
- * derives everything shown on screen from it. No live progress record is read
- * or written, and the derivation is pure, so a fixture can be reset at any time.
+ * Everything the prototype shows about progress is calculated from the fixture's
+ * own records plus the mock state in this tab. No count, percentage or
+ * recommendation is stored or hard-coded, so the numbers on screen can never
+ * drift from the data behind them.
  *
  * Presentation and progress stay separate:
- *   - the fixture holds what a journey *is* (sections, worlds, hotspots, copy)
+ *   - the fixture holds what a journey *is* (sections, steps, gates)
  *   - this module holds what a learner *has done* (mock completion)
  */
 
@@ -22,8 +23,9 @@ export function initialMockState(fixture) {
 }
 
 /**
- * A journey with no sections is still a journey. It becomes one implicit chapter
- * so every surface downstream has the same shape to render.
+ * A journey with no sections is still a journey. It becomes one virtual chapter
+ * so every surface downstream has the same shape to render — the fallback is a
+ * display grouping, never a new persisted section.
  */
 export function normalizeChapters(fixture) {
   if (!fixture) return [];
@@ -35,11 +37,10 @@ export function normalizeChapters(fixture) {
         label: "Journey steps",
         range: "No milestone sections",
         objective: fixture.journey?.objective || "",
-        summary:
-          "This journey has no milestone sections, so its steps stand in one continuous list.",
         worldId: null,
-        requires: [],
-        implicit: true,
+        virtual: true,
+        locked: false,
+        hotspots: [],
         missions: fixture.unsectionedMissions,
       },
     ];
@@ -67,7 +68,8 @@ export function chapterProgress(chapter, state) {
     requiredCompleted: doneRequired.length,
     percent,
     // A chapter closes when its required work is done. An optional activity left
-    // undone is a choice, not an incomplete chapter.
+    // undone is a choice, not an incomplete chapter. A section with nothing in it
+    // is empty, never complete.
     complete:
       missions.length > 0 &&
       (required.length ? doneRequired.length === required.length : doneAll.length === missions.length),
@@ -80,22 +82,26 @@ export function chapterProgress(chapter, state) {
  */
 export function deriveJourney(fixture, state) {
   const chapters = normalizeChapters(fixture);
-  const byKey = new Map(chapters.map((c) => [c.key, c]));
 
   const rows = chapters.map((chapter) => {
     const progress = chapterProgress(chapter, state);
-    const blockers = (chapter.requires || [])
-      .map((key) => byKey.get(key))
-      .filter((dep) => dep && !chapterProgress(dep, state).complete);
-    const locked = chapter.locked === true || blockers.length > 0;
     const empty = progress.total === 0;
-    return { chapter, progress, locked, empty, blockers };
+    // A chapter's gate is a source fact carried by the fixture, not something
+    // inferred from where the chapter sits in the list.
+    const locked = chapter.locked === true;
+    return { chapter, progress, locked, empty, blockers: [] };
   });
 
-  // The recommendation is the first chapter that can be worked on and is not
-  // finished. It is derived, never chosen: selecting a chapter cannot move it.
-  const recommendedKey =
-    (rows.find((r) => !r.locked && !r.empty && !r.progress.complete) || {}).chapter?.key || null;
+  // The resume recommendation is the one the source names. It only moves when the
+  // mock state actually closes it — selecting a chapter never changes it.
+  const suppliedKey = fixture?.recommendedSectionKey || null;
+  const suppliedRow = rows.find((r) => r.chapter.key === suppliedKey) || null;
+  const suppliedStillOpen =
+    !!suppliedRow && !suppliedRow.locked && !suppliedRow.empty && !suppliedRow.progress.complete;
+
+  const recommendedKey = suppliedStillOpen
+    ? suppliedKey
+    : (rows.find((r) => !r.locked && !r.empty && !r.progress.complete) || {}).chapter?.key || null;
 
   rows.forEach((row) => {
     row.status = row.locked
@@ -109,9 +115,7 @@ export function deriveJourney(fixture, state) {
             : "available";
 
     if (row.locked) {
-      row.gateReason = row.blockers.length
-        ? `Opens once ${row.blockers.map((b) => `“${b.label}”`).join(" and ")} ${row.blockers.length > 1 ? "are" : "is"} complete.`
-        : row.chapter.gateReason || "This chapter is not open yet.";
+      row.gateReason = row.chapter.gateReason || "This chapter is not open yet.";
     }
   });
 
@@ -122,6 +126,7 @@ export function deriveJourney(fixture, state) {
     chapters,
     rows,
     recommendedKey,
+    nextStepKey: fixture?.nextStepKey || null,
     rowFor: (key) => rows.find((r) => r.chapter.key === key) || null,
     progress: {
       percent: requiredTotal ? Math.round((requiredCompleted / requiredTotal) * 100) : 0,

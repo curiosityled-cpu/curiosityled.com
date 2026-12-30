@@ -24,7 +24,7 @@ export default function WorldHotspot({ hotspot, mission, state, selected, index,
       onClick={() => !locked && onSelect(mission.key)}
       aria-pressed={selected}
       aria-disabled={locked}
-      aria-label={`${mission.title} — ${style.label}${done ? ", complete" : locked ? ", locked" : ""}`}
+      aria-label={`${hotspot.label || mission.title} — ${style.label}${done ? ", complete" : locked ? ", locked" : ""}`}
       style={{ left: `${hotspot.x}%`, top: `${hotspot.y}%` }}
       className={cn(
         "group absolute z-20 -translate-x-1/2 -translate-y-1/2 rounded-full",

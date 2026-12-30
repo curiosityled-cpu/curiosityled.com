@@ -76,7 +76,10 @@ export default function LivingJourneyPreview() {
       ? (row.chapter.missions || []).find((m) => m.key === missionKey) || null
       : null;
   const showingRecap = !!row && recapKey === row.chapter.key && !missionKey;
-  const canLaunch = !!row && !row.locked && !!mission;
+  const missionStatus = row && mission ? missionState(row, mission, mock) : null;
+  // A locked activity inside an open chapter is still locked: neither the panel
+  // nor a pasted URL can open it.
+  const canLaunch = !!row && !!mission && missionStatus !== "locked";
   const index = row ? derived.rows.findIndex((r) => r.chapter.key === row.chapter.key) : -1;
 
   const withFixture = (path) => `${path}?fixture=${encodeURIComponent(fixture.id)}`;
@@ -193,7 +196,7 @@ export default function LivingJourneyPreview() {
         <DecisionTheater
           chapter={row.chapter}
           mission={mission}
-          status={missionState(row, mission, mock)}
+          status={missionStatus}
           onBack={() => navigate(chapterUrl(row.chapter.key))}
           onComplete={finishMission}
         />
@@ -206,7 +209,7 @@ export default function LivingJourneyPreview() {
           state={mock}
           mode={mode}
           onModeChange={setMode}
-          selectedMissionKey={selectedMissionKey}
+          selectedMissionKey={missionKey || selectedMissionKey}
           onSelectMission={setSelectedMissionKey}
           onOpenMission={openMission}
           onOverview={goOverview}

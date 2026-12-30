@@ -46,7 +46,11 @@ export default function JourneyOverview({ fixture, derived, state, onOpenChapter
               <ProgressRing
                 value={derived.progress.percent}
                 label="Journey progress"
-                sublabel={`${derived.progress.requiredCompleted} of ${derived.progress.requiredTotal} required activities`}
+                sublabel={
+                  derived.progress.requiredTotal
+                    ? `${derived.progress.requiredCompleted} of ${derived.progress.requiredTotal} required activities`
+                    : "No required activities"
+                }
               />
               <div className="text-sm">
                 <p className="font-semibold">
