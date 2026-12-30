@@ -11,11 +11,11 @@ import { nextMission, missionState } from "@/lib/living-journey/progress";
  * environment. This is the fold's centre: everything above is done, everything
  * below is not open yet.
  *
- * The recommendation here is the source's, and it is shown once. Any other
- * chapter that happens to be open sits underneath it, clearly second: opening
+ * The recommendation here is the source's, and it is shown once. Every other
+ * chapter — closed, open or not yet open — sits on the route below, so opening
  * one never moves the recommendation.
  */
-export default function TimefoldNow({ row, state, alsoOpen = [], derived, onOpenChapter }) {
+export default function TimefoldNow({ row, state, derived, onOpenChapter }) {
   const lastRow = derived.rows[derived.rows.length - 1] || null;
 
   return (
@@ -43,7 +43,7 @@ export default function TimefoldNow({ row, state, alsoOpen = [], derived, onOpen
           </h3>
           <p className="mt-2 max-w-[56ch] text-[13px] leading-relaxed text-muted-foreground">
             A milestone shown as empty has no activities configured, so there is nothing to start there
-            either. Review a closed chapter from Behind you, or read what the horizon holds.
+            either. Review a closed chapter on the route below, or open one that is still ahead.
           </p>
           {lastRow && (
             <Button
@@ -57,39 +57,6 @@ export default function TimefoldNow({ row, state, alsoOpen = [], derived, onOpen
         </div>
       )}
 
-      {alsoOpen.length > 0 && (
-        <div className="mt-3 rounded-2xl border border-border bg-card p-4">
-          <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
-            Also open now
-          </p>
-          <p className="mt-1 max-w-[58ch] text-[11.5px] leading-relaxed text-muted-foreground">
-            Open in this snapshot but not the recommended next step. Opening one changes nothing about
-            the recommendation above.
-          </p>
-          <ul className="mt-3 space-y-2">
-            {alsoOpen.map((other) => (
-              <li key={other.chapter.key}>
-                <button
-                  type="button"
-                  onClick={() => onOpenChapter(other.chapter.key)}
-                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-border px-3 py-2.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0202ff]"
-                >
-                  <span className="min-w-0">
-                    <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-                      {other.chapter.range}
-                    </span>
-                    <span className="mt-0.5 block truncate text-[13px] font-bold">{other.chapter.label}</span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-2 text-[11px] font-semibold text-muted-foreground">
-                    {other.progress.requiredCompleted}/{other.progress.requiredTotal}
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </section>
   );
 }
