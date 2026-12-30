@@ -24,19 +24,18 @@ export default function JourneyOverview({ fixture, derived, state, onOpenChapter
     null;
 
   return (
-    <div className="lj-atlas relative overflow-hidden px-5 pb-10 pt-11 sm:px-8 lg:px-12">
+    <div className="relative overflow-hidden px-5 pb-10 pt-11 sm:px-8 lg:px-12">
       {backdrop && (
         <>
           <img
             src={backdrop}
             alt=""
             aria-hidden
-            className="pointer-events-none absolute left-0 top-0 h-[1100px] w-full object-cover opacity-[0.55]"
+            className="pointer-events-none absolute left-0 top-0 h-[900px] w-full object-cover opacity-[0.14]"
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute left-0 top-0 h-[1100px] w-full"
-            style={{ backgroundImage: "linear-gradient(180deg, rgba(16,21,33,0.55), #101521 96%)" }}
+            className="pointer-events-none absolute left-0 top-0 h-[900px] w-full bg-gradient-to-b from-transparent via-background/60 to-background"
           />
         </>
       )}
@@ -52,7 +51,7 @@ export default function JourneyOverview({ fixture, derived, state, onOpenChapter
         />
 
         <p
-          className="lj-atlas-rise mt-6 max-w-[760px] text-[11px] leading-[1.6] tracking-[0.03em] text-[#7d8b9c]"
+          className="lj-atlas-rise mt-6 max-w-[760px] text-[12px] leading-relaxed text-muted-foreground"
           style={{ animationDelay: "1s" }}
         >
           Prototype note: progress, eligibility and completion in this Design Lab come from local

@@ -937,25 +937,13 @@ h4.text-xs {
 }
 
 /* ── Living Journey · Atlas of Becoming ─────────────────────────────────────
-   The Design Lab's chart is dark by design, so it carries its own palette
-   instead of the app's tokens: an ink field, a paper-white, a mint that marks
-   what is open, and a warm amber for the chapter the journey is asking for.
-   Motion is part of the chart — a rise as each region arrives, a halo that
-   breathes around the recommended stop, and one light pulse travelling the
-   route. Every one of them stops for anyone who asks for reduced motion.
+   The chart carries no palette of its own: surfaces, text, borders and accents
+   all come from the platform's tokens, so it reads as the rest of the app and
+   follows it into dark mode. Only the motion lives here — a rise as each region
+   arrives, a halo that breathes around the recommended stop, and one light
+   pulse travelling the route. Every one of them stops for anyone who asks for
+   reduced motion.
 ─────────────────────────────────────────────────────────────────────────── */
-.lj-atlas {
-  --lj-ink: #101521;
-  --lj-paper: #d8e4e8;
-  --lj-mint: #b4e0d5;
-  --lj-warm: #f4b88e;
-  --lj-line: #2a3347;
-  background-color: var(--lj-ink);
-  color: var(--lj-paper);
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-weight: 300;
-}
-
 .lj-atlas-rise {
   opacity: 0;
   animation: lj-atlas-rise 1s ease-out forwards;
@@ -992,10 +980,10 @@ h4.text-xs {
 @keyframes lj-atlas-halo {
   0%,
   100% {
-    box-shadow: 0 0 0 7px rgba(244, 184, 142, 0.12), 0 0 34px rgba(244, 184, 142, 0.3);
+    box-shadow: 0 0 0 6px rgba(2, 2, 255, 0.08), 0 0 26px rgba(2, 2, 255, 0.16);
   }
   50% {
-    box-shadow: 0 0 0 11px rgba(244, 184, 142, 0.06), 0 0 58px rgba(244, 184, 142, 0.55);
+    box-shadow: 0 0 0 10px rgba(2, 2, 255, 0.04), 0 0 44px rgba(2, 2, 255, 0.28);
   }
 }
 

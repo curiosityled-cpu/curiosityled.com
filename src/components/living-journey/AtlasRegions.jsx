@@ -14,30 +14,36 @@ export default function AtlasRegions({ derived }) {
 
   return (
     <div className="flex flex-col gap-7">
-      <div className="flex flex-col gap-1 text-[10px] uppercase tracking-[0.3em] text-[#B4E0D5]">
-        <span>Behind you</span>
-        <b className="text-[17px] font-light normal-case tracking-[0.08em] text-[#D8E4E8]">
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-600">
+          Behind you
+        </span>
+        <b className="text-[15px] font-semibold tracking-tight text-foreground">
           What you have already built
         </b>
-        <span className="max-w-[230px] text-[11px] normal-case tracking-[0.05em] text-[#9fb0b8]">
+        <span className="max-w-[230px] text-[12px] leading-relaxed text-muted-foreground">
           {progress.requiredCompleted} of {progress.requiredTotal} required activities complete ·{" "}
           {progress.chaptersComplete} of {progress.chaptersTotal} chapters closed
         </span>
       </div>
 
-      <div className="flex flex-col gap-1 text-[10px] uppercase tracking-[0.3em] text-[#F4B88E]">
-        <span>Where you are</span>
-        <b className="text-[17px] font-light normal-case tracking-[0.08em] text-[#D8E4E8]">
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0202ff]">
+          Where you are
+        </span>
+        <b className="text-[15px] font-semibold tracking-tight text-foreground">
           The chapter asking for you now
         </b>
       </div>
 
-      <div className="flex flex-col gap-1 text-[10px] uppercase tracking-[0.3em] text-[#9fb0b8]">
-        <span>On the horizon</span>
-        <b className="text-[17px] font-light normal-case tracking-[0.08em] text-[#D8E4E8]">
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          On the horizon
+        </span>
+        <b className="text-[15px] font-semibold tracking-tight text-foreground">
           What the year still holds
         </b>
-        <span className="max-w-[230px] text-[11px] normal-case tracking-[0.05em] text-[#9fb0b8]">
+        <span className="max-w-[230px] text-[12px] leading-relaxed text-muted-foreground">
           {ahead} {ahead === 1 ? "milestone" : "milestones"}
           {locked > 0 ? ` · ${locked} not open yet` : ""}
         </span>

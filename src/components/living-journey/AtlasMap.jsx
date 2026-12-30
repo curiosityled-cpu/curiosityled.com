@@ -26,11 +26,11 @@ export default function AtlasMap({ rows, derived, state, onOpenChapter }) {
   return (
     <section
       aria-label="Journey map"
-      className="lj-atlas-rise relative mt-6 overflow-hidden rounded-[28px] border border-[#2a3347] p-6 backdrop-blur-[6px] lg:p-8"
+      className="lj-atlas-rise relative mt-7 overflow-hidden rounded-2xl border border-border bg-card p-6 lg:p-8"
       style={{
         animationDelay: "0.4s",
-        background:
-          "radial-gradient(circle at 30% 30%, rgba(180,224,213,0.07), transparent 55%), rgba(20,28,44,0.72)",
+        backgroundImage:
+          "radial-gradient(circle at 25% 12%, rgba(2,2,255,0.045), transparent 55%)",
       }}
     >
       <svg
@@ -42,8 +42,8 @@ export default function AtlasMap({ rows, derived, state, onOpenChapter }) {
         <path
           d={ATLAS_PATH}
           fill="none"
-          stroke="#3a475c"
-          strokeWidth="1.2"
+          stroke="hsl(var(--border))"
+          strokeWidth="1.5"
           strokeDasharray="3 7"
           vectorEffect="non-scaling-stroke"
         />
@@ -51,14 +51,14 @@ export default function AtlasMap({ rows, derived, state, onOpenChapter }) {
           <path
             d={pulse}
             fill="none"
-            stroke="#B4E0D5"
+            stroke="currentColor"
             strokeWidth="2.5"
             strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
-            className="lj-atlas-pulse"
+            className="lj-atlas-pulse text-[#0202ff]"
           />
         )}
-        {anchor && <circle cx={anchor[0]} cy={anchor[1]} r="0.5" fill="#F4B88E" />}
+        {anchor && <circle cx={anchor[0]} cy={anchor[1]} r="0.5" fill="#0202ff" />}
       </svg>
 
       <div className="relative">
@@ -66,15 +66,17 @@ export default function AtlasMap({ rows, derived, state, onOpenChapter }) {
           <AtlasRegions derived={derived} />
 
           {alsoOpen.length > 0 && (
-            <div className="mt-7 rounded-2xl border border-[#2a3347] bg-[#101521]/80 p-3.5">
-              <p className="text-[10px] uppercase tracking-[0.24em] text-[#B4E0D5]">Also open now</p>
+            <div className="mt-7 rounded-xl border border-border bg-muted/40 p-3.5">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                Also open now
+              </p>
               <ul className="mt-2 space-y-1.5">
                 {alsoOpen.map((row) => (
                   <li key={row.chapter.key}>
                     <button
                       type="button"
                       onClick={() => onOpenChapter(row.chapter.key)}
-                      className="w-full text-left text-[11px] leading-[1.5] tracking-[0.03em] text-[#9fb0b8] transition-colors duration-200 hover:text-[#D8E4E8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B4E0D5]"
+                      className="w-full text-left text-[12.5px] leading-relaxed text-foreground transition-colors duration-200 hover:text-[#0202ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0202ff] focus-visible:ring-offset-2"
                     >
                       {row.chapter.range} · {row.chapter.label}
                     </button>
