@@ -217,8 +217,6 @@ export default function ChapterPage({
                   row={themedRow}
                   state={state}
                   selectedZoneId={zoneId}
-                  selectedMissionKey={activeMission?.key}
-                  recommendedMissionKey={nextMission(row, state)?.key || null}
                   onSelectZone={(zone) => setZoneId(zone.id)}
                   onSelectMission={onSelectMission}
                   onArtworkUnavailable={() => {

@@ -7,7 +7,6 @@ import DestinationPanel from "@/components/living-journey/DestinationPanel";
 import OverviewList from "@/components/living-journey/OverviewList";
 import MobileWorldDeck from "@/components/living-journey/MobileWorldDeck";
 import StoryPortal from "@/components/living-journey/StoryPortal";
-import MotionToggle from "@/components/living-journey/MotionToggle";
 import { CHIP_TONE, destinationCopy } from "@/lib/living-journey/destinationCopy";
 import { buildWorld, groupForChapter, slotForChapter, syntheticRows } from "@/lib/living-journey/worldPlacement";
 import { routeBetween, spineFor, toPathD } from "@/lib/living-journey/livingPath";
@@ -285,7 +284,6 @@ export default function JourneyOverview({
                   <Compass className="h-3 w-3" />
                   Place shows the order of the year, never permission.
                 </span>
-                <MotionToggle tone="light" className="ml-auto" />
               </div>
             </div>
 
