@@ -12,6 +12,8 @@ import MissionPanel from "@/components/living-journey/MissionPanel";
 import { missionState, nextMission } from "@/lib/living-journey/progress";
 import { chapterWorldFor, withChapterZones } from "@/lib/living-journey/chapterWorld";
 import SpatialChapterWorld from "@/components/living-journey/spatial/SpatialChapterWorld";
+import AtlasChapterWorld from "@/components/living-journey/atlas/AtlasChapterWorld";
+import { ATLAS_THEME_ID, atlasChapterFor } from "@/lib/living-journey/atlas/scene";
 import { currentViewport, spatialChapterFor } from "@/lib/living-journey/spatial/plan";
 import { preloadEnvironment } from "@/lib/living-journey/spatial/environments";
 
@@ -61,20 +63,28 @@ export default function ChapterPage({
     [row, themeId, chapterPlate]
   );
 
+  // Galactic Odyssey draws the chapter as a planetary surface generated from its
+  // own key. The six other themes are untouched and keep their existing view.
+  const atlas = useMemo(
+    () => (themeId === ATLAS_THEME_ID ? atlasChapterFor(row, { viewport: currentViewport() }) : null),
+    [row, themeId]
+  );
+
   const chapterWorld = useMemo(
-    () => (spatial ? null : chapterWorldFor(row, derived.rows, themeId)),
-    [row, derived.rows, themeId, spatial]
+    () => (spatial || atlas ? null : chapterWorldFor(row, derived.rows, themeId)),
+    [row, derived.rows, themeId, spatial, atlas]
   );
 
   // Activity pins are derived from this chapter's own activities, so the geometry
   // is never borrowed from another world's coordinates.
   const themedRow = useMemo(() => {
+    if (atlas) return withChapterZones(row, atlas.hotspots);
     if (spatial) return withChapterZones(row, spatial.hotspots);
     return chapterWorld ? withChapterZones(row, chapterWorld.zones) : row;
-  }, [row, chapterWorld, spatial]);
+  }, [row, chapterWorld, spatial, atlas]);
 
   const hotspots = themedRow.chapter.hotspots || [];
-  const hasWorld = !!spatial || !!chapterWorld?.template?.image;
+  const hasWorld = !!atlas || !!spatial || !!chapterWorld?.template?.image;
 
   // Warm the plate the learner is most likely to open next, so travel does not
   // wait on the network. It never blocks navigation.
@@ -232,7 +242,19 @@ export default function ChapterPage({
                 </p>
               )}
 
-              {worldMode && spatial ? (
+              {worldMode && atlas ? (
+                <AtlasChapterWorld
+                  key={chapter.key}
+                  plan={atlas}
+                  row={row}
+                  state={state}
+                  selectedZoneId={zoneId}
+                  onSelectZone={(pin) => setZoneId(pin.id)}
+                  onSelectMission={onSelectMission}
+                  onOpenMission={onOpenMission}
+                  onOverview={onOverview}
+                />
+              ) : worldMode && spatial ? (
                 <SpatialChapterWorld
                   key={chapter.key}
                   plan={spatial}

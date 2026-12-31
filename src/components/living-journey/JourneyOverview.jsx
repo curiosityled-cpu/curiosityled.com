@@ -11,6 +11,8 @@ import { CHIP_TONE, destinationCopy } from "@/lib/living-journey/destinationCopy
 import { buildWorld, groupForChapter, slotForChapter, syntheticRows } from "@/lib/living-journey/worldPlacement";
 import { routeBetween, spineFor, toPathD } from "@/lib/living-journey/livingPath";
 import { worldTemplateFor } from "@/lib/living-journey/worldTemplates";
+import AtlasJourneyOverview from "@/components/living-journey/atlas/AtlasJourneyOverview";
+import { ATLAS_THEME_ID } from "@/lib/living-journey/atlas/scene";
 
 /**
  * The Living Atlas.
@@ -213,6 +215,26 @@ export default function JourneyOverview({
     const timer = window.setTimeout(() => setFlashKey(null), 1400);
     return () => window.clearTimeout(timer);
   }, [derived.rows, reduceMotion]);
+
+  // Galactic Odyssey is drawn by the Living Atlas engine: the journey is a star
+  // system rather than a plate with pins. It is another presentation of the same
+  // rows, so progress, eligibility and the recommendation are untouched.
+  if (template?.id === ATLAS_THEME_ID) {
+    return (
+      <AtlasJourneyOverview
+        fixture={fixture}
+        derived={derived}
+        state={state}
+        themeId={themeId}
+        layoutCount={layoutCount}
+        initialSelectedKey={initialSelectedKey}
+        onSelectionChange={onSelectionChange}
+        onOpenChapter={onOpenChapter}
+        mode={mode}
+        onModeChange={setMode}
+      />
+    );
+  }
 
   return (
     <div className="pb-10">
