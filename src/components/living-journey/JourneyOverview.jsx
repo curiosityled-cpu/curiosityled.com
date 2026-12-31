@@ -1,48 +1,281 @@
-import React from "react";
-import TimefoldMasthead from "@/components/living-journey/TimefoldMasthead";
-import TimefoldNow from "@/components/living-journey/TimefoldNow";
-import JourneyAtlas from "@/components/living-journey/JourneyAtlas";
+import React, { useEffect, useMemo, useState } from "react";
+import { useReducedMotion } from "framer-motion";
+import { Compass, Info } from "lucide-react";
+import JourneyMasthead from "@/components/living-journey/JourneyMasthead";
+import LivingWorldCanvas from "@/components/living-journey/LivingWorldCanvas";
+import DestinationPanel from "@/components/living-journey/DestinationPanel";
+import OverviewList from "@/components/living-journey/OverviewList";
+import MobileWorldDeck from "@/components/living-journey/MobileWorldDeck";
+import StoryPortal from "@/components/living-journey/StoryPortal";
+import { CHIP_TONE, destinationCopy } from "@/lib/living-journey/destinationCopy";
+import { buildWorld, groupForChapter, slotForChapter, syntheticRows } from "@/lib/living-journey/worldPlacement";
+import { worldTemplateFor } from "@/lib/living-journey/worldTemplates";
 
 /**
- * Timefold — the journey read as a landscape of destinations rather than a list.
+ * The Living Atlas.
  *
- * The masthead states where the year stands, the recommendation stands in its own
- * environment as the one place asking for you now, and beneath it the whole
- * journey is drawn as a single atlas: every chapter a window into its own ground,
- * sized and placed so the year can be read in one look.
+ * One world, every chapter standing in it as a place, and a panel that answers
+ * "what is here and what do I do next". Selection and recommendation are separate:
+ * exploring never moves the recommendation, and nothing here changes progress.
  *
- * Every configured chapter appears exactly once in the atlas, so the atlas is the
- * navigation across the whole journey. Opening any of them — a closed one, an open
- * one, a locked preview — changes nothing about progress, eligibility or the
- * recommendation.
+ * Placement is presentation only. A chapter's availability still comes from its own
+ * gate in the fixture, so a place may sit before another and still be closed.
  */
-export default function JourneyOverview({ fixture, derived, state, onOpenChapter, onPreviewChapter }) {
-  const recommendedRow = derived.rowFor(derived.recommendedKey);
+const compactViewport = () =>
+  typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches;
+
+const LEGEND = [
+  { tone: "completed", label: "Closed" },
+  { tone: "current", label: "Where you are" },
+  { tone: "available", label: "Open" },
+  { tone: "locked", label: "Not open yet" },
+  { tone: "empty", label: "No activities" },
+];
+
+const FALLBACK_NOTICE = {
+  "no-template": "No theme is selected, so the journey is shown as a list. Choosing a theme in the Design Lab draws it as a world.",
+  "no-artwork": "This theme has no artwork available, so the journey is shown as a list.",
+  "no-regions": "This theme has no calibrated places yet, so the journey is shown as a list.",
+  "no-chapters": "This journey has no chapters configured, so there is nowhere to place a destination.",
+};
+
+export default function JourneyOverview({
+  fixture,
+  derived,
+  state,
+  themeId,
+  layoutCount,
+  onOpenChapter,
+}) {
+  const reduceMotion = useReducedMotion();
+  const template = worldTemplateFor(themeId);
+
+  const isLayoutTest = layoutCount !== undefined && layoutCount !== null;
+  const rows = useMemo(
+    () => (isLayoutTest ? syntheticRows(derived.rows, layoutCount) : derived.rows),
+    [derived.rows, layoutCount, isLayoutTest]
+  );
+
+  const world = useMemo(() => buildWorld(rows, template), [rows, template]);
+  const firstKey = rows[0]?.chapter.key || null;
+
+  const [selectedKey, setSelectedKey] = useState(() => derived.recommendedKey || firstKey);
+  const [mode, setMode] = useState(() => (compactViewport() ? "list" : "world"));
+  const [artworkFailed, setArtworkFailed] = useState(false);
+  const [portal, setPortal] = useState(null);
+
+  // A different journey or a layout test: keep the same chapter selected when it
+  // still exists, otherwise fall back to the recommendation.
+  useEffect(() => {
+    if (!rows.some((row) => row.chapter.key === selectedKey)) {
+      setSelectedKey(derived.recommendedKey && rows.some((r) => r.chapter.key === derived.recommendedKey)
+        ? derived.recommendedKey
+        : firstKey);
+    }
+  }, [rows, selectedKey, derived.recommendedKey, firstKey]);
+
+  useEffect(() => {
+    setArtworkFailed(false);
+  }, [template?.id]);
+
+  const group = world.ok ? groupForChapter(world, selectedKey) : null;
+  const entry = world.ok ? slotForChapter(world, selectedKey) : null;
+  const selectedRow = entry?.row || rows.find((row) => row.chapter.key === selectedKey) || null;
+  const isCurrent = !!selectedRow && selectedRow.chapter.key === derived.recommendedKey;
+  const copy = selectedRow ? destinationCopy(selectedRow, isCurrent, state) : null;
+
+  const worldMode = mode === "world" && world.ok && !artworkFailed;
+
+  const selectChapter = (key) => setSelectedKey(key);
+
+  const returnToCurrent = () => {
+    if (derived.recommendedKey) setSelectedKey(derived.recommendedKey);
+  };
+
+  /**
+   * Entering is one explicit action. Navigation is scheduled first, so a failed or
+   * unavailable animation can never keep the learner out of the chapter.
+   */
+  const enterChapter = (key) => {
+    if (isLayoutTest) return;
+    const target = key || selectedKey;
+    if (!target) return;
+    const placed = slotForChapter(world, target);
+    const go = () => onOpenChapter(target);
+
+    if (reduceMotion || !world.ok || !placed) {
+      go();
+      return;
+    }
+
+    window.setTimeout(go, 160);
+    try {
+      setPortal({ image: template.image, x: placed.slot.x, y: placed.slot.y });
+      window.setTimeout(() => setPortal(null), 320);
+    } catch {
+      // The portal is decoration; navigation is already scheduled.
+    }
+  };
+
+  const enterNote = isLayoutTest
+    ? "Layout test: these destinations are synthetic repeats for checking composition. Entering is disabled."
+    : null;
+
+  const groupIndex = group ? world.groups.findIndex((g) => g.index === group.index) : 0;
+  const prevGroup = world.ok && groupIndex > 0 ? world.groups[groupIndex - 1] : null;
+  const nextGroup = world.ok && groupIndex < world.groups.length - 1 ? world.groups[groupIndex + 1] : null;
 
   return (
     <div className="pb-10">
-      <TimefoldMasthead fixture={fixture} derived={derived} />
-
-      <TimefoldNow
-        row={recommendedRow}
-        state={state}
+      <JourneyMasthead
+        fixture={fixture}
         derived={derived}
-        onOpenChapter={onOpenChapter}
+        mode={mode}
+        onModeChange={setMode}
+        canShowWorld={world.ok}
+        themeLabel={template?.label || "Neutral"}
       />
 
-      <JourneyAtlas
-        rows={derived.rows}
-        state={state}
-        recommendedKey={derived.recommendedKey}
-        onOpenChapter={onOpenChapter}
-        onPreviewChapter={onPreviewChapter}
-      />
+      <p className="sr-only" aria-live="polite">
+        {selectedRow
+          ? `Selected ${selectedRow.chapter.label}. ${copy.chip}. ${copy.detail}.`
+          : "No destination selected."}
+      </p>
 
-      <p className="mx-auto mt-8 max-w-[1200px] px-4 text-[11px] leading-relaxed text-muted-foreground sm:px-6">
+      {isLayoutTest && (
+        <div className="mx-auto mt-3 max-w-[1400px] px-4 sm:px-6">
+          <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11.5px] font-semibold leading-snug text-amber-800">
+            <Info className="mt-px h-3.5 w-3.5 shrink-0" />
+            Layout test · {layoutCount} synthetic destinations. Fixtures, progress and eligibility are
+            untouched and no chapter can be entered from here.
+          </p>
+        </div>
+      )}
+
+      {!world.ok && (
+        <div className="mx-auto mt-3 max-w-[1400px] px-4 sm:px-6">
+          <p className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-[11.5px] leading-snug text-muted-foreground">
+            <Info className="mt-px h-3.5 w-3.5 shrink-0" />
+            {FALLBACK_NOTICE[world.reason] || "This journey is shown as a list."}
+          </p>
+        </div>
+      )}
+
+      {worldMode ? (
+        <section className="mx-auto mt-3 max-w-[1400px] px-4 sm:px-6" aria-label="Living World">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_23rem]">
+            <div className="order-1 min-w-0">
+              <div className="hidden lg:block">
+                <LivingWorldCanvas
+                  template={template}
+                  group={group}
+                  state={state}
+                  selectedKey={selectedKey}
+                  recommendedKey={derived.recommendedKey}
+                  onSelect={selectChapter}
+                  onArtworkError={() => setArtworkFailed(true)}
+                />
+              </div>
+
+              <div className="lg:hidden">
+                <MobileWorldDeck
+                  template={template}
+                  group={group}
+                  state={state}
+                  selectedKey={selectedKey}
+                  recommendedKey={derived.recommendedKey}
+                  onSelect={selectChapter}
+                  onReturnToCurrent={returnToCurrent}
+                >
+                  <DestinationPanel
+                    row={selectedRow}
+                    state={state}
+                    isCurrent={isCurrent}
+                    place={entry?.slot.place || entry?.slot.label}
+                    onEnter={enterChapter}
+                    onReturnToCurrent={returnToCurrent}
+                    enterDisabled={isLayoutTest}
+                    enterNote={enterNote}
+                  />
+                </MobileWorldDeck>
+              </div>
+
+              {/* More chapters than the world holds: pages over the same artwork. */}
+              {world.groups.length > 1 && (
+                <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-2.5 py-1.5">
+                  <button
+                    type="button"
+                    onClick={() => prevGroup && selectChapter(prevGroup.slots[0].row.chapter.key)}
+                    disabled={!prevGroup}
+                    className="inline-flex h-9 items-center rounded-lg px-2 text-[11.5px] font-semibold text-muted-foreground hover:text-foreground disabled:opacity-40"
+                  >
+                    Previous places
+                  </button>
+                  <p className="text-[11px] font-semibold text-muted-foreground">{group?.label}</p>
+                  <button
+                    type="button"
+                    onClick={() => nextGroup && selectChapter(nextGroup.slots[0].row.chapter.key)}
+                    disabled={!nextGroup}
+                    className="inline-flex h-9 items-center rounded-lg px-2 text-[11.5px] font-semibold text-muted-foreground hover:text-foreground disabled:opacity-40"
+                  >
+                    Next places
+                  </button>
+                </div>
+              )}
+
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
+                {LEGEND.map((item) => (
+                  <span
+                    key={item.tone}
+                    className="flex items-center gap-1.5 text-[10.5px] font-semibold text-muted-foreground"
+                  >
+                    <span className={`h-2.5 w-2.5 rounded-full border ${CHIP_TONE[item.tone]}`} />
+                    {item.label}
+                  </span>
+                ))}
+                <span className="flex items-center gap-1.5 text-[10.5px] text-muted-foreground">
+                  <Compass className="h-3 w-3" />
+                  Place shows the order of the year, never permission.
+                </span>
+              </div>
+            </div>
+
+            <div className="order-2 hidden lg:sticky lg:top-[7.5rem] lg:block">
+              <DestinationPanel
+                row={selectedRow}
+                state={state}
+                isCurrent={isCurrent}
+                place={entry?.slot.place || entry?.slot.label}
+                onEnter={enterChapter}
+                onReturnToCurrent={returnToCurrent}
+                enterDisabled={isLayoutTest}
+                enterNote={enterNote}
+              />
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="mt-3" aria-label="Journey chapters">
+          <OverviewList
+            rows={rows}
+            state={state}
+            selectedKey={selectedKey}
+            recommendedKey={derived.recommendedKey}
+            onSelect={selectChapter}
+            onEnter={enterChapter}
+            enterDisabled={isLayoutTest}
+            enterNote={enterNote}
+          />
+        </section>
+      )}
+
+      <p className="mx-auto mt-6 max-w-[1400px] px-4 text-[11px] leading-relaxed text-muted-foreground sm:px-6">
         Prototype note: progress, eligibility and completion in this Design Lab come from local synthetic
         fixtures. Nothing here reads or writes a learner record, and no award, certificate or backend
         command is triggered.
       </p>
+
+      <StoryPortal portal={portal} />
     </div>
   );
 }

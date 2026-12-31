@@ -8,6 +8,7 @@ import ChapterRecap from "@/components/living-journey/ChapterRecap";
 import DecisionTheater from "@/components/living-journey/DecisionTheater";
 import { FIXTURES, fixtureById, primaryFixture } from "@/lib/living-journey/fixtures";
 import { loadMockState, saveMockState } from "@/lib/living-journey/sessionMock";
+import { DEFAULT_THEME_ID, THEME_OPTIONS } from "@/lib/living-journey/worldTemplates";
 import {
   deriveJourney,
   initialMockState,
@@ -44,6 +45,11 @@ export default function LivingJourneyPreview() {
   const { chapterKey, missionKey } = useParams();
   const [searchParams] = useSearchParams();
   const requestedFixture = searchParams.get("fixture");
+  // Presentation only: which Living World the overview is drawn in, and an optional
+  // synthetic chapter count for checking the composition. Neither touches progress.
+  const themeId = searchParams.get("theme") || DEFAULT_THEME_ID;
+  const layoutParam = searchParams.get("labLayout");
+  const layoutCount = layoutParam === null ? undefined : Number(layoutParam);
 
   const fixture = useMemo(
     () => fixtureById(requestedFixture || primaryFixture().id),
@@ -82,9 +88,18 @@ export default function LivingJourneyPreview() {
   const canLaunch = !!row && !!mission && missionStatus !== "locked";
   const index = row ? derived.rows.findIndex((r) => r.chapter.key === row.chapter.key) : -1;
 
-  const withFixture = (path) => `${path}?fixture=${encodeURIComponent(fixture.id)}`;
-  const overviewUrl = withFixture(BASE);
-  const chapterUrl = (key) => withFixture(`${BASE}/${key}`);
+  // The URL carries the fixture, the theme and any layout test, so refresh,
+  // back/forward and a pasted link all land in the same place.
+  const withParams = (path, overrides = {}) => {
+    const params = new URLSearchParams();
+    params.set("fixture", overrides.fixture ?? fixture.id);
+    params.set("theme", overrides.theme ?? themeId);
+    const layout = overrides.layout === undefined ? layoutCount : overrides.layout;
+    if (layout !== undefined && layout !== null) params.set("labLayout", String(layout));
+    return `${path}?${params.toString()}`;
+  };
+  const overviewUrl = withParams(BASE);
+  const chapterUrl = (key) => withParams(`${BASE}/${key}`);
 
   const openChapter = (key) => navigate(chapterUrl(key));
   const openMission = (key) => row && navigate(`${chapterUrl(row.chapter.key)}/${key}`);
@@ -96,7 +111,9 @@ export default function LivingJourneyPreview() {
     if (derived.recommendedKey) openChapter(derived.recommendedKey);
     else goOverview();
   };
-  const changeFixture = (id) => navigate(`${BASE}?fixture=${encodeURIComponent(id)}`);
+  const changeFixture = (id) => navigate(withParams(BASE, { fixture: id }));
+  const changeTheme = (id) => navigate(withParams(BASE, { theme: id }));
+  const changeLayout = (value) => navigate(withParams(BASE, { layout: value === "" ? null : Number(value) }));
   const resetFixture = () => {
     const fresh = initialMockState(fixture);
     setMock(fresh);
@@ -135,6 +152,11 @@ export default function LivingJourneyPreview() {
         fixtureId={fixture.id}
         onFixtureChange={changeFixture}
         onReset={resetFixture}
+        themes={THEME_OPTIONS}
+        themeId={themeId}
+        onThemeChange={changeTheme}
+        layoutValue={layoutCount === undefined ? "" : String(layoutCount)}
+        onLayoutChange={changeLayout}
       />
 
       {!chapterKey && (
@@ -142,8 +164,9 @@ export default function LivingJourneyPreview() {
           fixture={fixture}
           derived={derived}
           state={mock}
+          themeId={themeId}
+          layoutCount={layoutCount}
           onOpenChapter={openChapter}
-          onPreviewChapter={openChapter}
         />
       )}
 

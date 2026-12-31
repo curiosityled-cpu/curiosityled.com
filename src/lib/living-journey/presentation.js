@@ -28,11 +28,17 @@ export const PRESENTATION = {
   journeyKey: JOURNEY_KEY,
   defaultView: "chapter",
   fallbackView: "list",
+  // Presentation only: which Living World overview the journey opens in. It is a
+  // Design Lab choice, not a stored setting, and never affects a chapter's gate.
+  overviewThemeId: "care-ecosystem",
 
   chapters: [
     {
       sourceSectionKey: "example-week-1",
       order: 1,
+      // A place in the overview world. Unknown to a theme, it falls back to the
+      // next free region — never to a duplicated one.
+      destinationSlot: "reception",
       sourceLabel: "First week",
       displayTitle: "The Foundation",
       objective: "Build relationships, understand expectations and orient to the unit.",
@@ -59,6 +65,7 @@ export const PRESENTATION = {
     {
       sourceSectionKey: "example-day-30",
       order: 2,
+      destinationSlot: "station",
       sourceLabel: "Day 30",
       displayTitle: "Finding Your Rhythm",
       objective: "Establish staffing rhythms, team routines and service-line relationships.",
@@ -81,6 +88,7 @@ export const PRESENTATION = {
     {
       sourceSectionKey: "example-day-60",
       order: 3,
+      destinationSlot: "consult",
       sourceLabel: "Day 60",
       displayTitle: "Taking Ownership",
       objective: "Use operational insight to prioritize improvement and clarify next actions.",
@@ -99,6 +107,7 @@ export const PRESENTATION = {
     {
       sourceSectionKey: "example-day-90",
       order: 4,
+      destinationSlot: "ward",
       sourceLabel: "Day 90",
       displayTitle: "Leading with Confidence",
       objective: "Practice accountability, performance coaching and sound conversations.",
@@ -117,6 +126,7 @@ export const PRESENTATION = {
     {
       sourceSectionKey: "example-day-180",
       order: 5,
+      destinationSlot: "imaging",
       sourceLabel: "Day 180",
       displayTitle: "Expanding Your Influence",
       objective: "Collaborate across functions and expand your organizational influence.",
@@ -135,6 +145,7 @@ export const PRESENTATION = {
     {
       sourceSectionKey: "example-day-365",
       order: 6,
+      destinationSlot: "theatre",
       sourceLabel: "Day 365",
       displayTitle: "The Next Horizon",
       objective: "Review evidence, reflect on growth and identify your next horizon.",

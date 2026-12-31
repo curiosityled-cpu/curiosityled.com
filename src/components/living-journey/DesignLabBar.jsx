@@ -4,10 +4,35 @@ import { ArrowLeft, FlaskConical, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 /**
- * The Design Lab's own chrome: which synthetic journey is loaded, and the way out.
- * Deliberately small — it is a testing control, not part of the learner experience.
+ * The Design Lab's own chrome: which synthetic journey is loaded, which world it is
+ * drawn in, and the way out. Deliberately small — it is a testing control, not part
+ * of the learner experience.
+ *
+ * The theme and layout controls are presentation-only. Switching either one changes
+ * no fixture, no progress and no gate.
  */
-export default function DesignLabBar({ fixtures, fixtureId, onFixtureChange, onReset, disabled }) {
+const LAYOUT_OPTIONS = [
+  ["", "Layout test: off"],
+  ["0", "Layout test: 0 chapters"],
+  ["1", "Layout test: 1 chapter"],
+  ["3", "Layout test: 3 chapters"],
+  ["6", "Layout test: 6 chapters"],
+  ["10", "Layout test: 10 chapters"],
+  ["20", "Layout test: 20 chapters"],
+];
+
+export default function DesignLabBar({
+  fixtures,
+  fixtureId,
+  onFixtureChange,
+  onReset,
+  disabled,
+  themes,
+  themeId,
+  onThemeChange,
+  layoutValue,
+  onLayoutChange,
+}) {
   const navigate = useNavigate();
   const fixture = fixtures.find((f) => f.id === fixtureId);
 
@@ -54,6 +79,46 @@ export default function DesignLabBar({ fixtures, fixtureId, onFixtureChange, onR
               );
             })}
           </select>
+
+          {themes && (
+            <>
+              <label htmlFor="lj-theme" className="sr-only">
+                Living World theme
+              </label>
+              <select
+                id="lj-theme"
+                value={themeId}
+                disabled={disabled}
+                onChange={(e) => onThemeChange(e.target.value)}
+                title="Presentation only: the world this journey is drawn in. Progress and gates are unchanged."
+                className="h-9 max-w-[13rem] rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0202ff]"
+              >
+                {themes.map((theme) => (
+                  <option key={theme.id} value={theme.id}>
+                    {theme.label}
+                  </option>
+                ))}
+              </select>
+
+              <label htmlFor="lj-layout" className="sr-only">
+                Layout test
+              </label>
+              <select
+                id="lj-layout"
+                value={layoutValue}
+                disabled={disabled}
+                onChange={(e) => onLayoutChange(e.target.value)}
+                title="Check the composition at other chapter counts. Synthetic: no fixture, progress or gate changes."
+                className="h-9 max-w-[12rem] rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0202ff]"
+              >
+                {LAYOUT_OPTIONS.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
 
           <Button
             type="button"
