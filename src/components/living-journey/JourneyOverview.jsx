@@ -220,6 +220,7 @@ export default function JourneyOverview({
                   recommendedKey={derived.recommendedKey}
                   flashKey={flashKey}
                   onSelect={selectChapter}
+                  onOpen={enterChapter}
                   onArtworkError={() => setArtworkFailed(true)}
                 />
               </div>

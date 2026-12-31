@@ -15,7 +15,7 @@ export default function WayfinderLabel({ x, y, text }) {
     <span
       aria-hidden
       style={style}
-      className="pointer-events-none absolute z-30 w-max max-w-[11rem] rounded-full border border-[#0202ff]/25 bg-white/96 px-2 py-0.5 text-[9.5px] font-extrabold uppercase leading-relaxed tracking-[0.12em] text-[#0202ff] shadow-sm backdrop-blur-sm"
+      className="pointer-events-none absolute z-30 w-max max-w-[11rem] rounded-full border border-[#0202ff]/30 bg-white px-2 py-0.5 text-[10px] font-extrabold uppercase leading-relaxed tracking-[0.12em] text-[#0202ff] shadow-md"
     >
       {text}
     </span>

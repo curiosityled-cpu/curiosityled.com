@@ -19,13 +19,13 @@ export default function MarkerTooltip({ x, y, title, meta }) {
     <div
       aria-hidden
       style={style}
-      className="pointer-events-none absolute z-40 w-max max-w-[min(13rem,52%)] rounded-lg border border-slate-900/12 bg-white/97 px-2.5 py-1.5 text-left shadow-[0_12px_32px_-14px_rgba(2,6,23,0.6)] backdrop-blur-sm"
+      className="pointer-events-none absolute z-40 w-max max-w-[min(13rem,52%)] rounded-lg border border-slate-900/15 bg-white px-2.5 py-1.5 text-left shadow-[0_12px_32px_-14px_rgba(2,6,23,0.6)]"
     >
       <p className="whitespace-normal break-words text-[11.5px] font-bold leading-snug text-slate-900">
         {title}
       </p>
       {meta && (
-        <p className="mt-0.5 whitespace-normal text-[9.5px] font-bold uppercase leading-snug tracking-[0.1em] text-slate-500">
+        <p className="mt-0.5 whitespace-normal text-[10px] font-bold uppercase leading-snug tracking-[0.1em] text-slate-600">
           {meta}
         </p>
       )}
