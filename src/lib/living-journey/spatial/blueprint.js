@@ -93,6 +93,8 @@ export function manifestFor(environment, options = {}) {
     chapterImage: {
       src: environment.chapterImage,
       srcSet: environment.chapterImageSrcSet,
+      width: environment.chapterWidth || environment.width,
+      height: environment.chapterHeight || environment.height,
       provisional: environment.chapterProvisional,
       note: "the delivered interior: the stage dissolves from the overview crop into this plate on arrival",
     },
@@ -210,7 +212,7 @@ ${anchors}
 <text x="${px(exit.x) + 18}" y="${py(exit.y) + 6}" fill="#ddd6fe" font-size="15" font-family="${mono}">EXIT (${exit.x}, ${exit.y})</text>
 <rect x="0" y="0" width="${W}" height="76" fill="#0b1220" fill-opacity="0.88"/>
 <text x="28" y="34" fill="#f8fafc" font-size="24" font-weight="700" font-family="ui-sans-serif, system-ui, sans-serif">${esc(environment.label)} — Continuum chapter environment blueprint</text>
-<text x="28" y="60" fill="#94a3b8" font-size="15" font-family="${mono}">plate ${environment.width}x${environment.height} · origin top-left · x→right, y→down, % of plate · room capacity ${manifest.capacity.perRoom} (hit box ${HIT_PX}px, gap ${HIT_GAP_PX}px = ${manifest.capacity.hitGapPercentOfFrame}% of frame)</text>
+<text x="28" y="60" fill="#94a3b8" font-size="15" font-family="${mono}">plate ${environment.chapterWidth || environment.width}x${environment.chapterHeight || environment.height} · origin top-left · x→right, y→down, % of plate · room capacity ${manifest.capacity.perRoom} (hit box ${HIT_PX}px, gap ${HIT_GAP_PX}px = ${manifest.capacity.hitGapPercentOfFrame}% of frame)</text>
 <rect x="0" y="${H - 100}" width="${W}" height="100" fill="#0b1220" fill-opacity="0.88"/>
 <rect x="28" y="${H - 82}" width="18" height="10" fill="#34d399" fill-opacity="0.5" stroke="#34d399" stroke-dasharray="4 3"/>
 <text x="54" y="${H - 72}" fill="#cbd5e1" font-size="14" font-family="${mono}">safe placement region</text>

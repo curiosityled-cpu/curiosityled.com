@@ -31,11 +31,19 @@ export const SAFE = { min: 6, max: 94 };
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export const round = (value) => Math.round(value * 100) / 100;
 
-/** A point in artwork percentages, expressed in the framed view's percentages. */
-export const toFrame = (point, frame) => ({
-  x: frame.left + point.x * frame.zoom,
-  y: frame.top + point.y * frame.zoom,
-});
+/**
+ * A point in artwork percentages, expressed in the framed view's percentages.
+ *
+ * Accepts both shapes a spine can be authored in — `[x, y]` (how every theme's
+ * `path.spine` is written) and `{ x, y }` — because a route that silently
+ * resolves to NaN is a route that never gets used: the room quietly falls back to
+ * a generic circuit and the pathway stops following the architecture.
+ */
+export const toFrame = (point, frame) => {
+  const x = Array.isArray(point) ? point[0] : point?.x;
+  const y = Array.isArray(point) ? point[1] : point?.y;
+  return { x: frame.left + x * frame.zoom, y: frame.top + y * frame.zoom };
+};
 
 export const inFrame = (point, safe = SAFE) =>
   point.x >= safe.min && point.x <= safe.max && point.y >= safe.min && point.y <= safe.max;

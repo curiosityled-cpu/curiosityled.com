@@ -87,12 +87,35 @@ export function markerGapFor(viewport) {
   return hitGapFor(viewport);
 }
 
+/**
+ * The part of the route that is actually inside the frame — as one unbroken run.
+ *
+ * Filtering points individually and keeping the survivors would join two points
+ * that were never adjacent on the artwork, and that straight chord cuts clean
+ * across whatever sits between them: a pool, a planting bed, a wall. Keeping the
+ * longest *contiguous* run means every segment used for placement is a real
+ * segment of the authored route, so a marker sampled from it stands on the floor
+ * the route was drawn on.
+ */
+function longestRun(points, frame) {
+  const runs = [];
+  let current = [];
+  for (const point of points || []) {
+    const framed = toFrame(point, frame);
+    if (inFrame(framed)) current.push(framed);
+    else if (current.length) {
+      runs.push(current);
+      current = [];
+    }
+  }
+  if (current.length) runs.push(current);
+  return runs.sort((a, b) => routeLength(b) - routeLength(a))[0] || [];
+}
+
 /** How many hit boxes fit along the route through one framed room. */
 export function zoneCapacity(environment, frame, viewport) {
   const gap = hitGapFor(viewport);
-  const clipped = (environment?.spine || [])
-    .map((point) => toFrame(point, frame))
-    .filter((point) => inFrame(point));
+  const clipped = longestRun(environment?.spine, frame);
   const route = clipped.length >= 2 ? clipped : ringFor(0, gap);
   const byRoute = Math.max(1, Math.floor(routeLength(route) / gap) + 1);
   const comfort = comfortCapacityFor(viewport);
@@ -188,20 +211,71 @@ export function capacityFor(environment, viewport) {
  * the designed circuit. That measurement — not a fixed activity count — is what
  * makes spacing a property of the geometry.
  */
-function placeActivities(spine, frame, count, gap) {
-  const clipped = (spine || []).map((point) => toFrame(point, frame)).filter((point) => inFrame(point));
+/** The safe region a room was authored with, if it has one. */
+function regionFor(environment, areaId) {
+  return (environment?.safeRegions || []).find((region) => region.id === areaId) || null;
+}
+
+/**
+ * A circuit drawn inside a room's own safe region, in frame coordinates.
+ *
+ * This is the fallback that matters on real artwork: the generic circuit hugs the
+ * frame, which on a delivered plate runs straight through planting beds and
+ * water. A ring inside the room's authored region is walkable by construction.
+ */
+function ringInRegion(region, frame, samples = 64) {
+  if (!region) return [];
+  const cx = frame.left + (region.x + region.w / 2) * frame.zoom;
+  const cy = frame.top + (region.y + region.h / 2) * frame.zoom;
+  const rx = (region.w / 2) * frame.zoom * 0.8;
+  const ry = (region.h / 2) * frame.zoom * 0.8;
+  return Array.from({ length: samples }, (_, index) => {
+    const angle = (index / samples) * Math.PI * 2;
+    return { x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle) };
+  });
+}
+
+function placeActivities(spine, frame, count, gap, region) {
+  const clipped = longestRun(spine, frame);
   const needed = Math.max(0, count - 1) * gap;
+  // Both of these lie on walkable geometry: the route was authored on the floor,
+  // and the circuit is drawn inside the room's own region. Nothing else is offered
+  // while a region exists, because the generic circuit hugs the frame and on a
+  // delivered plate the frame's edge runs through planting and water.
+  const inRegion = ringInRegion(region, frame).filter((point) => inFrame(point));
   const candidates = [];
   if (clipped.length >= 2 && routeLength(clipped) >= needed) candidates.push(clipped);
-  candidates.push(ringFor(needed, gap));
-  // Last resort: the same designed circuit, using the whole safe area.
-  candidates.push(ringFor(needed, gap, { min: 4, max: 96 }));
+  if (inRegion.length >= Math.max(8, count * 3)) candidates.push(inRegion);
 
   for (const candidate of candidates) {
     const sampled = sampleAlong(candidate, count);
     if (minSeparation(sampled) >= gap - 0.5) return sampled;
   }
-  return sampleAlong(candidates[candidates.length - 1], count);
+
+  if (!candidates.length) {
+    return clampToRegion(sampleAlong(ringFor(needed, gap), count), region, frame);
+  }
+
+  // Neither met the spacing target. Safety beats spacing: a marker a little close
+  // to its neighbour is usable, a marker in the water is not — so take whichever
+  // walkable option is least crowded rather than leaving the floor.
+  return candidates
+    .map((candidate) => sampleAlong(candidate, count))
+    .map((sampled) => ({ sampled, separation: minSeparation(sampled) }))
+    .sort((a, b) => b.separation - a.separation)[0].sampled;
+}
+
+/** Keep every marker inside the room's own walkable region, in frame coordinates. */
+function clampToRegion(points, region, frame) {
+  if (!region) return points;
+  const minX = frame.left + region.x * frame.zoom;
+  const maxX = frame.left + (region.x + region.w) * frame.zoom;
+  const minY = frame.top + region.y * frame.zoom;
+  const maxY = frame.top + (region.y + region.h) * frame.zoom;
+  return points.map((point) => ({
+    x: round(clamp(point.x, minX, maxX)),
+    y: round(clamp(point.y, minY, maxY)),
+  }));
 }
 
 /**
@@ -239,7 +313,13 @@ export function planSpatialChapter({ environment, activities = [], viewport }) {
     const slice = activities.slice(cursor, cursor + take);
     cursor += take;
     const positions = slice.length
-      ? placeActivities(environment.spine, instance.frame, slice.length, gap)
+      ? placeActivities(
+          environment.spine,
+          instance.frame,
+          slice.length,
+          gap,
+          regionFor(environment, instance.areaId)
+        )
       : [];
 
     const pins = slice.map((activity, pinIndex) => ({

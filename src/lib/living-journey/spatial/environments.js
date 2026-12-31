@@ -83,6 +83,10 @@ const base = {
   zoomLimits: { min: 1.6, max: 2.9 },
   safeRegion: { min: 6, max: 94 },
   chapterImageSrcSet: null,
+  // The delivered interiors are 3200 × 1800. The overview above them keeps its
+  // own dimensions; these describe the plate a chapter is actually drawn on.
+  chapterWidth: 3200,
+  chapterHeight: 1800,
   chapterProvisional: false,
   provisional: false,
 };
@@ -132,8 +136,8 @@ export const CONTINUUM_ARCHETYPES = {
     ],
     safeRegions: [
       { id: "threshold", x: 10, y: 24, w: 25, h: 33 },
-      { id: "welcome-court", x: 32, y: 44, w: 44, h: 42 },
-      { id: "long-gallery", x: 77, y: 24, w: 21, h: 36 },
+      { id: "welcome-court", x: 32, y: 54, w: 44, h: 32 },
+      { id: "long-gallery", x: 79, y: 24, w: 19, h: 36 },
     ],
     focal: { x: 52, y: 58 },
     zoom: 2.15,
@@ -160,8 +164,9 @@ export const CONTINUUM_ARCHETYPES = {
     spine: [
       [48, 90], [46, 82], [44, 74], [42, 66], [39, 60], [34, 56], [28, 52], [23, 48],
       [19, 45], [17, 41], [20, 37], [24, 44], [29, 50], [34, 55], [40, 60], [46, 64],
-      [53, 63], [60, 60], [67, 57], [73, 53], [78, 48], [82, 43], [85, 39], [88, 35],
+      [53, 63], [60, 60], [67, 57], [76, 55], [82, 46], [84, 43], [86, 39], [88, 35],
       [90, 41], [89, 48], [86, 54], [82, 59], [76, 63], [69, 68], [62, 72], [55, 76],
+      // The gallery approach runs off the pool's rim rather than along it.
       [48, 81], [44, 86], [40, 90],
     ],
   },
@@ -182,7 +187,7 @@ export const CONTINUUM_ARCHETYPES = {
       "Two pools are left clear of every marker: one above the studio row at 23-41%, 16-25%, one below the deck at 83-94%, 18-29%.",
     ],
     safeRegions: [
-      { id: "studio-row", x: 6, y: 24, w: 34, h: 32 },
+      { id: "studio-row", x: 6, y: 28, w: 34, h: 28 },
       { id: "workshop-floor", x: 32, y: 44, w: 46, h: 40 },
       { id: "practice-terrace", x: 68, y: 26, w: 20, h: 20 },
       { id: "review-gallery", x: 80, y: 2, w: 19, h: 17 },
@@ -200,7 +205,7 @@ export const CONTINUUM_ARCHETYPES = {
       anchor("steps", "The terrace treads", 74, 40, "practice-terrace"),
       anchor("risers", "The upper risers", 80, 33, "practice-terrace"),
       anchor("deck", "The review deck", 88, 12, "review-gallery"),
-      anchor("balcony", "The gallery rail", 91, 32, "review-gallery"),
+      anchor("balcony", "The gallery rail", 91, 17, "review-gallery"),
     ],
     zones: [
       { id: "studio-row", label: "The studio row", focal: { x: 24, y: 40 }, zoom: 2.45 },
@@ -218,7 +223,7 @@ export const CONTINUUM_ARCHETYPES = {
       [20, 44], [17, 40], [18, 47], [22, 53], [28, 58], [35, 62], [43, 65], [50, 64],
       [56, 60], [62, 55], [68, 49], [73, 43], [77, 37], [79, 31], [80, 25], [82, 19],
       [86, 12], [83, 17], [80, 23], [77, 29], [74, 35], [69, 42], [63, 49], [57, 55],
-      [51, 61], [45, 66], [38, 70], [31, 72], [25, 70], [20, 64],
+      [51, 61], [45, 66], [38, 69], [31, 71], [26, 68], [20, 64],
     ],
   },
 
@@ -238,7 +243,7 @@ export const CONTINUUM_ARCHETYPES = {
       "One continuous floor plane joins the three rooms, so the camera never crosses a wall to travel between them.",
     ],
     safeRegions: [
-      { id: "quiet-room", x: 6, y: 24, w: 25, h: 34 },
+      { id: "quiet-room", x: 6, y: 24, w: 18, h: 34 },
       { id: "water-court", x: 26, y: 56, w: 42, h: 26 },
       { id: "water-edge", x: 36, y: 22, w: 30, h: 12 },
       { id: "moss-summit", x: 14, y: 4, w: 22, h: 20 },
@@ -266,9 +271,9 @@ export const CONTINUUM_ARCHETYPES = {
       { from: "water-court", to: "moss-summit" },
     ],
     spine: [
-      [40, 82], [40, 76], [40, 70], [40, 66], [34, 62], [28, 60], [24, 56], [21, 50],
-      [18, 45], [16, 41], [19, 47], [23, 53], [26, 58], [31, 62], [37, 64], [44, 63],
-      [50, 60], [56, 58], [62, 55], [65, 48], [66, 40], [63, 33], [57, 29], [51, 26],
+      [40, 82], [40, 76], [40, 70], [40, 66], [34, 62], [28, 60], [22, 56], [21, 50],
+      [18, 45], [16, 41], [19, 47], [22, 53], [23, 56], [28, 60], [33, 62], [40, 63],
+      [46, 62], [52, 61], [58, 60], [63, 58], [66, 49], [67, 40], [65, 33], [59, 29], [52, 26],
       [45, 24], [39, 22], [34, 19], [29, 15], [25, 11], [28, 16], [33, 21], [39, 26],
       [44, 29], [50, 29], [57, 29], [64, 34], [65, 42], [64, 50], [60, 59], [54, 61],
       [47, 64], [41, 67], [38, 70], [34, 74],

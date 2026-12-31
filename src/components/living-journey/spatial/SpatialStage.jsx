@@ -96,10 +96,9 @@ export default function SpatialStage({
               alt=""
               aria-hidden
               // The chapter's own plate is the hero of this view, not an
-              // off-screen extra: it starts loading at once and at high priority,
-              // so the dissolve does not wait on a lazy observer.
+              // off-screen extra: it starts loading at once, so the dissolve does
+              // not wait on a lazy observer.
               loading="eager"
-              fetchPriority="high"
               decoding="async"
               draggable={false}
               onLoad={() => {
