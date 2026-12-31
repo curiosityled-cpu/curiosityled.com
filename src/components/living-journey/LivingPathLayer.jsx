@@ -1,25 +1,39 @@
 import React, { useMemo } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import { pathSegments } from "@/lib/living-journey/livingPath";
+import { fullRoute, pathSegments, toPathD } from "@/lib/living-journey/livingPath";
 
 /**
  * The Living Path layer.
  *
  * One SVG registered to the artwork's own coordinate system — the same viewBox as
  * the image's native pixels — so every route stays exactly on its ribbon, corridor
- * or trail at any rendered size. It draws the routes between the chapters that are
- * actually placed on this page of the world, in the journey's own order.
+ * or trail at any rendered size. Strokes are drawn with `non-scaling-stroke`, so
+ * the pathway keeps a readable weight on a 320px phone and on a 1440px desktop
+ * alike instead of thinning out with the plate.
  *
- * Decoration only: it is `aria-hidden` and takes no pointer events. Everything a
- * pathway communicates is already said by the destination controls and the panel.
+ * Four layers, back to front:
+ *   1. a dark foundation that separates the path from bright or busy artwork;
+ *   2. a theme-tinted glow under the route that matters now;
+ *   3. the primary pathway, toned by progress (closed, current, open, not yet);
+ *   4. a travelling light that runs the whole displayed route.
+ *
+ * The light is one continuous path through every destination on this page of the
+ * world, dashed with a period that exactly matches the animation's offset, so it
+ * repeats without a visible reset. It is CSS on an SVG, so pausing costs nothing
+ * and the static state still shows the path, its tones and a settled highlight.
+ *
+ * Decoration only: `aria-hidden`, no pointer events, and never a gate — every
+ * word a pathway could imply is already said by the destination controls.
  */
 
 const TONE = {
-  completed: { width: 2.4, core: 0.5, glow: 0.14, dotted: false },
-  current: { width: 3.2, core: 0.95, glow: 0.32, dotted: false },
-  available: { width: 2.6, core: 0.6, glow: 0.18, dotted: false },
-  future: { width: 2.2, core: 0.32, glow: 0.09, dotted: true },
+  completed: { width: 2.2, opacity: 0.62, glow: 0, dotted: false },
+  current: { width: 3.2, opacity: 1, glow: 0.24, dotted: false },
+  available: { width: 2.6, opacity: 0.8, glow: 0.08, dotted: false },
+  future: { width: 2, opacity: 0.36, glow: 0, dotted: true },
 };
+
+const FOUNDATION = "#0b1220";
+const DASH = "18 240";
 
 export default function LivingPathLayer({
   template,
@@ -27,20 +41,22 @@ export default function LivingPathLayer({
   state,
   selectedKey,
   recommendedKey,
-  animate = true,
+  motionOn = true,
 }) {
-  const reduceMotion = useReducedMotion();
-
   const segments = useMemo(
     () => pathSegments(template, slots, state, recommendedKey, selectedKey),
     [template, slots, state, recommendedKey, selectedKey]
   );
 
+  const routeD = useMemo(() => {
+    if (!template || !slots || slots.length < 2) return "";
+    return toPathD(fullRoute(template, slots), template.width, template.height);
+  }, [template, slots]);
+
   if (!template || !segments.length) return null;
 
   const core = template.path?.core || "#f4e7c8";
   const glow = template.path?.glow || "#a8935f";
-  const shouldAnimate = animate && !reduceMotion;
 
   return (
     <svg
@@ -50,63 +66,75 @@ export default function LivingPathLayer({
       viewBox={`0 0 ${template.width} ${template.height}`}
       preserveAspectRatio="xMidYMid meet"
     >
-      {segments.map((segment, index) => {
+      {/* 1 · foundation: what keeps the path visible on bright or complex artwork */}
+      {segments.map((segment) => (
+        <path
+          key={`f-${segment.key}`}
+          d={segment.d}
+          fill="none"
+          stroke={FOUNDATION}
+          strokeOpacity={segment.tone === "future" ? 0.22 : 0.4}
+          strokeWidth={7}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      ))}
+
+      {/* 2 · glow: only where the route is emphasised */}
+      {segments.map((segment) => {
         const tone = TONE[segment.tone] || TONE.available;
-        const width = segment.selected ? tone.width + 0.9 : tone.width;
-        const coreOpacity = Math.min(1, segment.selected ? tone.core + 0.2 : tone.core);
-        const delay = 0.18 + index * 0.07;
-
+        if (!tone.glow) return null;
         return (
-          <g key={segment.key}>
-            <motion.path
-              d={segment.d}
-              fill="none"
-              stroke={glow}
-              strokeWidth={width * 3.4}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              initial={shouldAnimate ? { opacity: 0 } : false}
-              animate={{ opacity: tone.glow + (segment.selected ? 0.1 : 0) }}
-              transition={{ duration: 0.55, delay, ease: "easeOut" }}
-            />
-
-            <motion.path
-              d={segment.d}
-              fill="none"
-              stroke={core}
-              strokeWidth={width}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeDasharray={tone.dotted ? "3 9" : undefined}
-              initial={shouldAnimate && !tone.dotted ? { pathLength: 0, opacity: 0 } : shouldAnimate ? { opacity: 0 } : false}
-              animate={
-                shouldAnimate && !tone.dotted
-                  ? { pathLength: 1, opacity: coreOpacity }
-                  : { opacity: coreOpacity }
-              }
-              transition={{ duration: 0.75, delay, ease: [0.22, 1, 0.36, 1] }}
-            />
-
-            {/* The route into the recommendation reads as flowing, very slowly. */}
-            {segment.tone === "current" && !reduceMotion && (
-              <motion.path
-                d={segment.d}
-                fill="none"
-                stroke={core}
-                strokeWidth={width * 1.15}
-                strokeLinecap="round"
-                strokeDasharray="10 26"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 0.5, strokeDashoffset: [0, -36] }}
-                transition={{
-                  opacity: { duration: 0.6, delay: delay + 0.3 },
-                  strokeDashoffset: { duration: 8, repeat: Infinity, ease: "linear" },
-                }}
-              />
-            )}
-          </g>
+          <path
+            key={`g-${segment.key}`}
+            d={segment.d}
+            fill="none"
+            stroke={glow}
+            strokeOpacity={tone.glow}
+            strokeWidth={9}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
         );
       })}
+
+      {/* 3 · the primary pathway, toned by progress */}
+      {segments.map((segment) => {
+        const tone = TONE[segment.tone] || TONE.available;
+        const width = segment.selected ? tone.width + 0.6 : tone.width;
+        return (
+          <path
+            key={segment.key}
+            d={segment.d}
+            fill="none"
+            stroke={core}
+            strokeOpacity={Math.min(1, segment.selected ? tone.opacity + 0.1 : tone.opacity)}
+            strokeWidth={width}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeDasharray={tone.dotted ? "2 8" : undefined}
+            vectorEffect="non-scaling-stroke"
+          />
+        );
+      })}
+
+      {/* 4 · the travelling light, running the complete displayed route */}
+      {routeD && (
+        <path
+          d={routeD}
+          fill="none"
+          stroke={core}
+          strokeOpacity={motionOn ? 0.95 : 0.42}
+          strokeWidth={3.4}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeDasharray={DASH}
+          className={motionOn ? "lj-flow" : undefined}
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
     </svg>
   );
 }

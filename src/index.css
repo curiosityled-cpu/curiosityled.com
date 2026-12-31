@@ -921,6 +921,46 @@ h4.text-xs {
    Navigation, the sidebar and the mobile header are chrome, so they are left
    off the page; the content itself keeps its own layout.
 ─────────────────────────────────────────────────────────────────────────── */
+/* ── Living Atlas: path flow, Wayfinder halo, progress flash ────────────────
+   The travelling light is a dashed SVG stroke whose dash period (18 + 240)
+   exactly matches the animation's offset, so the cycle repeats with no visible
+   reset. Because it is CSS on a stroke, pausing it costs no rendering loop: the
+   class is simply absent and the path keeps its settled highlight.
+─────────────────────────────────────────────────────────────────────────── */
+@keyframes lj-flow {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -258; }
+}
+.lj-flow {
+  animation: lj-flow 9s linear infinite;
+}
+
+/* The Wayfinder halo expands on its own layer, so the marker never moves. */
+@keyframes lj-halo {
+  0% { transform: scale(0.86); opacity: 0.5; }
+  70% { transform: scale(1.5); opacity: 0; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+.lj-halo {
+  animation: lj-halo 2.6s ease-out infinite;
+}
+
+@keyframes lj-flash {
+  0% { transform: scale(0.9); opacity: 0.7; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+.lj-flash {
+  animation: lj-flash 1.1s ease-out 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lj-flow,
+  .lj-halo,
+  .lj-flash {
+    animation: none;
+  }
+}
+
 @media print {
   aside,
   header,

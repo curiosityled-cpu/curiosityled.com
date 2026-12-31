@@ -73,7 +73,7 @@ export default function MobileWorldDeck({
                 state={state}
                 selectedKey={selectedKey}
                 recommendedKey={recommendedKey}
-                animate={false}
+                motionOn={false}
               />
             </div>
           )}

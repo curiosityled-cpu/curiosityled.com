@@ -1,19 +1,28 @@
-import React, { useEffect, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import React, { useEffect, useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import { ImageOff, Info } from "lucide-react";
 import WorldHotspot from "@/components/living-journey/WorldHotspot";
-import { missionState } from "@/lib/living-journey/progress";
+import MarkerTooltip from "@/components/living-journey/MarkerTooltip";
+import WayfinderLabel from "@/components/living-journey/WayfinderLabel";
+import MotionToggle from "@/components/living-journey/MotionToggle";
+import { useLivingMotion } from "@/hooks/useLivingMotion";
+import { missionState, nextMission } from "@/lib/living-journey/progress";
+import { stepStyle } from "@/lib/journeyStepStyle";
 
 /**
  * The chapter's environment, drawn from the Living Atlas theme the learner chose.
  *
- * It is deliberately not the overview again: the plate is scaled and offset so the
- * chapter's own calibrated region fills the frame, the edges fall away into a
- * vignette, and a light pool marks the destination. The activity pins sit inside
- * that region, so the chapter reads as one place rather than a map of all of them.
+ * The plate is scaled and offset so the chapter's own calibrated region fills the
+ * frame, and its edges fall away into a vignette. Everything interactive — the
+ * route, the activity markers, their tooltips — is drawn in a layer *above* that
+ * transform, at frame coordinates. That is what keeps a marker a fixed 26px at
+ * any zoom, keeps it still while the plate settles in, and keeps its hit area
+ * where the learner sees it.
  *
- * Every pin is a real button with an accessible name; list mode remains the
- * equivalent path, and nothing here can open an activity on its own.
+ * Activities sit along the theme's own pathway through this place, never in a
+ * ring. The Wayfinder marks the single next eligible activity, derived from the
+ * same recommendation logic the panel uses; a locked chapter with nothing
+ * eligible shows no beacon at all.
  */
 export default function ThemedChapterWorld({
   world,
@@ -24,14 +33,18 @@ export default function ThemedChapterWorld({
   onSelectMission,
   onArtworkUnavailable,
 }) {
-  const reduceMotion = useReducedMotion();
+  const motion = useLivingMotion();
   const [failed, setFailed] = useState(false);
-  const { template, region, frame, zones, note } = world;
+  const [hoverKey, setHoverKey] = useState(null);
+  const { template, region, frame, focus, zones, route, note } = world;
   const missions = row.chapter.missions || [];
 
   useEffect(() => {
     setFailed(false);
+    setHoverKey(null);
   }, [template.id, region.id]);
+
+  const nextKey = useMemo(() => nextMission(row, state)?.key || null, [row, state]);
 
   if (failed) {
     return (
@@ -48,88 +61,50 @@ export default function ThemedChapterWorld({
     );
   }
 
+  const hoveredZone = zones.find((zone) => zone.missionKey === hoverKey) || null;
+  const hoveredMission = hoveredZone ? missions.find((m) => m.key === hoveredZone.missionKey) : null;
+  const nextZone = nextKey ? zones.find((zone) => zone.missionKey === nextKey) : null;
+
+  const core = template.path?.core || "#f2dcab";
+  const glow = template.path?.glow || "#c9a253";
+
   return (
     <div className="space-y-2">
       <div className="overflow-hidden rounded-2xl border border-border bg-slate-900 shadow-[0_24px_70px_-50px_rgba(15,23,42,0.75)]">
         <div className="relative w-full" style={{ aspectRatio: template.aspect }}>
           {/* The plate: scaled and offset so this chapter's region is the frame. */}
-          <motion.div
-            className="absolute"
-            style={{
-              width: `${frame.zoom * 100}%`,
-              left: `${frame.left}%`,
-              top: `${frame.top}%`,
-              aspectRatio: template.aspect,
-            }}
-            initial={reduceMotion ? false : { opacity: 0, scale: 1.02 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <img
-              src={template.image}
-              alt=""
-              aria-hidden
-              width={template.width}
-              height={template.height}
-              loading="eager"
-              decoding="async"
-              draggable={false}
-              onError={() => {
-                setFailed(true);
-                onArtworkUnavailable?.();
-              }}
-              className="h-full w-full select-none object-cover"
-            />
-
-            {/* Localised light over the destination itself. */}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+          <div className="absolute inset-0 overflow-hidden">
+            <motion.div
+              className="absolute"
               style={{
-                left: `${region.x}%`,
-                top: `${region.y}%`,
-                width: `${region.rx * 2.8}%`,
-                height: `${region.ry * 2.8}%`,
-                background:
-                  "radial-gradient(circle at 50% 50%, rgba(255,240,208,0.30), rgba(255,240,208,0.08) 46%, rgba(255,240,208,0) 74%)",
+                width: `${frame.zoom * 100}%`,
+                left: `${frame.left}%`,
+                top: `${frame.top}%`,
+                aspectRatio: template.aspect,
               }}
-            />
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <img
+                src={template.image}
+                alt=""
+                aria-hidden
+                width={template.width}
+                height={template.height}
+                loading="eager"
+                decoding="async"
+                draggable={false}
+                onError={() => {
+                  setFailed(true);
+                  onArtworkUnavailable?.();
+                }}
+                className="h-full w-full select-none object-cover"
+              />
+            </motion.div>
+          </div>
 
-            {/* The calibrated region this chapter stands in. */}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute rounded-[50%] ring-1 ring-white/40"
-              style={{
-                left: `${region.x - region.rx}%`,
-                top: `${region.y - region.ry}%`,
-                width: `${region.rx * 2}%`,
-                height: `${region.ry * 2}%`,
-              }}
-            />
-
-            {zones.map((zone, index) => {
-              const mission = missions.find((m) => m.key === zone.missionKey);
-              if (!mission) return null;
-              return (
-                <WorldHotspot
-                  key={zone.id}
-                  hotspot={zone}
-                  mission={mission}
-                  index={index}
-                  state={missionState(row, mission, state)}
-                  selected={selectedZoneId === zone.id}
-                  dimmed={!!selectedZoneId && selectedZoneId !== zone.id}
-                  compact
-                  onSelect={() => {
-                    onSelectZone?.(zone);
-                    onSelectMission(mission.key);
-                  }}
-                />
-              );
-            })}
-          </motion.div>
-
-          {/* Frame overlays: the edges of the world fall away, the centre holds. */}
+          {/* The edges of the world fall away, the centre holds. */}
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0"
@@ -143,11 +118,119 @@ export default function ThemedChapterWorld({
             className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/55 to-transparent"
           />
 
-          <div className="pointer-events-none absolute left-4 top-3.5 max-w-[70%]">
+          {/* Localised light over the destination itself. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+            style={{
+              left: `${focus.x}%`,
+              top: `${focus.y}%`,
+              width: `${region.rx * 2 * frame.zoom}%`,
+              height: `${region.ry * 2 * frame.zoom}%`,
+              background:
+                "radial-gradient(circle at 50% 50%, rgba(255,240,208,0.28), rgba(255,240,208,0.07) 46%, rgba(255,240,208,0) 74%)",
+            }}
+          />
+
+          {/* The chapter's pathway, in frame coordinates. */}
+          {route?.d && (
+            <svg
+              aria-hidden
+              focusable="false"
+              viewBox="0 0 1000 1000"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute inset-0 h-full w-full"
+            >
+              <path
+                d={route.d}
+                fill="none"
+                stroke="#0b1220"
+                strokeOpacity={0.42}
+                strokeWidth={7}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+              />
+              <path
+                d={route.d}
+                fill="none"
+                stroke={glow}
+                strokeOpacity={0.26}
+                strokeWidth={9}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+              />
+              <path
+                d={route.d}
+                fill="none"
+                stroke={core}
+                strokeOpacity={0.92}
+                strokeWidth={2.8}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+              />
+              <path
+                d={route.d}
+                fill="none"
+                stroke={core}
+                strokeOpacity={motion.active ? 0.95 : 0.42}
+                strokeWidth={3.4}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeDasharray="18 240"
+                className={motion.active ? "lj-flow" : undefined}
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+          )}
+
+          {/* Activity markers: fixed size, drawn above the plate's transform. */}
+          {zones.map((zone) => {
+            const mission = missions.find((m) => m.key === zone.missionKey);
+            if (!mission) return null;
+            return (
+              <WorldHotspot
+                key={zone.id}
+                hotspot={zone}
+                mission={mission}
+                state={missionState(row, mission, state)}
+                selected={selectedZoneId === zone.id}
+                dimmed={!!selectedZoneId && selectedZoneId !== zone.id}
+                isNext={zone.missionKey === nextKey}
+                motionOn={motion.active}
+                onHover={setHoverKey}
+                onSelect={() => {
+                  onSelectZone?.(zone);
+                  onSelectMission(mission.key);
+                }}
+              />
+            );
+          })}
+
+          {nextZone && hoverKey !== nextZone.missionKey && (
+            <WayfinderLabel x={nextZone.x} y={nextZone.y} text="Next activity" />
+          )}
+
+          {hoveredZone && hoveredMission && (
+            <MarkerTooltip
+              x={hoveredZone.x}
+              y={hoveredZone.y}
+              title={hoveredMission.title}
+              meta={stepStyle(hoveredMission.kind).label}
+            />
+          )}
+
+          <div className="pointer-events-none absolute left-4 top-3.5 max-w-[62%]">
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/60">
               {template.label} · {region.label}
             </p>
             <p className="mt-1 text-[12px] font-semibold text-white/85">{row.chapter.label}</p>
+          </div>
+
+          <div className="absolute right-2.5 top-2.5 z-30">
+            <MotionToggle active={motion.active} reduced={motion.reduced} onToggle={motion.toggle} />
           </div>
         </div>
       </div>

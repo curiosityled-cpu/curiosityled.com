@@ -1,22 +1,27 @@
 import React, { useEffect, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { ImageOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import WorldDestinationMarker from "@/components/living-journey/WorldDestinationMarker";
 import LivingPathLayer from "@/components/living-journey/LivingPathLayer";
+import MarkerTooltip from "@/components/living-journey/MarkerTooltip";
+import WayfinderLabel from "@/components/living-journey/WayfinderLabel";
+import MotionToggle from "@/components/living-journey/MotionToggle";
+import { useLivingMotion } from "@/hooks/useLivingMotion";
+import { destinationCopy } from "@/lib/living-journey/destinationCopy";
 
 /**
  * The Living World itself.
  *
- * One aspect-locked plate at the artwork's own ratio, with every anchor and region
+ * One aspect-locked plate at the artwork's own ratio, with every anchor and route
  * measured in the same coordinate system as the image — never against the outer
- * container's padding or letterboxing. Destinations are rendered in chapter order,
- * so the keyboard and screen-reader order is the journey's order regardless of
- * where a place happens to sit on the plate.
+ * container's padding or letterboxing. Because the plate's box *is* the artwork's
+ * ratio, `object-contain` and `object-cover` are the same rectangle here, so a
+ * percentage coordinate always lands on the same building at every size.
  *
- * The opening is a short arrival: the environment settles in, the Living Path draws
- * between the chapters that are actually placed, then the destinations rise in a
- * restrained stagger. Reduced motion gets the same final state immediately.
+ * Destinations render in chapter order, so keyboard and screen-reader order is
+ * the journey's order regardless of where a place sits on the plate. One hovered
+ * key drives one tooltip; markers themselves never move.
  */
 export default function LivingWorldCanvas({
   template,
@@ -29,10 +34,12 @@ export default function LivingWorldCanvas({
   onArtworkError,
 }) {
   const [failed, setFailed] = useState(false);
-  const reduceMotion = useReducedMotion();
+  const [hoverKey, setHoverKey] = useState(null);
+  const motion = useLivingMotion();
 
   useEffect(() => {
     setFailed(false);
+    setHoverKey(null);
   }, [template?.id]);
 
   if (!template || !group) return null;
@@ -52,15 +59,19 @@ export default function LivingWorldCanvas({
     );
   }
 
+  const hovered = group.slots.find((entry) => entry.row.chapter.key === hoverKey) || null;
+  const recommended = group.slots.find((entry) => entry.row.chapter.key === recommendedKey) || null;
+  const hoveredCopy = hovered ? destinationCopy(hovered.row, hovered.row.chapter.key === recommendedKey, state) : null;
+
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-slate-900 shadow-[0_24px_70px_-50px_rgba(15,23,42,0.75)]">
       <motion.div
         key={template.id}
         className="relative w-full"
         style={{ aspectRatio: template.aspect }}
-        initial={reduceMotion ? false : { opacity: 0, scale: 0.988 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
       >
         <img
           src={template.image}
@@ -90,22 +101,42 @@ export default function LivingWorldCanvas({
           state={state}
           selectedKey={selectedKey}
           recommendedKey={recommendedKey}
+          motionOn={motion.active}
         />
 
-        {group.slots.map(({ slot, row }, index) => (
+        {group.slots.map(({ slot, row }) => (
           <WorldDestinationMarker
             key={row.chapter.key}
             slot={slot}
             row={row}
             state={state}
-            index={index}
             selected={selectedKey === row.chapter.key}
             isCurrent={recommendedKey === row.chapter.key}
             dimmed={!!selectedKey}
             flash={flashKey === row.chapter.key}
+            motionOn={motion.active}
+            onHover={setHoverKey}
             onSelect={onSelect}
           />
         ))}
+
+        {/* The Wayfinder: named, ringed, and never in the way of its own tooltip. */}
+        {recommended && hoverKey !== recommendedKey && (
+          <WayfinderLabel x={recommended.slot.x} y={recommended.slot.y} text="Current destination" />
+        )}
+
+        {hovered && (
+          <MarkerTooltip
+            x={hovered.slot.x}
+            y={hovered.slot.y}
+            title={hovered.row.chapter.label}
+            meta={`${hoveredCopy.chip} · ${hovered.row.chapter.range}`}
+          />
+        )}
+
+        <div className="absolute right-2.5 top-2.5 z-30">
+          <MotionToggle active={motion.active} reduced={motion.reduced} onToggle={motion.toggle} />
+        </div>
       </motion.div>
     </div>
   );

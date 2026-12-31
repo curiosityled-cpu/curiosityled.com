@@ -127,6 +127,29 @@ function segmentTone(fromCopy, toCopy) {
   return "available";
 }
 
+/**
+ * The complete route through every destination placed on this page of the world,
+ * as one continuous run of points. Joining the legs (rather than concatenating
+ * their path strings) means a travelling highlight flows across the whole route
+ * without restarting at each destination.
+ */
+export function fullRoute(template, slots) {
+  if (!template || !slots || slots.length < 2) return [];
+  const spine = spineFor(template);
+  if (spine.length < 2) return [];
+
+  const points = [];
+  for (let index = 0; index < slots.length - 1; index += 1) {
+    const leg = routeBetween(template, spine, slots[index].slot, slots[index + 1].slot);
+    leg.forEach((point, position) => {
+      // The first leg keeps its opening point; every later leg starts where the
+      // previous one ended, so that point is already in the run.
+      if (index === 0 || position > 0) points.push(point);
+    });
+  }
+  return points;
+}
+
 /** One drawable segment per consecutive pair of placed chapters. */
 export function pathSegments(template, slots, state, recommendedKey, selectedKey) {
   if (!template || !slots || slots.length < 2) return [];
