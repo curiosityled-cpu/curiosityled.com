@@ -2,24 +2,32 @@
  * Adaptive spatial layout.
  *
  * Turns "this chapter has N activities" into "here is where each one stands",
- * for any N. Capacity is derived, never hard-coded as a chapter-size threshold:
+ * for any N, with no fixed ceiling anywhere in the chain.
  *
- *   capacity  = the anchors this environment offers × what each anchor holds
- *   zones     = ceil(activities / capacity), capped by the environment's own
- *               connected areas
- *   per zone  = ceil(activities / zones)  — so every activity is placed even
- *               when a chapter needs more room than the environment offers
+ * Capacity is measured from what a learner actually has to hit. A marker draws a
+ * 26px dot inside a 44 × 44 target (`WorldHotspot`), and two targets need clear
+ * space between them, so the unit of capacity is the hit box — not the visible
+ * dot. From that unit two bounds are derived:
  *
- * Markers are then spaced along the zone's route with a minimum gap measured in
- * the frame's real proportions, raised for small viewports where a fixed marker
- * covers more of the plate. When the theme's own spine through a frame is too
- * short to hold the chapter, a longer designed route is generated instead — that
- * is what removes the old twelve-pin ceiling without inventing places.
+ *   byRoute   how many hit boxes fit along the route through the room
+ *   comfort   how many destinations one room may hold before it stops reading
+ *             as a room (6 on a phone, 14 on a wide screen)
+ *
+ *   capacity  = min(byRoute, comfort)          per room
+ *   zones     = max(min(activities, authored), ceil(activities / capacity))
+ *   per zone  = ceil(activities / zones)       never above capacity
+ *
+ * The lower bound is the authored room count, so a chapter spreads across the
+ * rooms the environment already has before anything repeats — that is what keeps
+ * the approved eight-per-room look for a mid-sized chapter. The upper bound has
+ * no ceiling: once every authored room is full, the next zone is an *annex*, a
+ * reused room with its own camera variant, which needs no new artwork. A chapter
+ * of a thousand activities simply keeps adding annexes.
  *
  * Order, identity, eligibility and progress are untouched: activities are placed
  * in the order they arrive and keep their own keys, so the same activity has the
- * same identity whether it is the fourth pin of one environment or the first of a
- * zone in another.
+ * same identity whether it is the fourth pin of one room or the first of an
+ * annex three rooms later.
  *
  * Pure: no React, no theme knowledge beyond the manifest it is handed.
  */
@@ -39,31 +47,146 @@ import {
   toFrame,
 } from "./geometry";
 
-/** The rendered size a marker needs, in px, including its focus ring. */
-const MARKER_PX = 30;
-/** A single environment never carries more than this many pins at once. */
-const MAX_PINS_PER_ZONE = 24;
+/** The interactive target of a marker, in px: `WorldHotspot` draws h-11 w-11. */
+export const HIT_PX = 44;
+/**
+ * Clear space kept between two targets. Sized so that even two markers placed
+ * diagonally against each other still clear the box: 64 ≥ 44·√2, which is the
+ * worst case, so no two hit areas can ever overlap in either axis.
+ */
+export const HIT_BREATHING_PX = 20;
+/** The unit every capacity figure in this module is measured in. */
+export const HIT_GAP_PX = HIT_PX + HIT_BREATHING_PX;
 
 /**
- * The gap markers need at this viewport, in % of the frame's height.
- * A narrow screen renders the same plate in far fewer pixels, so a fixed 30px
- * marker needs a bigger share of the frame to stay clear of its neighbours.
+ * How many destinations one room may hold before it stops reading as a room.
+ * Derived from the rendered viewport rather than fixed: a 44px target covers a
+ * far larger share of a phone's frame, so a phone holds fewer per room and
+ * expands into more rooms instead.
  */
-export function markerGapFor(viewport) {
-  const width = clamp(viewport?.width || 1200, 320, 1400);
-  const frameHeight = width / ASPECT;
-  return Math.max(MIN_MARKER_GAP, round((MARKER_PX / frameHeight) * 100));
+export function comfortCapacityFor(viewport) {
+  const width = clamp(viewport?.width || 1200, 360, 1200);
+  const t = (width - 360) / (1200 - 360);
+  return Math.round(6 + t * 8); // 6 on a phone → 14 on a wide screen
 }
 
 /**
- * Where this area's activities stand.
+ * The distance two markers need at this viewport, in % of the frame's height,
+ * measured from the hit box rather than the dot. A narrow screen renders the
+ * same plate in far fewer pixels, so the same 56px of clearance is a much larger
+ * share of the frame.
+ */
+export function hitGapFor(viewport) {
+  const width = clamp(viewport?.width || 1200, 320, 1400);
+  const frameHeight = width / ASPECT;
+  return Math.max(MIN_MARKER_GAP, round((HIT_GAP_PX / frameHeight) * 100));
+}
+
+/** @deprecated Kept for callers that only need the visible-marker gap. */
+export function markerGapFor(viewport) {
+  return hitGapFor(viewport);
+}
+
+/** How many hit boxes fit along the route through one framed room. */
+export function zoneCapacity(environment, frame, viewport) {
+  const gap = hitGapFor(viewport);
+  const clipped = (environment?.spine || [])
+    .map((point) => toFrame(point, frame))
+    .filter((point) => inFrame(point));
+  const route = clipped.length >= 2 ? clipped : ringFor(0, gap);
+  const byRoute = Math.max(1, Math.floor(routeLength(route) / gap) + 1);
+  const comfort = comfortCapacityFor(viewport);
+  return { capacity: Math.max(1, Math.min(byRoute, comfort)), byRoute, comfort, gap };
+}
+
+/** The authored rooms of an environment, with a fallback for a bare manifest. */
+function areasFor(environment) {
+  if (environment?.zones?.length) return environment.zones;
+  return [
+    {
+      id: "main",
+      label: environment?.label || "The room",
+      focal: environment?.focal,
+      zoom: environment?.zoom,
+    },
+  ];
+}
+
+/**
+ * Camera variants for reused rooms.
+ *
+ * An annex is the same architecture seen a little differently — nudged focal
+ * point, slightly tighter framing — so a repeated room is visibly a second visit
+ * rather than an identical picture with different pins on it. Deterministic per
+ * pass, and always clamped inside the plate by `frameFor`.
+ */
+const ZONE_DRIFT = [
+  { dx: 0, dy: 0, dz: 0.1 },
+  { dx: 4.5, dy: -3, dz: 0.16 },
+  { dx: -4.5, dy: 3, dz: 0.22 },
+];
+
+export const ANNEX_ZOOM_LIMITS = { min: 1.6, max: 3.2 };
+
+/** The ordered room instances a plan will use, authored rooms first. */
+export function zoneInstances(environment, count) {
+  const areas = areasFor(environment);
+  return Array.from({ length: Math.max(1, count) }, (_, index) => {
+    const pass = Math.floor(index / areas.length);
+    const area = areas[index % areas.length];
+    const drift = pass === 0 ? null : ZONE_DRIFT[pass % ZONE_DRIFT.length];
+    const baseFocal = area.focal || environment.focal || { x: 50, y: 50 };
+    const baseZoom = area.zoom || environment.zoom || 2;
+    const focal = drift
+      ? {
+          x: round(clamp(baseFocal.x + drift.dx, 8, 92)),
+          y: round(clamp(baseFocal.y + drift.dy, 8, 92)),
+        }
+      : baseFocal;
+    const zoom = drift
+      ? round(clamp(baseZoom + drift.dz, ANNEX_ZOOM_LIMITS.min, ANNEX_ZOOM_LIMITS.max))
+      : baseZoom;
+
+    return {
+      id: pass === 0 ? area.id : `${area.id}~${pass + 1}`,
+      areaId: area.id,
+      label: pass === 0 ? area.label : `${area.label} · ${pass + 1}`,
+      annex: pass > 0,
+      pass,
+      index,
+      focal,
+      zoom,
+      frame: frameFor(focal, zoom),
+    };
+  });
+}
+
+/**
+ * The per-room capacity of an environment at this viewport: the tightest of its
+ * authored rooms, so no room in the chapter can be overcrowded by the count the
+ * plan chose.
+ */
+export function capacityFor(environment, viewport) {
+  const areas = areasFor(environment);
+  const capacities = areas.map((area) =>
+    zoneCapacity(
+      environment,
+      frameFor(area.focal || environment.focal, area.zoom || environment.zoom),
+      viewport
+    ).capacity
+  );
+  return Math.max(1, Math.min(...capacities));
+}
+
+/**
+ * Where this room's activities stand.
  *
  * The theme's own spine is preferred, but only when the pins it produces are
  * actually clear of one another. A spine that loops back on itself can put two
  * markers side by side even though the route is long, so each candidate route is
  * sampled first and measured, and a route that crowds its markers gives way to
- * the designed one, stretched until every pin has room. That measurement — not a
- * fixed activity count — is what makes capacity a property of the geometry.
+ * the designed circuit. That measurement — not a fixed activity count — is what
+ * makes spacing a property of the geometry.
  */
 function placeActivities(spine, frame, count, gap) {
   const clipped = (spine || []).map((point) => toFrame(point, frame)).filter((point) => inFrame(point));
@@ -81,45 +204,51 @@ function placeActivities(spine, frame, count, gap) {
   return sampleAlong(candidates[candidates.length - 1], count);
 }
 
-/** The environment's own capacity, from its anchors and the pin ceiling. */
-export function capacityFor(environment) {
-  const anchors = environment?.anchors || [];
-  const declared = anchors.reduce((total, item) => total + (item.capacity || 1), 0);
-  return Math.max(1, Math.min(declared || anchors.length || 1, MAX_PINS_PER_ZONE));
-}
-
 /**
  * The plan for one chapter.
  *
- * Returns the environment, its zones (each with its camera frame, route and
- * pins), the flat list of pins, and the numbers the view reports: capacity, how
- * many activities went where, and the closest two markers actually ended up.
+ * Returns the environment, its room instances (each with its camera frame, route
+ * and pins), the flat list of pins, and the numbers the view reports: capacity,
+ * how many activities went where, how many rooms are annexes, and the closest two
+ * markers actually ended up.
  */
 export function planSpatialChapter({ environment, activities = [], viewport }) {
   if (!environment?.image) return null;
 
-  const gap = markerGapFor(viewport);
-  const capacity = capacityFor(environment);
-  const zoneDefs = environment.zones?.length ? environment.zones : [{ id: "main", label: environment.label, focal: environment.focal, zoom: environment.zoom }];
+  const gap = hitGapFor(viewport);
+  const capacity = capacityFor(environment, viewport);
+  const areas = areasFor(environment).length;
   const total = activities.length;
 
-  // Zero activities still gets one environment (it is a place, just an empty one);
-  // anything above capacity expands into the environment's connected zones.
-  const zoneCount = total === 0 ? 1 : clamp(Math.ceil(total / capacity), 1, zoneDefs.length);
+  // Zero activities still gets one room (it is a place, just an empty one).
+  // Otherwise: spread across the authored rooms first, then annex — never denser
+  // than one room's capacity, and never capped.
+  const zoneCount =
+    total === 0 ? 1 : Math.max(Math.min(total, areas), Math.ceil(total / capacity));
   const perZone = total === 0 ? 0 : Math.ceil(total / zoneCount);
 
-  const zones = zoneDefs.slice(0, zoneCount).map((zoneDef, index) => {
-    const slice = activities.slice(index * perZone, index * perZone + perZone);
-    const frame = frameFor(zoneDef.focal || environment.focal, zoneDef.zoom || environment.zoom);
-    const positions = slice.length ? placeActivities(environment.spine, frame, slice.length, gap) : [];
+  // Even split, remainder first: every room gets one activity before any room gets
+  // two, so a short chapter is never padded out with an empty room and a long one
+  // never overflows the last.
+  const base = total === 0 ? 0 : Math.floor(total / zoneCount);
+  const extra = total === 0 ? 0 : total % zoneCount;
+  let cursor = 0;
+
+  const zones = zoneInstances(environment, zoneCount).map((instance, index) => {
+    const take = base + (index < extra ? 1 : 0);
+    const slice = activities.slice(cursor, cursor + take);
+    cursor += take;
+    const positions = slice.length
+      ? placeActivities(environment.spine, instance.frame, slice.length, gap)
+      : [];
 
     const pins = slice.map((activity, pinIndex) => ({
       id: `pin-${activity.key}`,
       missionKey: activity.key,
-      // `label` is the place the activity sits in (the zone), `pinLabel` the
-      // activity itself, so the panel, the list and the tooltip each say the
-      // right thing without re-deriving it.
-      label: zoneDef.label,
+      // `label` is the room the activity sits in, `pinLabel` the activity
+      // itself, so the panel, the list and the tooltip each say the right thing
+      // without re-deriving it.
+      label: instance.label,
       pinLabel: activity.title,
       x: positions[pinIndex]?.x ?? 50,
       y: positions[pinIndex]?.y ?? 50,
@@ -127,11 +256,14 @@ export function planSpatialChapter({ environment, activities = [], viewport }) {
     }));
 
     return {
-      id: zoneDef.id,
-      label: zoneDef.label,
+      id: instance.id,
+      areaId: instance.areaId,
+      annex: instance.annex,
+      label: instance.label,
       index,
-      focal: zoneDef.focal || environment.focal,
-      frame,
+      focal: instance.focal,
+      zoom: instance.zoom,
+      frame: instance.frame,
       pins,
       activities: slice,
       // A Living Path is only ever drawn between real destinations.
@@ -141,6 +273,8 @@ export function planSpatialChapter({ environment, activities = [], viewport }) {
     };
   });
 
+  const annexes = zones.filter((zone) => zone.annex).length;
+
   return {
     ok: true,
     environment,
@@ -149,11 +283,16 @@ export function planSpatialChapter({ environment, activities = [], viewport }) {
     perZone,
     gap,
     total,
+    areas,
+    annexes,
     zones,
     hotspots: zones.flatMap((zone) => zone.pins),
     note:
       zones.length > 1
-        ? `${total} activities are spread across ${zones.length} connected areas of ${environment.label}.`
+        ? `${total} activities are spread across ${zones.length} areas of ${environment.label}.` +
+          (annexes
+            ? ` Rooms beyond the first ${areas} are revisited views of the same architecture.`
+            : "")
         : null,
   };
 }

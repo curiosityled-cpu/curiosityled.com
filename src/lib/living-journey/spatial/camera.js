@@ -45,6 +45,22 @@ export function frameFor(focal, zoom) {
   };
 }
 
+/**
+ * The frame a chapter opens on, before it settles into the room.
+ *
+ * Entering a chapter is a move *through* the place, not a cut: the camera arrives
+ * close to the environment's entry anchor, then eases out to the room the chapter
+ * actually starts in. Both frames are on the same plate, so the travel reads as
+ * walking in rather than as a new picture appearing. Reduced motion skips it —
+ * the caller passes the room's own frame instead.
+ */
+export function entryFrameFor(environment, zone) {
+  const entry = environment?.entryAnchor;
+  if (!entry) return zone?.frame;
+  const zoom = clamp((zone?.zoom || environment?.zoom || 2) + 0.45, 1.6, 3.4);
+  return frameFor({ x: entry.x, y: entry.y }, zoom);
+}
+
 /** Where a focal point lands in the framed view — used to light the destination. */
 export function focusIn(frame, focal) {
   return {

@@ -55,6 +55,9 @@ export default function LivingJourneyPreview() {
   // layout can be checked at 0, 1, 3 … 60 without touching a fixture.
   const activitiesParam = searchParams.get("labActivities");
   const labActivities = activitiesParam === null ? undefined : Number(activitiesParam);
+  // Which plate a chapter is drawn on: its framed view of the overview, or a
+  // stand-in second image, so the two-asset transition can be validated.
+  const chapterPlate = searchParams.get("labPlate") === "standin" ? "standin" : "crop";
 
   const fixture = useMemo(
     () => fixtureById(requestedFixture || primaryFixture().id),
@@ -125,6 +128,8 @@ export default function LivingJourneyPreview() {
     if (layout !== undefined && layout !== null) params.set("labLayout", String(layout));
     const activities = overrides.activities === undefined ? labActivities : overrides.activities;
     if (activities !== undefined && activities !== null) params.set("labActivities", String(activities));
+    const plate = overrides.plate === undefined ? chapterPlate : overrides.plate;
+    if (plate === "standin") params.set("labPlate", "standin");
     return `${path}?${params.toString()}`;
   };
   const overviewUrl = withParams(BASE);
@@ -145,6 +150,8 @@ export default function LivingJourneyPreview() {
   const changeLayout = (value) => navigate(withParams(BASE, { layout: value === "" ? null : Number(value) }));
   const changeActivities = (value) =>
     navigate(withParams(BASE, { activities: value === "" ? null : Number(value) }));
+  const changePlate = (value) =>
+    navigate(withParams(BASE, { plate: value === "standin" ? "standin" : "crop" }));
   const resetFixture = () => {
     const fresh = initialMockState(fixture);
     setMock(fresh);
@@ -190,6 +197,8 @@ export default function LivingJourneyPreview() {
         onLayoutChange={changeLayout}
         activitiesValue={labActivities === undefined ? "" : String(labActivities)}
         onActivitiesChange={changeActivities}
+        plateValue={chapterPlate}
+        onPlateChange={changePlate}
       />
 
       {!chapterKey && (
@@ -266,6 +275,7 @@ export default function LivingJourneyPreview() {
           derived={derived}
           state={mock}
           themeId={themeId}
+          chapterPlate={chapterPlate}
           mode={mode}
           onModeChange={setMode}
           selectedMissionKey={missionKey || selectedMissionKey}

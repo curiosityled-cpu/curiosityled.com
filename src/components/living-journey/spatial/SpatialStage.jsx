@@ -1,18 +1,25 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 
 /**
  * The camera stage.
  *
- * An aspect-locked box holding one environment plate, positioned by the camera
+ * An aspect-locked box holding the environment's plate, positioned by the camera
  * frame. Everything interactive is drawn *above* the plate's transform, at frame
  * coordinates, so a marker keeps its size and its hit area however far in the
  * camera is, and never slides while the plate settles.
  *
- * Moving between zones animates the frame (width / left / top) rather than
+ * Two plates can live here at once. The first is the parent overview, framed by
+ * the camera — the provisional state, and the guarantee that a chapter is never
+ * empty. The second is the separately authored Chapter World image; when one
+ * exists it fades in over the first once it has decoded, so arriving in a chapter
+ * is a dissolve between two real images rather than a jump between crops. If the
+ * second image fails, the first stays and nothing is lost: the chapter simply
+ * remains the provisional view it would have been anyway.
+ *
+ * Moving between rooms animates the frame (width / left / top) rather than
  * swapping images: there is no moment where one plate has gone and the next has
- * not arrived. Entering a chapter adds one short settle, which is the inverse of
- * the push the journey world makes on the way in.
+ * not arrived.
  */
 export default function SpatialStage({
   environment,
@@ -26,8 +33,21 @@ export default function SpatialStage({
   loaded = true,
   onLoad,
   onError,
+  onDegraded,
   children,
 }) {
+  const chapterSrc = environment.chapterImage;
+  const hasSecondPlate = !!chapterSrc && chapterSrc !== environment.image;
+  const [secondReady, setSecondReady] = useState(false);
+  const [secondFailed, setSecondFailed] = useState(false);
+
+  useEffect(() => {
+    setSecondReady(false);
+    setSecondFailed(false);
+  }, [chapterSrc]);
+
+  const showSecond = hasSecondPlate && !secondFailed;
+
   return (
     <motion.div
       className="relative w-full overflow-hidden"
@@ -50,8 +70,11 @@ export default function SpatialStage({
             transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
           }}
         >
+          {/* Layer one: the parent overview. Always present, so the frame is never blank. */}
           <img
             src={environment.image}
+            srcSet={environment.imageSrcSet || undefined}
+            sizes={environment.imageSrcSet ? "(min-width: 1024px) 70vw, 100vw" : undefined}
             alt=""
             aria-hidden
             width={environment.width}
@@ -63,6 +86,36 @@ export default function SpatialStage({
             onError={onError}
             className="h-full w-full select-none object-cover"
           />
+
+          {/* Layer two: the independently authored Chapter World image. */}
+          {showSecond && (
+            <img
+              src={chapterSrc}
+              srcSet={environment.chapterImageSrcSet || undefined}
+              sizes={environment.chapterImageSrcSet ? "(min-width: 1024px) 70vw, 100vw" : undefined}
+              alt=""
+              aria-hidden
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              onLoad={() => {
+                setSecondReady(true);
+                onLoad?.();
+              }}
+              onError={() => {
+                // Graceful: the provisional view simply stays.
+                setSecondFailed(true);
+                onDegraded?.();
+              }}
+              className="absolute inset-0 h-full w-full select-none object-cover"
+              style={{
+                opacity: secondReady ? 1 : 0,
+                transitionProperty: "opacity",
+                transitionDuration: `${Math.max(0, settleMs)}ms`,
+                transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+              }}
+            />
+          )}
         </div>
       </div>
 
@@ -137,6 +190,13 @@ export default function SpatialStage({
             vectorEffect="non-scaling-stroke"
           />
         </svg>
+      )}
+
+      {/* A stand-in plate says so, so it can never be mistaken for final artwork. */}
+      {showSecond && environment.chapterProvisional && secondReady && (
+        <span className="pointer-events-none absolute bottom-2.5 left-2.5 z-30 rounded bg-amber-400/90 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-amber-950">
+          Provisional stand-in plate
+        </span>
       )}
 
       {children}

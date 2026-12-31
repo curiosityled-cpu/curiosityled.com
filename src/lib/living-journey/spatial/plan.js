@@ -7,14 +7,20 @@
  */
 
 import { chapterPresentation } from "@/lib/living-journey/presentation";
-import { environmentFor } from "./environments";
+import { environmentFor, withChapterPlate } from "./environments";
 import { planSpatialChapter } from "./layout";
 
 export function spatialChapterFor(row, themeId, options = {}) {
   if (!row?.chapter) return null;
   // A future administrator override wins over the deterministic assignment.
   const override = chapterPresentation(row.chapter.key)?.environmentArchetype || null;
-  const environment = environmentFor(row.chapter.key, themeId, override);
+  // `chapterPlate: "standin"` swaps in a second plate so the two-asset transition
+  // can be validated before the real interiors exist. Off unless the Design Lab
+  // asks for it, so a chapter is otherwise a framed view of the overview plate.
+  const environment = withChapterPlate(
+    environmentFor(row.chapter.key, themeId, override),
+    options.chapterPlate
+  );
   if (!environment) return null;
   return planSpatialChapter({
     environment,

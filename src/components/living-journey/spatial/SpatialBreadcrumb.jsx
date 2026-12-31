@@ -7,7 +7,7 @@ import { ChevronRight, Home } from "lucide-react";
  * one obvious way back out of any depth — a learner can never be trapped inside an
  * environment with no way to the top.
  */
-export default function SpatialBreadcrumb({ environmentLabel, zoneLabel, onOverview }) {
+export default function SpatialBreadcrumb({ environmentLabel, zoneLabel, position, onOverview }) {
   return (
     <nav aria-label="Where you are" className="flex min-w-0 flex-wrap items-center gap-1 text-[11px] font-semibold">
       <button
@@ -23,6 +23,9 @@ export default function SpatialBreadcrumb({ environmentLabel, zoneLabel, onOverv
         <>
           <ChevronRight aria-hidden className="h-3 w-3 shrink-0 text-muted-foreground/70" />
           <span className="truncate text-muted-foreground">{zoneLabel}</span>
+          {position && (
+            <span className="shrink-0 tabular-nums text-muted-foreground/70">{position}</span>
+          )}
         </>
       )}
     </nav>

@@ -31,6 +31,7 @@ export default function ChapterPage({
   derived,
   state,
   themeId,
+  chapterPlate,
   mode,
   onModeChange,
   selectedMissionKey,
@@ -56,8 +57,8 @@ export default function ChapterPage({
   // Continuum is drawn by the shared spatial engine. Every other theme gets null
   // here and keeps the chapter view it already had, untouched.
   const spatial = useMemo(
-    () => spatialChapterFor(row, themeId, { viewport: currentViewport() }),
-    [row, themeId]
+    () => spatialChapterFor(row, themeId, { viewport: currentViewport(), chapterPlate }),
+    [row, themeId, chapterPlate]
   );
 
   const chapterWorld = useMemo(
@@ -80,8 +81,8 @@ export default function ChapterPage({
   useEffect(() => {
     if (!spatial) return;
     const nextRow = derived.rows[index + 1];
-    if (nextRow) preloadEnvironment(spatialChapterFor(nextRow, themeId)?.environment);
-  }, [spatial, derived.rows, index, themeId]);
+    if (nextRow) preloadEnvironment(spatialChapterFor(nextRow, themeId, { chapterPlate })?.environment);
+  }, [spatial, derived.rows, index, themeId, chapterPlate]);
 
   // If the environment's artwork is missing or fails to load, the chapter falls
   // back to its list — the same missions, reachable and readable, nothing lost.

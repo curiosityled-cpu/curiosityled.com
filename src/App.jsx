@@ -55,6 +55,7 @@ import FirstYearJourneys from './pages/FirstYearJourneys';
 import TenantCleanup from './pages/TenantCleanup';
 import DemoConsole from './pages/DemoConsole';
 import LivingJourneyPreview from './pages/LivingJourneyPreview';
+import LivingJourneyBlueprints from './pages/LivingJourneyBlueprints';
 
 
 import LeadershipIntelligenceHub from './pages/LeadershipIntelligenceHub';
@@ -312,6 +313,11 @@ const AuthenticatedApp = () => {
       <Route path="/living-journey-preview" element={
         <PlatformAdminOnly>
           <MVPLayout><LivingJourneyPreview /></MVPLayout>
+        </PlatformAdminOnly>
+      } />
+      <Route path="/living-journey-preview/blueprints" element={
+        <PlatformAdminOnly>
+          <MVPLayout><LivingJourneyBlueprints /></MVPLayout>
         </PlatformAdminOnly>
       } />
       <Route path="/living-journey-preview/:chapterKey" element={

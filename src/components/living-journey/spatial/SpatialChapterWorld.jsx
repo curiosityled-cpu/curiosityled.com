@@ -9,6 +9,7 @@ import WayfinderLabel from "@/components/living-journey/WayfinderLabel";
 import MotionToggle from "@/components/living-journey/MotionToggle";
 import { useLivingMotion } from "@/hooks/useLivingMotion";
 import { useSpatialCamera } from "@/hooks/useSpatialCamera";
+import { entryFrameFor } from "@/lib/living-journey/spatial/camera";
 import { missionState, nextMission } from "@/lib/living-journey/progress";
 import { zoneForActivity } from "@/lib/living-journey/spatial/layout";
 import { preloadEnvironment } from "@/lib/living-journey/spatial/environments";
@@ -56,8 +57,24 @@ export default function SpatialChapterWorld({
   const activeZone = zones.find((zone) => zone.id === camera.zoneId) || zones[0];
   const zoneIndex = zones.findIndex((zone) => zone.id === activeZone?.id);
 
+  // Arriving is a move *through* the place, not a cut: the camera opens close on
+  // the environment's entry anchor and eases out to the room the chapter starts
+  // in. Reduced motion skips the travel and lands on the room directly.
+  const arrival = useRef(null);
+  if (arrival.current === null) arrival.current = entryFrameFor(environment, activeZone);
+  const [arrived, setArrived] = useState(camera.reduced);
+  useEffect(() => {
+    if (camera.reduced) {
+      setArrived(true);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setArrived(true), 80);
+    return () => window.clearTimeout(timer);
+  }, [camera.reduced]);
+
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [degraded, setDegraded] = useState(false);
   const [hoverKey, setHoverKey] = useState(null);
 
   useEffect(() => {
@@ -94,11 +111,20 @@ export default function SpatialChapterWorld({
         <SpatialBreadcrumb
           environmentLabel={environment.label}
           zoneLabel={zones.length > 1 ? activeZone?.label : null}
+          position={zones.length > 1 ? `${zoneIndex + 1} / ${zones.length}` : null}
           onOverview={onOverview}
         />
 
-        {zones.length > 1 && (
-          <div className="flex items-center gap-1">
+        {/* The controls sit above the plate, never on it: at 360px a chip floating
+            over the artwork would cover a marker and steal its target. */}
+        <div className="flex items-center gap-1.5">
+          <MotionToggle
+            active={livingMotion.active}
+            reduced={livingMotion.reduced}
+            onToggle={livingMotion.toggle}
+          />
+          {zones.length > 1 && (
+            <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => camera.enterZone(zones[zoneIndex - 1]?.id)}
@@ -117,22 +143,24 @@ export default function SpatialChapterWorld({
             >
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
-          </div>
-        )}
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-slate-900 shadow-[0_24px_70px_-50px_rgba(15,23,42,0.75)]">
         <SpatialStage
           environment={environment}
-          frame={activeZone?.frame}
+          frame={arrived ? activeZone?.frame : arrival.current}
           route={activeZone?.route}
           core={environment.route?.core || "#f2dcab"}
           glow={environment.route?.glow || "#c9a253"}
-          transitionMs={camera.durations.zone}
+          transitionMs={arrived ? camera.durations.zone : camera.durations.enter}
           settleMs={camera.durations.enter}
           motionOn={livingMotion.active}
           loaded={loaded}
           onLoad={() => setLoaded(true)}
+          onDegraded={() => setDegraded(true)}
           onError={() => {
             setFailed(true);
             onArtworkUnavailable?.();
@@ -178,13 +206,6 @@ export default function SpatialChapterWorld({
             />
           )}
 
-          <div className="absolute right-2.5 top-2.5 z-30">
-            <MotionToggle
-              active={livingMotion.active}
-              reduced={livingMotion.reduced}
-              onToggle={livingMotion.toggle}
-            />
-          </div>
         </SpatialStage>
       </div>
 
@@ -217,6 +238,15 @@ export default function SpatialChapterWorld({
         <p className="flex items-start gap-1.5 px-1 text-[11px] leading-snug text-muted-foreground">
           <Compass className="mt-px h-3 w-3 shrink-0" />
           {plan.note}
+        </p>
+      )}
+
+      {(degraded || (environment.chapterProvisional && !environment.chapterImage)) && (
+        <p className="flex items-start gap-1.5 px-1 text-[11px] leading-snug text-muted-foreground">
+          <Info className="mt-px h-3 w-3 shrink-0" />
+          {degraded
+            ? "The chapter's own plate could not load, so this is the provisional view of the overview. Nothing else changed."
+            : "Drawn as a framed view of the overview: this environment's own interior artwork has not been delivered yet."}
         </p>
       )}
     </div>

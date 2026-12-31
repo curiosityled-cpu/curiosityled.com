@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, FlaskConical, RotateCcw } from "lucide-react";
+import { ArrowLeft, FileJson, FlaskConical, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -33,6 +33,17 @@ const ACTIVITY_OPTIONS = [
   ["24", "24 activities"],
   ["40", "40 activities"],
   ["60", "60 activities"],
+  ["100", "100 activities"],
+];
+
+/**
+ * Which plate a chapter is drawn on. `crop` is the framed view of the approved
+ * overview; `standin` swaps in a second image so the two-asset transition can be
+ * validated before the real interiors exist. Lab-only: it changes no fixture.
+ */
+const PLATE_OPTIONS = [
+  ["crop", "Plate: overview crop"],
+  ["standin", "Plate: stand-in second image"],
 ];
 
 export default function DesignLabBar({
@@ -48,6 +59,8 @@ export default function DesignLabBar({
   onLayoutChange,
   activitiesValue,
   onActivitiesChange,
+  plateValue,
+  onPlateChange,
 }) {
   const navigate = useNavigate();
   const fixture = fixtures.find((f) => f.id === fixtureId);
@@ -151,8 +164,42 @@ export default function DesignLabBar({
                   </option>
                 ))}
               </select>
+
+              {onPlateChange && (
+                <>
+                  <label htmlFor="lj-plate" className="sr-only">
+                    Chapter plate
+                  </label>
+                  <select
+                    id="lj-plate"
+                    value={plateValue}
+                    disabled={disabled}
+                    onChange={(e) => onPlateChange(e.target.value)}
+                    title="Draw a chapter as a framed view of the overview, or on a separate second image. The stand-in is a placeholder used to prove the transition."
+                    className="h-9 max-w-[15rem] rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0202ff]"
+                  >
+                    {PLATE_OPTIONS.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
             </>
           )}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => navigate("/living-journey-blueprints")}
+            className="h-9 gap-1.5 text-xs"
+            title="The asset blueprint for each chapter environment: manifests and annotated diagrams"
+          >
+            <FileJson className="h-3.5 w-3.5" />
+            Blueprints
+          </Button>
 
           <Button
             type="button"
