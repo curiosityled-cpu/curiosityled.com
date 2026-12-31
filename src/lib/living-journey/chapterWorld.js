@@ -21,8 +21,12 @@ import { spineFor, toPathD } from "@/lib/living-journey/livingPath";
  * status, eligibility or progress.
  */
 
-/** Close enough to native resolution at desktop width to stay crisp at 1×. */
-const DEFAULT_ZOOM = 1.6;
+/**
+ * How far into the theme's own artwork a chapter looks. The overview shows the
+ * whole place; a chapter steps inside it, so the surroundings it crops away are
+ * the point — the frame holds the destination, not the atlas.
+ */
+const DEFAULT_ZOOM = 2.4;
 /** Beyond this, pins would crowd each other and imply places that do not exist. */
 const MAX_SPATIAL_PINS = 6;
 /** The artwork's own ratio, used so distances are measured in real proportions. */
