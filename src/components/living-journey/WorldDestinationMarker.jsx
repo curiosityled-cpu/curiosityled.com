@@ -36,7 +36,6 @@ export default function WorldDestinationMarker({
   motionOn = true,
   onHover,
   onSelect,
-  onOpen,
 }) {
   const copy = destinationCopy(row, isCurrent, state);
   const Icon = copy.done ? Check : copy.locked ? Lock : copy.empty ? Minus : ArrowRight;
@@ -54,18 +53,14 @@ export default function WorldDestinationMarker({
   return (
     <button
       type="button"
-      onClick={() => {
-        // Choosing a place takes the learner into it — the panel still shows the
-        // destination on the way back, and hovering alone browses without leaving.
-        onSelect(row.chapter.key);
-        onOpen?.(row.chapter.key);
-      }}
+      onClick={() => onSelect(row.chapter.key)}
       onPointerEnter={(event) => {
         if (event.pointerType !== "touch") onHover?.(row.chapter.key);
       }}
       onPointerLeave={() => onHover?.(null)}
       onFocus={() => onHover?.(row.chapter.key)}
       onBlur={() => onHover?.(null)}
+      aria-pressed={selected}
       aria-label={accessibleName}
       data-destination={row.chapter.key}
       style={{ left: `${slot.x}%`, top: `${slot.y}%` }}

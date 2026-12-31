@@ -31,7 +31,6 @@ export default function LivingWorldCanvas({
   recommendedKey,
   flashKey,
   onSelect,
-  onOpen,
   onArtworkError,
 }) {
   const [failed, setFailed] = useState(false);
@@ -119,7 +118,6 @@ export default function LivingWorldCanvas({
             motionOn={livingMotion.active}
             onHover={setHoverKey}
             onSelect={onSelect}
-            onOpen={onOpen}
           />
         ))}
 

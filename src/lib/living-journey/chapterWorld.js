@@ -27,12 +27,8 @@ import { spineFor, toPathD } from "@/lib/living-journey/livingPath";
  * the point — the frame holds the destination, not the atlas.
  */
 const DEFAULT_ZOOM = 2.4;
-/**
- * Beyond this, pins would crowd each other and imply places that do not exist.
- * A full first week (ten activities) still reads along the pathway, so the limit
- * sits above the busiest real chapter rather than below it.
- */
-const MAX_SPATIAL_PINS = 12;
+/** Beyond this, pins would crowd each other and imply places that do not exist. */
+const MAX_SPATIAL_PINS = 6;
 /** The artwork's own ratio, used so distances are measured in real proportions. */
 const ASPECT = 1672 / 941;
 /** Keep pins and the route clear of the frame's own vignette. */
@@ -156,15 +152,11 @@ export function chapterWorldFor(row, rows, themeId) {
       y: round(toFrame({ x: region.x, y: region.y }, frame).y),
     },
     zones,
-    // A route is drawn only when there are stops on it: an empty chapter shows the
-    // place itself rather than a path leading nowhere.
-    route: placeable && points.length >= 2 ? { d: toPathD(points, 1000, 1000) } : null,
+    route: points.length >= 2 ? { d: toPathD(points, 1000, 1000) } : null,
     note:
-      missions.length === 0
-        ? "This chapter has no activities configured yet, so there is nothing to place here."
-        : missions.length > MAX_SPATIAL_PINS
-          ? `${missions.length} activities sit in this place, so they are listed in the panel rather than crowded onto the artwork.`
-          : null,
+      missions.length > MAX_SPATIAL_PINS
+        ? `${missions.length} activities sit in this place, so they are listed in the panel rather than crowded onto the artwork.`
+        : null,
   };
 }
 
