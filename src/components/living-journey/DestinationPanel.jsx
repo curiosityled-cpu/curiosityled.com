@@ -1,4 +1,5 @@
 import React, { useId } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, CornerDownRight, Info, Lock, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,7 @@ export default function DestinationPanel({
   enterNote,
 }) {
   const titleId = useId();
+  const reduceMotion = useReducedMotion();
 
   if (!row) {
     return (
@@ -46,9 +48,13 @@ export default function DestinationPanel({
   const optionalRemaining = optionalTotal - optionalDone;
 
   return (
-    <aside
+    <motion.aside
+      key={row.chapter.key}
       className="rounded-2xl border border-border bg-card p-4 shadow-[0_18px_50px_-45px_rgba(15,23,42,0.7)]"
       aria-labelledby={titleId}
+      initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className="flex flex-wrap items-center gap-1.5">
         <span
@@ -172,6 +178,6 @@ export default function DestinationPanel({
           <CornerDownRight className="h-3.5 w-3.5" /> Return to current
         </Button>
       )}
-    </aside>
+    </motion.aside>
   );
 }

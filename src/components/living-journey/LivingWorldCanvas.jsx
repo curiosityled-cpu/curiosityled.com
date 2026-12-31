@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { ImageOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import WorldDestinationMarker from "@/components/living-journey/WorldDestinationMarker";
+import LivingPathLayer from "@/components/living-journey/LivingPathLayer";
 
 /**
  * The Living World itself.
@@ -11,6 +13,10 @@ import WorldDestinationMarker from "@/components/living-journey/WorldDestination
  * container's padding or letterboxing. Destinations are rendered in chapter order,
  * so the keyboard and screen-reader order is the journey's order regardless of
  * where a place happens to sit on the plate.
+ *
+ * The opening is a short arrival: the environment settles in, the Living Path draws
+ * between the chapters that are actually placed, then the destinations rise in a
+ * restrained stagger. Reduced motion gets the same final state immediately.
  */
 export default function LivingWorldCanvas({
   template,
@@ -18,10 +24,12 @@ export default function LivingWorldCanvas({
   state,
   selectedKey,
   recommendedKey,
+  flashKey,
   onSelect,
   onArtworkError,
 }) {
   const [failed, setFailed] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     setFailed(false);
@@ -46,7 +54,14 @@ export default function LivingWorldCanvas({
 
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-slate-900 shadow-[0_24px_70px_-50px_rgba(15,23,42,0.75)]">
-      <div className="relative w-full" style={{ aspectRatio: template.aspect }}>
+      <motion.div
+        key={template.id}
+        className="relative w-full"
+        style={{ aspectRatio: template.aspect }}
+        initial={reduceMotion ? false : { opacity: 0, scale: 0.988 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      >
         <img
           src={template.image}
           alt=""
@@ -69,18 +84,29 @@ export default function LivingWorldCanvas({
           className={cn("pointer-events-none absolute inset-0 bg-gradient-to-t", template.scrim)}
         />
 
-        {group.slots.map(({ slot, row }) => (
+        <LivingPathLayer
+          template={template}
+          slots={group.slots}
+          state={state}
+          selectedKey={selectedKey}
+          recommendedKey={recommendedKey}
+        />
+
+        {group.slots.map(({ slot, row }, index) => (
           <WorldDestinationMarker
             key={row.chapter.key}
             slot={slot}
             row={row}
             state={state}
+            index={index}
             selected={selectedKey === row.chapter.key}
             isCurrent={recommendedKey === row.chapter.key}
+            dimmed={!!selectedKey}
+            flash={flashKey === row.chapter.key}
             onSelect={onSelect}
           />
         ))}
-      </div>
+      </motion.div>
     </div>
   );
 }

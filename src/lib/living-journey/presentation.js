@@ -30,7 +30,7 @@ export const PRESENTATION = {
   fallbackView: "list",
   // Presentation only: which Living World overview the journey opens in. It is a
   // Design Lab choice, not a stored setting, and never affects a chapter's gate.
-  overviewThemeId: "care-ecosystem",
+  overviewThemeId: "continuum",
 
   chapters: [
     {

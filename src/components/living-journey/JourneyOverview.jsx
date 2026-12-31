@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { Compass, Info } from "lucide-react";
 import JourneyMasthead from "@/components/living-journey/JourneyMasthead";
@@ -125,6 +125,33 @@ export default function JourneyOverview({
   const prevGroup = world.ok && groupIndex > 0 ? world.groups[groupIndex - 1] : null;
   const nextGroup = world.ok && groupIndex < world.groups.length - 1 ? world.groups[groupIndex + 1] : null;
 
+  /**
+   * Feedback for genuine progress changes only: when a chapter's completed count
+   * rises between renders, that destination lights once. Nothing here can create
+   * progress — the fixtures and `progress.js` remain the only source of truth.
+   */
+  const completedRef = useRef(null);
+  const [flashKey, setFlashKey] = useState(null);
+
+  useEffect(() => {
+    const next = {};
+    derived.rows.forEach((entry) => {
+      next[entry.chapter.key] = entry.progress?.completed ?? 0;
+    });
+    const previous = completedRef.current;
+    completedRef.current = next;
+    if (!previous || reduceMotion) return undefined;
+
+    const grown = Object.keys(next).find(
+      (key) => previous[key] !== undefined && next[key] > previous[key]
+    );
+    if (!grown) return undefined;
+
+    setFlashKey(grown);
+    const timer = window.setTimeout(() => setFlashKey(null), 1400);
+    return () => window.clearTimeout(timer);
+  }, [derived.rows, reduceMotion]);
+
   return (
     <div className="pb-10">
       <JourneyMasthead
@@ -172,6 +199,7 @@ export default function JourneyOverview({
                   state={state}
                   selectedKey={selectedKey}
                   recommendedKey={derived.recommendedKey}
+                  flashKey={flashKey}
                   onSelect={selectChapter}
                   onArtworkError={() => setArtworkFailed(true)}
                 />

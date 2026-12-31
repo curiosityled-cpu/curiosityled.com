@@ -1,0 +1,112 @@
+import React, { useMemo } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import { pathSegments } from "@/lib/living-journey/livingPath";
+
+/**
+ * The Living Path layer.
+ *
+ * One SVG registered to the artwork's own coordinate system — the same viewBox as
+ * the image's native pixels — so every route stays exactly on its ribbon, corridor
+ * or trail at any rendered size. It draws the routes between the chapters that are
+ * actually placed on this page of the world, in the journey's own order.
+ *
+ * Decoration only: it is `aria-hidden` and takes no pointer events. Everything a
+ * pathway communicates is already said by the destination controls and the panel.
+ */
+
+const TONE = {
+  completed: { width: 2.4, core: 0.5, glow: 0.14, dotted: false },
+  current: { width: 3.2, core: 0.95, glow: 0.32, dotted: false },
+  available: { width: 2.6, core: 0.6, glow: 0.18, dotted: false },
+  future: { width: 2.2, core: 0.32, glow: 0.09, dotted: true },
+};
+
+export default function LivingPathLayer({
+  template,
+  slots,
+  state,
+  selectedKey,
+  recommendedKey,
+  animate = true,
+}) {
+  const reduceMotion = useReducedMotion();
+
+  const segments = useMemo(
+    () => pathSegments(template, slots, state, recommendedKey, selectedKey),
+    [template, slots, state, recommendedKey, selectedKey]
+  );
+
+  if (!template || !segments.length) return null;
+
+  const core = template.path?.core || "#f4e7c8";
+  const glow = template.path?.glow || "#a8935f";
+  const shouldAnimate = animate && !reduceMotion;
+
+  return (
+    <svg
+      aria-hidden
+      focusable="false"
+      className="pointer-events-none absolute inset-0 h-full w-full"
+      viewBox={`0 0 ${template.width} ${template.height}`}
+      preserveAspectRatio="xMidYMid meet"
+    >
+      {segments.map((segment, index) => {
+        const tone = TONE[segment.tone] || TONE.available;
+        const width = segment.selected ? tone.width + 0.9 : tone.width;
+        const coreOpacity = Math.min(1, segment.selected ? tone.core + 0.2 : tone.core);
+        const delay = 0.18 + index * 0.07;
+
+        return (
+          <g key={segment.key}>
+            <motion.path
+              d={segment.d}
+              fill="none"
+              stroke={glow}
+              strokeWidth={width * 3.4}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              initial={shouldAnimate ? { opacity: 0 } : false}
+              animate={{ opacity: tone.glow + (segment.selected ? 0.1 : 0) }}
+              transition={{ duration: 0.55, delay, ease: "easeOut" }}
+            />
+
+            <motion.path
+              d={segment.d}
+              fill="none"
+              stroke={core}
+              strokeWidth={width}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeDasharray={tone.dotted ? "3 9" : undefined}
+              initial={shouldAnimate && !tone.dotted ? { pathLength: 0, opacity: 0 } : shouldAnimate ? { opacity: 0 } : false}
+              animate={
+                shouldAnimate && !tone.dotted
+                  ? { pathLength: 1, opacity: coreOpacity }
+                  : { opacity: coreOpacity }
+              }
+              transition={{ duration: 0.75, delay, ease: [0.22, 1, 0.36, 1] }}
+            />
+
+            {/* The route into the recommendation reads as flowing, very slowly. */}
+            {segment.tone === "current" && !reduceMotion && (
+              <motion.path
+                d={segment.d}
+                fill="none"
+                stroke={core}
+                strokeWidth={width * 1.15}
+                strokeLinecap="round"
+                strokeDasharray="10 26"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 0.5, strokeDashoffset: [0, -36] }}
+                transition={{
+                  opacity: { duration: 0.6, delay: delay + 0.3 },
+                  strokeDashoffset: { duration: 8, repeat: Infinity, ease: "linear" },
+                }}
+              />
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

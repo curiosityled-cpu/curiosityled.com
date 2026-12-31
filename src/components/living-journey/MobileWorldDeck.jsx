@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, CornerDownRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { STATUS_DOT, destinationCopy } from "@/lib/living-journey/destinationCopy";
+import LivingPathLayer from "@/components/living-journey/LivingPathLayer";
 
 /**
  * The Living World on a narrow screen.
@@ -46,21 +47,35 @@ export default function MobileWorldDeck({
       <div className="relative overflow-hidden rounded-2xl border border-border bg-slate-900">
         <div className="relative w-full" style={{ aspectRatio: template.aspect }}>
           {slot && (
-            <img
-              src={template.image}
-              alt=""
-              aria-hidden
-              width={template.width}
-              height={template.height}
-              loading="lazy"
-              decoding="async"
-              className="absolute max-w-none select-none"
+            <div
+              className="absolute"
               style={{
                 width: `${ZOOM * 100}%`,
                 left: `${clampOffset(50 - slot.x * ZOOM)}%`,
                 top: `${clampOffset(50 - slot.y * ZOOM)}%`,
+                aspectRatio: template.aspect,
               }}
-            />
+            >
+              <img
+                src={template.image}
+                alt=""
+                aria-hidden
+                width={template.width}
+                height={template.height}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full select-none"
+              />
+              {/* The same Living Path, registered to the same plate and cropped with it. */}
+              <LivingPathLayer
+                template={template}
+                slots={group.slots}
+                state={state}
+                selectedKey={selectedKey}
+                recommendedKey={recommendedKey}
+                animate={false}
+              />
+            </div>
           )}
           <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/20" />
           <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3">
