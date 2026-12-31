@@ -75,7 +75,7 @@ export default function AtlasJourneyOverview({
   // planets: a marker stays one comfortable hit area at every journey size.
   // Planets keep a fixed hit area, so the system fills the stage by spreading its
   // orbits — and it stops short of the edge, so no planet is ever half cut off.
-  const spread = clamp(38 / Math.max(12, system.bounds.maxRadius), 0.32, 2.2);
+  const spread = clamp(40 / Math.max(12, system.bounds.maxRadius), 0.32, 2.2);
   const placed = useMemo(
     () =>
       system.planets.map((planet) => ({
@@ -85,6 +85,10 @@ export default function AtlasJourneyOverview({
       })),
     [system.planets, spread]
   );
+
+  // A large system keeps every planet a comfortable hit area by drawing them a
+  // little smaller — never by shrinking them out of reach.
+  const planetSize = placed.length > 24 ? 34 : placed.length > 10 ? 40 : 44;
 
   const firstKey = rows[0]?.chapter.key || null;
   const [selectedKey, setSelectedKey] = useState(() => {
@@ -310,19 +314,23 @@ export default function AtlasJourneyOverview({
                     >
                       <PlanetSphere
                         planet={planet}
-                        size={44}
+                        size={planetSize}
                         positioned={false}
                         selected={planet.chapterKey === selectedKey}
                         recommended={planet.chapterKey === derived.recommendedKey}
                         onSelect={activate}
-                        showLabel={placed.length <= 24}
+                        showLabel={
+                          placed.length <= 10 ||
+                          planet.chapterKey === selectedKey ||
+                          planet.chapterKey === derived.recommendedKey
+                        }
                       />
                     </div>
                   ))}
                 </div>
 
                 {/* Camera controls: always reachable, never in the way. */}
-                <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-lg border border-white/15 bg-black/55 p-1 backdrop-blur">
+                <div className="absolute right-3 top-3 flex items-center gap-1 rounded-lg border border-white/15 bg-black/55 p-1 backdrop-blur">
                   <button
                     type="button"
                     onClick={() => zoomBy(1 / 1.25)}
@@ -351,7 +359,8 @@ export default function AtlasJourneyOverview({
 
                 <div className="pointer-events-none absolute left-3 top-3">
                   <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/45">
-                    {system.sectors.map((sector) => sector.label).join(" · ")}
+                    {system.bands.length} {system.bands.length === 1 ? "orbit" : "orbits"} ·{" "}
+                    {placed.length} {placed.length === 1 ? "world" : "worlds"}
                   </p>
                 </div>
               </div>

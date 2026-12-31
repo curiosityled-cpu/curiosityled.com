@@ -210,9 +210,9 @@ export function surfaceCanvas(identity, width = 1120, height = 630) {
       const right = fieldAt(identity, u + stepX, v);
       const up = fieldAt(identity, u, v - stepY);
       const down = fieldAt(identity, u, v + stepY);
-      const slopeX = (right - left) * 12;
-      const slopeY = (down - up) * 12;
-      const shade = Math.max(0.6, Math.min(1.4, 1 - slopeX * 0.55 + slopeY * 0.55));
+      const slopeX = (right - left) * 6;
+      const slopeY = (down - up) * 6;
+      const shade = Math.max(0.72, Math.min(1.3, 1 - slopeX * 0.5 + slopeY * 0.5));
 
       // Coastline: a thin darker line right at the water's edge.
       const coast = smoothstep(0.02, 0, Math.abs(height - identity.seaLevel));

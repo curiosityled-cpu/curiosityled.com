@@ -177,14 +177,19 @@ export function heightAt(identity, u, v) {
   const pz = cosLat * Math.sin(lon);
   const s = identity.noiseScale;
 
-  // Broad continents, then a ridge term so land has structure rather than blobs.
-  const base = fbm3(identity.seed, px * s, py * s, pz * s, 5, 0.52, 2.11);
-  const ridgeNoise = fbm3(identity.seed + 7717, px * s * 2.4, py * s * 2.4, pz * s * 2.4, 3, 0.5, 2.03);
-  const combined = base * (1 - identity.ridge * 0.35) + ridgeNoise * identity.ridge * 0.35;
+  // Continents first: a low-frequency field decides where land exists at all, so
+  // a world has a few large masses rather than noise scattered everywhere. Relief
+  // is layered on top, so a continent has structure instead of being a flat shape.
+  const continents = fbm3(identity.seed, px * 1.7, py * 1.7, pz * 1.7, 3, 0.5, 2);
+  const relief = fbm3(identity.seed + 7717, px * s, py * s, pz * s, 4, 0.5, 2.03);
+
+  let h = continents * 0.76 + relief * 0.24;
 
   // A gentle equator-to-pole fall keeps poles colder and seas wider at the top.
   const polar = smoothstep(0.3, 0.5, Math.abs(v - 0.5));
-  return clamp01(combined - polar * 0.1);
+  h -= polar * 0.06;
+
+  return clamp01(h);
 }
 
 /** The cached height field a view samples instead of recomputing per pixel. */

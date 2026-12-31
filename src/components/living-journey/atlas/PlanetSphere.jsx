@@ -112,16 +112,15 @@ export default function PlanetSphere({
         )}
       </span>
 
-      {showLabel && (
-        <span
-          className={cn(
-            "pointer-events-none absolute left-1/2 top-full mt-1.5 w-40 -translate-x-1/2 truncate text-center text-[10.5px] font-semibold leading-tight transition-colors",
-            selected || recommended ? "text-white" : "text-white/60 group-hover:text-white/90"
-          )}
-        >
-          {planet.label}
-        </span>
-      )}
+      <span
+        className={cn(
+          "pointer-events-none absolute left-1/2 top-full mt-1.5 w-28 -translate-x-1/2 text-center text-[10.5px] font-semibold leading-tight transition-colors",
+          selected || recommended ? "text-white" : "text-white/60 group-hover:text-white/90",
+          !showLabel && "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+        )}
+      >
+        {planet.label}
+      </span>
     </button>
   );
 }

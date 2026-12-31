@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { BookOpen, FileText, MessagesSquare, Radar, Rocket, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { clamp } from "@/lib/living-journey/spatial/geometry";
 import AtlasBreadcrumb from "./AtlasBreadcrumb";
 import { sphereCanvas, surfaceUrl } from "@/lib/living-journey/atlas/planetRender";
 import { missionState, nextMission } from "@/lib/living-journey/progress";
@@ -215,9 +216,12 @@ export default function AtlasChapterWorld({
                 data-atlas-destination={destination.missionKey}
                 className="group absolute outline-none"
                 style={{
-                  left: `${destination.x}%`,
-                  top: `${destination.y}%`,
-                  transform: `translate(-50%, -50%) scale(${1 / zoom})`,
+                  left: `${toBox(destination.x, posX)}%`,
+                  top: `${toBox(destination.y, posY)}%`,
+                  transform: "translate(-50%, -50%)",
+                  transition: reduceMotion
+                    ? "none"
+                    : "left 520ms cubic-bezier(0.2,0.7,0.2,1), top 520ms cubic-bezier(0.2,0.7,0.2,1)",
                 }}
               >
                 <span className="relative flex items-center justify-center">

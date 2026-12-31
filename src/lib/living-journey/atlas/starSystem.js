@@ -18,7 +18,7 @@ import { minSeparation, round } from "../spatial/geometry";
 /** Orbital geometry, in percent of the stage's width. */
 export const ATLAS_SYSTEM = {
   /** Least arc between two neighbouring planets on one orbit. */
-  minArc: 11,
+  minArc: 12,
   baseRadius: 20,
   bandStep: 11,
   /** Beyond this the stage scales out; it is not a chapter ceiling. */
