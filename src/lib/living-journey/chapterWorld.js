@@ -27,12 +27,18 @@ import { spineFor, toPathD } from "@/lib/living-journey/livingPath";
  * the point — the frame holds the destination, not the atlas.
  */
 const DEFAULT_ZOOM = 2.4;
-/** Beyond this, pins would crowd each other and imply places that do not exist. */
-const MAX_SPATIAL_PINS = 6;
+/**
+ * Beyond this, pins would crowd each other and imply places that do not exist.
+ * It is a legibility ceiling, not a chapter size: a chapter with ten activities
+ * still gets ten pins, spaced along its own pathway.
+ */
+const MAX_SPATIAL_PINS = 12;
 /** The artwork's own ratio, used so distances are measured in real proportions. */
 const ASPECT = 1672 / 941;
 /** Keep pins and the route clear of the frame's own vignette. */
 const SAFE = { min: 6, max: 94 };
+/** A spine whose ends sit this close is a circuit rather than a line. */
+const LOOP_TOLERANCE = 9;
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const round = (value) => Math.round(value * 100) / 100;
@@ -57,12 +63,39 @@ const SERPENTINE = [
   { x: 16, y: 72 },
 ];
 
-/** The theme's own pathway, clipped to what this frame actually shows. */
-function routeFor(template, frame) {
+/**
+ * The least distance two pins may sit apart, in the frame's real proportions
+ * (% of the frame's height). Below this they start to cover one another, and a
+ * marker a learner cannot reach is not a destination.
+ */
+const MIN_PIN_GAP = 7;
+
+/** A polyline's length in the frame's real proportions. */
+function routeLength(points) {
+  let total = 0;
+  for (let index = 1; index < points.length; index += 1) {
+    total += Math.hypot(
+      (points[index].x - points[index - 1].x) * ASPECT,
+      points[index].y - points[index - 1].y
+    );
+  }
+  return total;
+}
+
+/**
+ * The theme's own pathway, clipped to what this frame actually shows.
+ *
+ * A clipped spine can be only a few points long — a short stub of corridor at
+ * this zoom. Placing a chapter's whole set of activities along a stub would
+ * stack them on top of each other, so a spine that cannot hold this many pins
+ * with room between them gives way to the serpentine, which always can.
+ */
+function routeFor(template, frame, count) {
   const spine = spineFor(template)
     .map((point) => toFrame(point, frame))
     .filter(inFrame);
-  if (spine.length >= 2) return spine;
+  const needed = Math.max(0, count - 1) * MIN_PIN_GAP;
+  if (spine.length >= 2 && routeLength(spine) >= needed) return spine;
   return SERPENTINE.map((point) => ({ ...point }));
 }
 
@@ -83,9 +116,20 @@ function sampleAlong(points, count) {
   }
   if (!total) return [{ ...points[0] }];
 
+  // A circuit's last point is its first — several themes author a closed loop.
+  // Placing one pin at each end would put two activities on the same spot, so a
+  // closed route is divided around the ring instead.
+  const first = points[0];
+  const last = points[points.length - 1];
+  const closed =
+    points.length > 3 &&
+    Math.hypot((first.x - last.x) * ASPECT, first.y - last.y) <= LOOP_TOLERANCE;
+
   const placed = [];
   for (let index = 0; index < count; index += 1) {
-    let target = ((index + 0.5) / count) * total;
+    // An open route includes both ends, so the pathway never runs on past a
+    // destination towards nothing; a closed one wraps, so no two pins share the seam.
+    let target = (closed ? index / count : index / (count - 1)) * total;
     let step = 0;
     while (step < lengths.length - 1 && target > lengths[step]) {
       target -= lengths[step];
@@ -124,7 +168,7 @@ export function chapterWorldFor(row, rows, themeId) {
   };
 
   const missions = row.chapter.missions || [];
-  const points = routeFor(template, frame);
+  const points = routeFor(template, frame, missions.length);
   const placeable = missions.length > 0 && missions.length <= MAX_SPATIAL_PINS;
   const positions = placeable ? sampleAlong(points, missions.length) : [];
 
@@ -152,10 +196,13 @@ export function chapterWorldFor(row, rows, themeId) {
       y: round(toFrame({ x: region.x, y: region.y }, frame).y),
     },
     zones,
-    route: points.length >= 2 ? { d: toPathD(points, 1000, 1000) } : null,
+    // A Living Path is only ever drawn between real destinations — two or more
+    // pinned activities. One activity stands alone, and a chapter with none shows
+    // no functional route at all rather than a decorative one.
+    route: zones.length >= 2 ? { d: toPathD(positions, 1000, 1000) } : null,
     note:
       missions.length > MAX_SPATIAL_PINS
-        ? `${missions.length} activities sit in this place, so they are listed in the panel rather than crowded onto the artwork.`
+        ? `${missions.length} activities sit in this place, so they are listed in the panel rather than crowded onto the artwork, and no pathway is drawn between places that cannot be shown.`
         : null,
   };
 }

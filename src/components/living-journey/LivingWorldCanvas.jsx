@@ -113,7 +113,6 @@ export default function LivingWorldCanvas({
             state={state}
             selected={selectedKey === row.chapter.key}
             isCurrent={recommendedKey === row.chapter.key}
-            dimmed={!!selectedKey}
             flash={flashKey === row.chapter.key}
             motionOn={livingMotion.active}
             onHover={setHoverKey}

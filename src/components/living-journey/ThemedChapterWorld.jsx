@@ -31,6 +31,7 @@ export default function ThemedChapterWorld({
   selectedZoneId,
   onSelectZone,
   onSelectMission,
+  onOpenMission,
   onArtworkUnavailable,
 }) {
   // Named apart from framer's `motion` so `<motion.div>` keeps its component.
@@ -191,20 +192,26 @@ export default function ThemedChapterWorld({
           {zones.map((zone) => {
             const mission = missions.find((m) => m.key === zone.missionKey);
             if (!mission) return null;
+            const status = missionState(row, mission, state);
             return (
               <WorldHotspot
                 key={zone.id}
                 hotspot={zone}
                 mission={mission}
-                state={missionState(row, mission, state)}
+                state={status}
                 selected={selectedZoneId === zone.id}
                 dimmed={!!selectedZoneId && selectedZoneId !== zone.id}
                 isNext={zone.missionKey === nextKey}
                 motionOn={livingMotion.active}
                 onHover={setHoverKey}
                 onSelect={() => {
+                  // One action. The place is selected so the panel can speak about
+                  // it, and — unless it is locked — the activity opens straight
+                  // away. A locked activity is only selected, so the panel states
+                  // its gate and nothing is launched past it.
                   onSelectZone?.(zone);
                   onSelectMission(mission.key);
+                  if (status !== "locked") onOpenMission?.(mission.key);
                 }}
               />
             );
@@ -223,11 +230,13 @@ export default function ThemedChapterWorld({
             />
           )}
 
-          <div className="pointer-events-none absolute left-4 top-3.5 max-w-[62%]">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/60">
+          {/* A scrim under the place name: white on bare terrain is not a
+              guaranteed contrast, white on its own dark plate always is. */}
+          <div className="pointer-events-none absolute left-3 top-3 max-w-[62%] rounded-lg bg-slate-950/65 px-2.5 py-1.5 backdrop-blur-sm">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/85">
               {template.label} · {region.label}
             </p>
-            <p className="mt-1 text-[12px] font-semibold text-white/85">{row.chapter.label}</p>
+            <p className="mt-0.5 text-[12px] font-semibold text-white">{row.chapter.label}</p>
           </div>
 
           <div className="absolute right-2.5 top-2.5 z-30">

@@ -1,5 +1,5 @@
 import React from "react";
-import { ChevronLeft, ChevronRight, CornerDownRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, CornerDownRight, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { STATUS_DOT, destinationCopy } from "@/lib/living-journey/destinationCopy";
@@ -23,6 +23,7 @@ export default function MobileWorldDeck({
   selectedKey,
   recommendedKey,
   onSelect,
+  onActivate,
   onReturnToCurrent,
   children,
 }) {
@@ -77,12 +78,39 @@ export default function MobileWorldDeck({
               />
             </div>
           )}
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/20" />
-          <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3">
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/25" />
+
+          {/* The place you are looking at is the place you can open: one tap,
+              exactly like one click on its marker on a desktop. A chapter that is
+              not open yet says so here and explains itself in the panel below,
+              rather than offering a control that cannot do anything. */}
+          {row &&
+            (copy.locked ? (
+              <span className="pointer-events-none absolute right-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-slate-950/85 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.11em] text-white shadow-[0_6px_16px_-8px_rgba(2,6,23,0.9)]">
+                <Lock className="h-3 w-3" /> Not open yet
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onActivate?.(row.chapter.key)}
+                aria-label={`${copy.action}: ${row.chapter.label}`}
+                className="absolute inset-0 z-10 flex items-start justify-end p-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+              >
+                <span
+                  aria-hidden
+                  className="inline-flex items-center gap-1 rounded-full bg-slate-950/85 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.11em] text-white shadow-[0_6px_16px_-8px_rgba(2,6,23,0.9)]"
+                >
+                  <ArrowRight className="h-3 w-3" />
+                  {copy.action}
+                </span>
+              </button>
+            ))}
+
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3">
             <p className="min-w-0 truncate text-[12px] font-bold text-white drop-shadow">
               {slot?.place || slot?.label}
             </p>
-            <p className="shrink-0 text-[10.5px] font-bold tabular-nums text-white/70">
+            <p className="shrink-0 rounded-full bg-slate-950/80 px-1.5 py-0.5 text-[10.5px] font-bold tabular-nums text-white">
               {Math.max(0, index) + 1}/{group.slots.length}
             </p>
           </div>

@@ -139,7 +139,9 @@ export default function ChapterPage({
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          {hasWorld && (
+          {/* A chapter with nothing in it has no world to switch to, so it is not
+              offered a control that would do nothing. */}
+          {hasWorld && missions.length > 0 && (
             <div className="flex items-center rounded-lg border border-border bg-card p-0.5" role="group" aria-label="Chapter view">
               <button
                 type="button"
@@ -219,6 +221,7 @@ export default function ChapterPage({
                   selectedZoneId={zoneId}
                   onSelectZone={(zone) => setZoneId(zone.id)}
                   onSelectMission={onSelectMission}
+                  onOpenMission={onOpenMission}
                   onArtworkUnavailable={() => {
                     setArtworkFailed(true);
                     onModeChange("list");

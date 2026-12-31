@@ -46,6 +46,8 @@ export default function JourneyOverview({
   state,
   themeId,
   layoutCount,
+  initialSelectedKey,
+  onSelectionChange,
   onOpenChapter,
 }) {
   const reduceMotion = useReducedMotion();
@@ -60,7 +62,15 @@ export default function JourneyOverview({
   const world = useMemo(() => buildWorld(rows, template), [rows, template]);
   const firstKey = rows[0]?.chapter.key || null;
 
-  const [selectedKey, setSelectedKey] = useState(() => derived.recommendedKey || firstKey);
+  // The learner's last selection is restored when they come back from a chapter,
+  // so returning to the world puts them where they left it rather than at the
+  // recommendation. Zoom is deterministic from the theme, so it restores too.
+  const [selectedKey, setSelectedKey] = useState(() => {
+    const wanted = initialSelectedKey || derived.recommendedKey || firstKey;
+    return rows.some((row) => row.chapter.key === wanted)
+      ? wanted
+      : derived.recommendedKey || firstKey;
+  });
   const [mode, setMode] = useState(() => (compactViewport() ? "list" : "world"));
   const [artworkFailed, setArtworkFailed] = useState(false);
   const [portal, setPortal] = useState(null);
@@ -87,10 +97,13 @@ export default function JourneyOverview({
 
   const worldMode = mode === "world" && world.ok && !artworkFailed;
 
-  const selectChapter = (key) => setSelectedKey(key);
+  const selectChapter = (key) => {
+    setSelectedKey(key);
+    onSelectionChange?.(key);
+  };
 
   const returnToCurrent = () => {
-    if (derived.recommendedKey) setSelectedKey(derived.recommendedKey);
+    if (derived.recommendedKey) selectChapter(derived.recommendedKey);
   };
 
   /**
@@ -134,6 +147,19 @@ export default function JourneyOverview({
     } catch {
       // The portal is decoration; navigation is already scheduled.
     }
+  };
+
+  /**
+   * What clicking a destination does, everywhere in the overview: it enters.
+   * Selection is not a confirmation step — a click on an accessible place opens
+   * that place. A locked chapter is selected instead, so its panel states the
+   * gate, and the click never bypasses eligibility.
+   */
+  const activateChapter = (key) => {
+    selectChapter(key);
+    const target = rows.find((row) => row.chapter.key === key);
+    if (!target || target.status === "locked") return;
+    enterChapter(key);
   };
 
   const enterNote = isLayoutTest
@@ -219,7 +245,7 @@ export default function JourneyOverview({
                   selectedKey={selectedKey}
                   recommendedKey={derived.recommendedKey}
                   flashKey={flashKey}
-                  onSelect={selectChapter}
+                  onSelect={activateChapter}
                   onArtworkError={() => setArtworkFailed(true)}
                 />
               </div>
@@ -232,6 +258,7 @@ export default function JourneyOverview({
                   selectedKey={selectedKey}
                   recommendedKey={derived.recommendedKey}
                   onSelect={selectChapter}
+                  onActivate={activateChapter}
                   onReturnToCurrent={returnToCurrent}
                 >
                   <DestinationPanel

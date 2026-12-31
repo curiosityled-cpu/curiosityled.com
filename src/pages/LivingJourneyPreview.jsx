@@ -63,6 +63,9 @@ export default function LivingJourneyPreview() {
   // Which mission the chapter panel is showing. Selection is presentation only —
   // it is never part of the URL and never changes progress.
   const [selectedMissionKey, setSelectedMissionKey] = useState(null);
+  // The overview's own selection, kept here so returning from a chapter restores
+  // the destination the learner was on instead of resetting to the recommendation.
+  const [overviewSelection, setOverviewSelection] = useState(null);
 
   // A different synthetic journey has its own mock progress.
   useEffect(() => {
@@ -166,6 +169,8 @@ export default function LivingJourneyPreview() {
           state={mock}
           themeId={themeId}
           layoutCount={layoutCount}
+          initialSelectedKey={overviewSelection}
+          onSelectionChange={setOverviewSelection}
           onOpenChapter={openChapter}
         />
       )}

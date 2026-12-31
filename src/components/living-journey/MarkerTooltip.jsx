@@ -9,6 +9,11 @@ import { tooltipPlacement } from "@/lib/living-journey/markerLayout";
  * truncating, the box is clamped inward near the artwork's edges, and only one
  * is ever rendered because the canvas keeps a single hovered key.
  *
+ * Readability: the surface and its text are an explicit, paired token pair
+ * (`popover` / `popover-foreground`, `muted-foreground`), never an inherited
+ * colour over artwork. The surface is fully opaque and sits above every marker,
+ * so no theme, image or dark-mode remap can leave light text on a light box.
+ *
  * `aria-hidden`: the marker's own accessible name already says all of this, so a
  * screen reader is never told it twice.
  */
@@ -19,13 +24,13 @@ export default function MarkerTooltip({ x, y, title, meta }) {
     <div
       aria-hidden
       style={style}
-      className="pointer-events-none absolute z-40 w-max max-w-[min(13rem,52%)] rounded-lg border border-slate-900/12 bg-white/97 px-2.5 py-1.5 text-left shadow-[0_12px_32px_-14px_rgba(2,6,23,0.6)] backdrop-blur-sm"
+      className="pointer-events-none absolute z-40 w-max max-w-[min(15rem,58%)] rounded-xl border border-border bg-popover px-3 py-2 text-left shadow-[0_18px_44px_-18px_rgba(2,6,23,0.85)]"
     >
-      <p className="whitespace-normal break-words text-[11.5px] font-bold leading-snug text-slate-900">
+      <p className="whitespace-normal break-words text-[12.5px] font-bold leading-snug text-popover-foreground">
         {title}
       </p>
       {meta && (
-        <p className="mt-0.5 whitespace-normal text-[9.5px] font-bold uppercase leading-snug tracking-[0.1em] text-slate-500">
+        <p className="mt-1 whitespace-normal break-words text-[10.5px] font-bold uppercase leading-snug tracking-[0.09em] text-muted-foreground">
           {meta}
         </p>
       )}

@@ -57,7 +57,7 @@ export default function WorldHotspot({
         selected ? ", selected" : ""
       }`}
       style={{ left: `${hotspot.x}%`, top: `${hotspot.y}%` }}
-      className="absolute z-20 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full focus:outline-none focus-visible:z-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      className="absolute z-20 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full focus:outline-none focus-visible:z-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white focus-visible:ring-2 focus-visible:ring-slate-950/85"
     >
       {isNext && (
         <span
