@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ImageOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import WorldDestinationMarker from "@/components/living-journey/WorldDestinationMarker";
 import LivingPathLayer from "@/components/living-journey/LivingPathLayer";
+import { useAmbientActive, useMotionPaused } from "@/lib/living-journey/motion";
 
 /**
  * The Living World itself.
@@ -30,6 +31,11 @@ export default function LivingWorldCanvas({
 }) {
   const [failed, setFailed] = useState(false);
   const reduceMotion = useReducedMotion();
+  const motionPaused = useMotionPaused();
+  const frameRef = useRef(null);
+  const ambientActive = useAmbientActive(frameRef);
+  // Ambient movement runs only while the learner wants it and the world is on screen.
+  const flow = ambientActive && !motionPaused;
 
   useEffect(() => {
     setFailed(false);
@@ -56,6 +62,7 @@ export default function LivingWorldCanvas({
     <div className="overflow-hidden rounded-2xl border border-border bg-slate-900 shadow-[0_24px_70px_-50px_rgba(15,23,42,0.75)]">
       <motion.div
         key={template.id}
+        ref={frameRef}
         className="relative w-full"
         style={{ aspectRatio: template.aspect }}
         initial={reduceMotion ? false : { opacity: 0, scale: 0.988 }}
@@ -90,6 +97,7 @@ export default function LivingWorldCanvas({
           state={state}
           selectedKey={selectedKey}
           recommendedKey={recommendedKey}
+          paused={!flow}
         />
 
         {group.slots.map(({ slot, row }, index) => (

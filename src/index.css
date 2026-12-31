@@ -916,6 +916,27 @@ h4.text-xs {
   }
 }
 
+/* ── Living Path traveler ───────────────────────────────────────────────────
+   One dash of light travelling the authored pathway. Only stroke-dashoffset is
+   animated, so the work stays on the compositor and never touches layout; the
+   pathway beneath it is drawn statically and stays visible throughout.
+   `-360` is the dash (20) plus the gap (340), so one cycle loops seamlessly.
+─────────────────────────────────────────────────────────────────────────── */
+@keyframes lp-travel {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -360; }
+}
+.lp-traveler {
+  animation-name: lp-travel;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-traveler {
+    animation: none;
+  }
+}
+
 /* ── Printing ───────────────────────────────────────────────────────────────
    The compliance readiness package is meant to leave the app as a document.
    Navigation, the sidebar and the mobile header are chrome, so they are left

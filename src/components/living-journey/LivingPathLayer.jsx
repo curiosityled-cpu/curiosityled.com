@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { pathSegments } from "@/lib/living-journey/livingPath";
+import PathTraveler from "@/components/living-journey/PathTraveler";
+import { pathSegments, routeBetween, spineFor, toPathD } from "@/lib/living-journey/livingPath";
 
 /**
  * The Living Path layer.
@@ -28,6 +29,7 @@ export default function LivingPathLayer({
   selectedKey,
   recommendedKey,
   animate = true,
+  paused = false,
 }) {
   const reduceMotion = useReducedMotion();
 
@@ -35,6 +37,23 @@ export default function LivingPathLayer({
     () => pathSegments(template, slots, state, recommendedKey, selectedKey),
     [template, slots, state, recommendedKey, selectedKey]
   );
+
+  /**
+   * The whole placed route as one path, so the travelling highlight can run the
+   * length of the pathway — from the first destination through to the last —
+   * rather than restarting on every segment. It follows the same authored spine,
+   * so it bends with the terrain.
+   */
+  const fullD = useMemo(() => {
+    if (!template || !slots || slots.length < 2) return "";
+    const spine = spineFor(template);
+    if (spine.length < 2) return "";
+    return toPathD(
+      routeBetween(template, spine, slots[0].slot, slots[slots.length - 1].slot),
+      template.width,
+      template.height
+    );
+  }, [template, slots]);
 
   if (!template || !segments.length) return null;
 
@@ -97,16 +116,19 @@ export default function LivingPathLayer({
                 strokeLinecap="round"
                 strokeDasharray="10 26"
                 initial={{ opacity: 0 }}
-                animate={{ opacity: 0.5, strokeDashoffset: [0, -36] }}
+                animate={{ opacity: 0.32, strokeDashoffset: [0, -36] }}
                 transition={{
                   opacity: { duration: 0.6, delay: delay + 0.3 },
-                  strokeDashoffset: { duration: 8, repeat: Infinity, ease: "linear" },
+                  strokeDashoffset: { duration: 11, repeat: Infinity, ease: "linear" },
                 }}
               />
             )}
           </g>
         );
       })}
+
+      {/* The ambient highlight, once, along the whole pathway. */}
+      {shouldAnimate && <PathTraveler d={fullD} color={core} width={3} duration={9} paused={paused} />}
     </svg>
   );
 }
