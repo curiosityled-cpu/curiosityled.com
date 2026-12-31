@@ -33,7 +33,8 @@ export default function ThemedChapterWorld({
   onSelectMission,
   onArtworkUnavailable,
 }) {
-  const motion = useLivingMotion();
+  // Named apart from framer's `motion` so `<motion.div>` keeps its component.
+  const livingMotion = useLivingMotion();
   const [failed, setFailed] = useState(false);
   const [hoverKey, setHoverKey] = useState(null);
   const { template, region, frame, focus, zones, route, note } = world;
@@ -175,12 +176,12 @@ export default function ThemedChapterWorld({
                 d={route.d}
                 fill="none"
                 stroke={core}
-                strokeOpacity={motion.active ? 0.95 : 0.42}
+                strokeOpacity={livingMotion.active ? 0.95 : 0.42}
                 strokeWidth={3.4}
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 strokeDasharray="18 240"
-                className={motion.active ? "lj-flow" : undefined}
+                className={livingMotion.active ? "lj-flow" : undefined}
                 vectorEffect="non-scaling-stroke"
               />
             </svg>
@@ -199,7 +200,7 @@ export default function ThemedChapterWorld({
                 selected={selectedZoneId === zone.id}
                 dimmed={!!selectedZoneId && selectedZoneId !== zone.id}
                 isNext={zone.missionKey === nextKey}
-                motionOn={motion.active}
+                motionOn={livingMotion.active}
                 onHover={setHoverKey}
                 onSelect={() => {
                   onSelectZone?.(zone);
@@ -230,7 +231,11 @@ export default function ThemedChapterWorld({
           </div>
 
           <div className="absolute right-2.5 top-2.5 z-30">
-            <MotionToggle active={motion.active} reduced={motion.reduced} onToggle={motion.toggle} />
+            <MotionToggle
+              active={livingMotion.active}
+              reduced={livingMotion.reduced}
+              onToggle={livingMotion.toggle}
+            />
           </div>
         </div>
       </div>

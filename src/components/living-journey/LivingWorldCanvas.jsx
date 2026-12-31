@@ -35,7 +35,8 @@ export default function LivingWorldCanvas({
 }) {
   const [failed, setFailed] = useState(false);
   const [hoverKey, setHoverKey] = useState(null);
-  const motion = useLivingMotion();
+  // Named apart from framer's `motion` so `<motion.div>` keeps its component.
+  const livingMotion = useLivingMotion();
 
   useEffect(() => {
     setFailed(false);
@@ -101,7 +102,7 @@ export default function LivingWorldCanvas({
           state={state}
           selectedKey={selectedKey}
           recommendedKey={recommendedKey}
-          motionOn={motion.active}
+          motionOn={livingMotion.active}
         />
 
         {group.slots.map(({ slot, row }) => (
@@ -114,7 +115,7 @@ export default function LivingWorldCanvas({
             isCurrent={recommendedKey === row.chapter.key}
             dimmed={!!selectedKey}
             flash={flashKey === row.chapter.key}
-            motionOn={motion.active}
+            motionOn={livingMotion.active}
             onHover={setHoverKey}
             onSelect={onSelect}
           />
@@ -135,7 +136,11 @@ export default function LivingWorldCanvas({
         )}
 
         <div className="absolute right-2.5 top-2.5 z-30">
-          <MotionToggle active={motion.active} reduced={motion.reduced} onToggle={motion.toggle} />
+          <MotionToggle
+            active={livingMotion.active}
+            reduced={livingMotion.reduced}
+            onToggle={livingMotion.toggle}
+          />
         </div>
       </motion.div>
     </div>
