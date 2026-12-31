@@ -10,6 +10,7 @@ import { FIXTURES, fixtureById, primaryFixture } from "@/lib/living-journey/fixt
 import { loadMockState, saveMockState } from "@/lib/living-journey/sessionMock";
 import { DEFAULT_THEME_ID, THEME_OPTIONS } from "@/lib/living-journey/worldTemplates";
 import {
+  chapterProgress,
   deriveJourney,
   initialMockState,
   missionId,
@@ -50,6 +51,10 @@ export default function LivingJourneyPreview() {
   const themeId = searchParams.get("theme") || DEFAULT_THEME_ID;
   const layoutParam = searchParams.get("labLayout");
   const layoutCount = layoutParam === null ? undefined : Number(layoutParam);
+  // A synthetic activity count for the open chapter, so the adaptive spatial
+  // layout can be checked at 0, 1, 3 … 60 without touching a fixture.
+  const activitiesParam = searchParams.get("labActivities");
+  const labActivities = activitiesParam === null ? undefined : Number(activitiesParam);
 
   const fixture = useMemo(
     () => fixtureById(requestedFixture || primaryFixture().id),
@@ -91,6 +96,25 @@ export default function LivingJourneyPreview() {
   const canLaunch = !!row && !!mission && missionStatus !== "locked";
   const index = row ? derived.rows.findIndex((r) => r.chapter.key === row.chapter.key) : -1;
 
+  // Design Lab only: the open chapter at a synthetic activity count. It is a copy
+  // of the row for this render — the fixture, the gates and the mock progress are
+  // untouched, and the count is carried in the URL so it survives a refresh.
+  const chapterRow = useMemo(() => {
+    if (!row || labActivities === undefined) return row;
+    const chapter = {
+      ...row.chapter,
+      missions: Array.from({ length: labActivities }, (_, i) => ({
+        key: `lab-activity-${i + 1}`,
+        title: `Synthetic activity ${i + 1}`,
+        kind: "course",
+        required: true,
+      })),
+    };
+    // Progress is derived from the chapter's own activities, so the synthetic
+    // chapter is counted the same way a real one is.
+    return { ...row, chapter, progress: chapterProgress(chapter, mock) };
+  }, [row, labActivities, mock]);
+
   // The URL carries the fixture, the theme and any layout test, so refresh,
   // back/forward and a pasted link all land in the same place.
   const withParams = (path, overrides = {}) => {
@@ -99,6 +123,8 @@ export default function LivingJourneyPreview() {
     params.set("theme", overrides.theme ?? themeId);
     const layout = overrides.layout === undefined ? layoutCount : overrides.layout;
     if (layout !== undefined && layout !== null) params.set("labLayout", String(layout));
+    const activities = overrides.activities === undefined ? labActivities : overrides.activities;
+    if (activities !== undefined && activities !== null) params.set("labActivities", String(activities));
     return `${path}?${params.toString()}`;
   };
   const overviewUrl = withParams(BASE);
@@ -117,6 +143,8 @@ export default function LivingJourneyPreview() {
   const changeFixture = (id) => navigate(withParams(BASE, { fixture: id }));
   const changeTheme = (id) => navigate(withParams(BASE, { theme: id }));
   const changeLayout = (value) => navigate(withParams(BASE, { layout: value === "" ? null : Number(value) }));
+  const changeActivities = (value) =>
+    navigate(withParams(BASE, { activities: value === "" ? null : Number(value) }));
   const resetFixture = () => {
     const fresh = initialMockState(fixture);
     setMock(fresh);
@@ -160,6 +188,8 @@ export default function LivingJourneyPreview() {
         onThemeChange={changeTheme}
         layoutValue={layoutCount === undefined ? "" : String(layoutCount)}
         onLayoutChange={changeLayout}
+        activitiesValue={labActivities === undefined ? "" : String(labActivities)}
+        onActivitiesChange={changeActivities}
       />
 
       {!chapterKey && (
@@ -230,9 +260,9 @@ export default function LivingJourneyPreview() {
         />
       )}
 
-      {row && !showingRecap && !canLaunch && (
+      {chapterRow && !showingRecap && !canLaunch && (
         <ChapterPage
-          row={row}
+          row={chapterRow}
           derived={derived}
           state={mock}
           themeId={themeId}

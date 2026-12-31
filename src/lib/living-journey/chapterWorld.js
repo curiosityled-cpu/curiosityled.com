@@ -1,6 +1,15 @@
 import { buildWorld, slotForChapter } from "@/lib/living-journey/worldPlacement";
 import { worldTemplateFor } from "@/lib/living-journey/worldTemplates";
 import { spineFor, toPathD } from "@/lib/living-journey/livingPath";
+import {
+  MIN_MARKER_GAP,
+  clamp,
+  inFrame,
+  round,
+  routeLength,
+  sampleAlong,
+  toFrame,
+} from "@/lib/living-journey/spatial/geometry";
 
 /**
  * A chapter's own view of the Living Atlas theme.
@@ -19,6 +28,9 @@ import { spineFor, toPathD } from "@/lib/living-journey/livingPath";
  * Presentation only. It reads the authoritative rows to find where the chapter
  * was placed and returns artwork, framing, route and pin positions — never
  * status, eligibility or progress.
+ *
+ * The geometry itself lives in `spatial/geometry.js` so this view and the spatial
+ * engine place a pin with one implementation.
  */
 
 /**
@@ -28,29 +40,11 @@ import { spineFor, toPathD } from "@/lib/living-journey/livingPath";
  */
 const DEFAULT_ZOOM = 2.4;
 /**
- * Beyond this, pins would crowd each other and imply places that do not exist.
- * It is a legibility ceiling, not a chapter size: a chapter with ten activities
- * still gets ten pins, spaced along its own pathway.
+ * The pin ceiling for the six themes that are not yet migrated to the spatial
+ * engine. Continuum has no such ceiling: its capacity is derived from the
+ * environment's anchors and the viewport (see `spatial/layout.js`).
  */
 const MAX_SPATIAL_PINS = 12;
-/** The artwork's own ratio, used so distances are measured in real proportions. */
-const ASPECT = 1672 / 941;
-/** Keep pins and the route clear of the frame's own vignette. */
-const SAFE = { min: 6, max: 94 };
-/** A spine whose ends sit this close is a circuit rather than a line. */
-const LOOP_TOLERANCE = 9;
-
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-const round = (value) => Math.round(value * 100) / 100;
-
-/** A point in plate percentages, expressed in the frame's percentages. */
-const toFrame = (point, frame) => ({
-  x: frame.left + point.x * frame.zoom,
-  y: frame.top + point.y * frame.zoom,
-});
-
-const inFrame = (point) =>
-  point.x >= SAFE.min && point.x <= SAFE.max && point.y >= SAFE.min && point.y <= SAFE.max;
 
 /** A readable fallback path when the theme's spine misses this frame. */
 const SERPENTINE = [
@@ -64,25 +58,6 @@ const SERPENTINE = [
 ];
 
 /**
- * The least distance two pins may sit apart, in the frame's real proportions
- * (% of the frame's height). Below this they start to cover one another, and a
- * marker a learner cannot reach is not a destination.
- */
-const MIN_PIN_GAP = 7;
-
-/** A polyline's length in the frame's real proportions. */
-function routeLength(points) {
-  let total = 0;
-  for (let index = 1; index < points.length; index += 1) {
-    total += Math.hypot(
-      (points[index].x - points[index - 1].x) * ASPECT,
-      points[index].y - points[index - 1].y
-    );
-  }
-  return total;
-}
-
-/**
  * The theme's own pathway, clipped to what this frame actually shows.
  *
  * A clipped spine can be only a few points long — a short stub of corridor at
@@ -93,57 +68,10 @@ function routeLength(points) {
 function routeFor(template, frame, count) {
   const spine = spineFor(template)
     .map((point) => toFrame(point, frame))
-    .filter(inFrame);
-  const needed = Math.max(0, count - 1) * MIN_PIN_GAP;
+    .filter((point) => inFrame(point));
+  const needed = Math.max(0, count - 1) * MIN_MARKER_GAP;
   if (spine.length >= 2 && routeLength(spine) >= needed) return spine;
   return SERPENTINE.map((point) => ({ ...point }));
-}
-
-/** Even spacing along the route, measured in the frame's real proportions. */
-function sampleAlong(points, count) {
-  if (!points.length || count <= 0) return [];
-  if (count === 1) return [{ ...points[Math.floor(points.length / 2)] }];
-  if (points.length < 2) return [{ ...points[0] }];
-
-  const lengths = [];
-  let total = 0;
-  for (let index = 1; index < points.length; index += 1) {
-    const dx = (points[index].x - points[index - 1].x) * ASPECT;
-    const dy = points[index].y - points[index - 1].y;
-    const length = Math.hypot(dx, dy);
-    lengths.push(length);
-    total += length;
-  }
-  if (!total) return [{ ...points[0] }];
-
-  // A circuit's last point is its first — several themes author a closed loop.
-  // Placing one pin at each end would put two activities on the same spot, so a
-  // closed route is divided around the ring instead.
-  const first = points[0];
-  const last = points[points.length - 1];
-  const closed =
-    points.length > 3 &&
-    Math.hypot((first.x - last.x) * ASPECT, first.y - last.y) <= LOOP_TOLERANCE;
-
-  const placed = [];
-  for (let index = 0; index < count; index += 1) {
-    // An open route includes both ends, so the pathway never runs on past a
-    // destination towards nothing; a closed one wraps, so no two pins share the seam.
-    let target = (closed ? index / count : index / (count - 1)) * total;
-    let step = 0;
-    while (step < lengths.length - 1 && target > lengths[step]) {
-      target -= lengths[step];
-      step += 1;
-    }
-    const t = lengths[step] ? Math.min(1, target / lengths[step]) : 0;
-    const from = points[step];
-    const to = points[step + 1] || from;
-    placed.push({
-      x: round(from.x + (to.x - from.x) * t),
-      y: round(from.y + (to.y - from.y) * t),
-    });
-  }
-  return placed;
 }
 
 /**

@@ -30,6 +30,7 @@ export default function LivingWorldCanvas({
   selectedKey,
   recommendedKey,
   flashKey,
+  focus,
   onSelect,
   onArtworkError,
 }) {
@@ -69,9 +70,14 @@ export default function LivingWorldCanvas({
       <motion.div
         key={template.id}
         className="relative w-full"
-        style={{ aspectRatio: template.aspect }}
+        style={{
+          aspectRatio: template.aspect,
+          // The camera pushes toward the destination the learner chose. Markers
+          // scale with the plate, so nothing stretches or detaches from its place.
+          transformOrigin: focus ? `${focus.x}% ${focus.y}%` : "50% 50%",
+        }}
         initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
+        animate={{ opacity: 1, scale: focus ? focus.scale : 1 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
       >
         <img

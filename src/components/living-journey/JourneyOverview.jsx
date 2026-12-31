@@ -74,6 +74,10 @@ export default function JourneyOverview({
   const [mode, setMode] = useState(() => (compactViewport() ? "list" : "world"));
   const [artworkFailed, setArtworkFailed] = useState(false);
   const [portal, setPortal] = useState(null);
+  // The camera push toward a chosen destination. Only the migrated theme travels;
+  // it is guarded so repeated clicks cannot start two transitions.
+  const [push, setPush] = useState(null);
+  const pushGuard = useRef(false);
 
   // A different journey or a layout test: keep the same chapter selected when it
   // still exists, otherwise fall back to the recommendation.
@@ -121,8 +125,21 @@ export default function JourneyOverview({
       go();
       return;
     }
+    // One transition at a time: a second click cannot start a second travel.
+    if (pushGuard.current) return;
 
-    window.setTimeout(go, 160);
+    // Continuum travels. The camera moves toward the destination's focal anchor
+    // while the portal traces the path, and the chapter opens on the same beat so
+    // the environment arrives where the eye already is.
+    const spatialTheme = template?.id === "continuum";
+    pushGuard.current = true;
+    if (spatialTheme) setPush({ x: placed.slot.x, y: placed.slot.y, scale: 1.22 });
+    window.setTimeout(() => {
+      pushGuard.current = false;
+      setPush(null);
+    }, 1200);
+
+    window.setTimeout(go, spatialTheme ? 420 : 160);
     try {
       // The portal traces the Living Path from where the learner is to the place
       // they chose, then opens on it.
@@ -245,6 +262,7 @@ export default function JourneyOverview({
                   selectedKey={selectedKey}
                   recommendedKey={derived.recommendedKey}
                   flashKey={flashKey}
+                  focus={push}
                   onSelect={activateChapter}
                   onArtworkError={() => setArtworkFailed(true)}
                 />

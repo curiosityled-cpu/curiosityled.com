@@ -21,6 +21,20 @@ const LAYOUT_OPTIONS = [
   ["20", "Layout test: 20 chapters"],
 ];
 
+const ACTIVITY_OPTIONS = [
+  ["", "Activities: as authored"],
+  ["0", "0 activities"],
+  ["1", "1 activity"],
+  ["3", "3 activities"],
+  ["6", "6 activities"],
+  ["10", "10 activities"],
+  ["12", "12 activities"],
+  ["15", "15 activities"],
+  ["24", "24 activities"],
+  ["40", "40 activities"],
+  ["60", "60 activities"],
+];
+
 export default function DesignLabBar({
   fixtures,
   fixtureId,
@@ -32,6 +46,8 @@ export default function DesignLabBar({
   onThemeChange,
   layoutValue,
   onLayoutChange,
+  activitiesValue,
+  onActivitiesChange,
 }) {
   const navigate = useNavigate();
   const fixture = fixtures.find((f) => f.id === fixtureId);
@@ -112,6 +128,24 @@ export default function DesignLabBar({
                 className="h-9 max-w-[12rem] rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0202ff]"
               >
                 {LAYOUT_OPTIONS.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+
+              <label htmlFor="lj-activities" className="sr-only">
+                Activity count in the open chapter
+              </label>
+              <select
+                id="lj-activities"
+                value={activitiesValue}
+                disabled={disabled}
+                onChange={(e) => onActivitiesChange(e.target.value)}
+                title="Check how the open chapter lays out at other activity counts. Synthetic: the fixture, progress and gates are unchanged."
+                className="h-9 max-w-[13rem] rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0202ff]"
+              >
+                {ACTIVITY_OPTIONS.map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
                   </option>

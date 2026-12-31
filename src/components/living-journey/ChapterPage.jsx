@@ -11,6 +11,9 @@ import MissionList from "@/components/living-journey/MissionList";
 import MissionPanel from "@/components/living-journey/MissionPanel";
 import { missionState, nextMission } from "@/lib/living-journey/progress";
 import { chapterWorldFor, withChapterZones } from "@/lib/living-journey/chapterWorld";
+import SpatialChapterWorld from "@/components/living-journey/spatial/SpatialChapterWorld";
+import { currentViewport, spatialChapterFor } from "@/lib/living-journey/spatial/plan";
+import { preloadEnvironment } from "@/lib/living-journey/spatial/environments";
 
 /**
  * One reusable chapter page. Every chapter in every fixture is rendered by this
@@ -50,20 +53,35 @@ export default function ChapterPage({
   // The chapter's region is resolved through the same placement the overview used,
   // so entering a destination lands in that destination — the legacy worldId no
   // longer picks the artwork. Presentation only: nothing here touches progress.
+  // Continuum is drawn by the shared spatial engine. Every other theme gets null
+  // here and keeps the chapter view it already had, untouched.
+  const spatial = useMemo(
+    () => spatialChapterFor(row, themeId, { viewport: currentViewport() }),
+    [row, themeId]
+  );
+
   const chapterWorld = useMemo(
-    () => chapterWorldFor(row, derived.rows, themeId),
-    [row, derived.rows, themeId]
+    () => (spatial ? null : chapterWorldFor(row, derived.rows, themeId)),
+    [row, derived.rows, themeId, spatial]
   );
 
   // Activity pins are derived from this chapter's own activities, so the geometry
   // is never borrowed from another world's coordinates.
-  const themedRow = useMemo(
-    () => (chapterWorld ? withChapterZones(row, chapterWorld.zones) : row),
-    [row, chapterWorld]
-  );
+  const themedRow = useMemo(() => {
+    if (spatial) return withChapterZones(row, spatial.hotspots);
+    return chapterWorld ? withChapterZones(row, chapterWorld.zones) : row;
+  }, [row, chapterWorld, spatial]);
 
   const hotspots = themedRow.chapter.hotspots || [];
-  const hasWorld = !!chapterWorld?.template?.image;
+  const hasWorld = !!spatial || !!chapterWorld?.template?.image;
+
+  // Warm the plate the learner is most likely to open next, so travel does not
+  // wait on the network. It never blocks navigation.
+  useEffect(() => {
+    if (!spatial) return;
+    const nextRow = derived.rows[index + 1];
+    if (nextRow) preloadEnvironment(spatialChapterFor(nextRow, themeId)?.environment);
+  }, [spatial, derived.rows, index, themeId]);
 
   // If the environment's artwork is missing or fails to load, the chapter falls
   // back to its list — the same missions, reachable and readable, nothing lost.
@@ -213,7 +231,23 @@ export default function ChapterPage({
                 </p>
               )}
 
-              {worldMode && chapterWorld ? (
+              {worldMode && spatial ? (
+                <SpatialChapterWorld
+                  key={chapter.key}
+                  plan={spatial}
+                  row={row}
+                  state={state}
+                  selectedZoneId={zoneId}
+                  onSelectZone={(pin) => setZoneId(pin.id)}
+                  onSelectMission={onSelectMission}
+                  onOpenMission={onOpenMission}
+                  onOverview={onOverview}
+                  onArtworkUnavailable={() => {
+                    setArtworkFailed(true);
+                    onModeChange("list");
+                  }}
+                />
+              ) : worldMode && chapterWorld ? (
                 <ThemedChapterWorld
                   world={chapterWorld}
                   row={themedRow}
