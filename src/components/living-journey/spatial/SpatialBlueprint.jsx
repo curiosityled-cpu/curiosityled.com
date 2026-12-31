@@ -109,17 +109,19 @@ export default function SpatialBlueprint() {
         <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
           Continuum · environment asset blueprint
         </p>
-        <h1 className="mt-1 text-xl font-extrabold tracking-tight">What each interior must contain</h1>
+        <h1 className="mt-1 text-xl font-extrabold tracking-tight">What each interior contains</h1>
         <p className="mt-1.5 max-w-[80ch] text-[13px] leading-relaxed text-muted-foreground">
           Every number below is read by the spatial engine at runtime. Coordinates are percentages of the
           plate measured from the top-left corner: x grows to the right, y downwards, so (0,0) is the top-left
-          and (100,100) the bottom-right. Each diagram is the approved overview with the safe regions, route
-          spine, anchors, entry and exit, and the camera crop for every room drawn over it.
+          and (100,100) the bottom-right. Each diagram is the delivered environment plate with the safe
+          regions, route spine, anchors, entry and exit, and the camera crop for every room drawn over it —
+          all recalibrated against that image rather than inherited from the blueprint.
         </p>
-        <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-amber-600">
+        <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-muted-foreground">
           <Info className="mt-px h-3 w-3 shrink-0" />
-          Provisional: all three environments are currently framed views of the overview plate. The diagrams
-          describe the interior each archetype needs, not artwork that exists yet.
+          The three 3200 × 1800 plates are hosted and attached to their manifests; the approved overview is
+          unchanged and still draws the journey world above them. Masters are served as delivered: this build
+          has no image pipeline, so no downscaled derivatives exist yet.
         </p>
       </div>
 

@@ -49,7 +49,8 @@ export function manifestFor(environment, options = {}) {
   const gap = hitGapFor({ width });
 
   const anchors = (environment.anchors || []).map((anchor) => {
-    const region = (environment.safeRegions || []).find((item) => item.id === anchor.id) || null;
+    const region =
+      (environment.safeRegions || []).find((item) => item.id === (anchor.region || anchor.id)) || null;
     return {
       id: anchor.id,
       label: anchor.label,
@@ -66,7 +67,7 @@ export function manifestFor(environment, options = {}) {
     theme: environment.themeId,
     label: environment.label,
     caption: environment.caption,
-    status: environment.chapterImage ? "second plate attached" : "provisional — framed view of the overview",
+    status: environment.chapterImage ? "delivered plate attached" : "provisional — framed view of the overview",
     coordinateSpace: environment.coordinateSpace,
     parent: parent
       ? { id: parent.id, label: parent.label, image: parent.image, width: parent.width, height: parent.height }
@@ -79,8 +80,12 @@ export function manifestFor(environment, options = {}) {
       provisional: environment.provisional,
       delivery: {
         master: "3200 x 1800",
-        derivatives: ["3200w", "2400w", "1600w", "900w"],
-        formats: ["avif", "webp", "png"],
+        format: "png",
+        // Nothing downscaled is generated: this build has no image pipeline, so
+        // the master is served exactly as delivered. The stage already reads
+        // `chapterImageSrcSet` the moment a derivative set exists.
+        derivatives: [],
+        measuredBytes: environment.chapterBytes || null,
         targetBytes: 350 * 1024,
         note: "the 350 KB target is an optimisation goal, not a hard limit: quality wins if the two conflict",
       },
@@ -89,7 +94,7 @@ export function manifestFor(environment, options = {}) {
       src: environment.chapterImage,
       srcSet: environment.chapterImageSrcSet,
       provisional: environment.chapterProvisional,
-      note: "null until the final interior exists; when set, the stage dissolves from the overview crop into this plate",
+      note: "the delivered interior: the stage dissolves from the overview crop into this plate on arrival",
     },
     camera: {
       focal: environment.focal,
@@ -193,7 +198,7 @@ export function blueprintSvg(environment, options = {}) {
   const exit = environment.exitAnchor;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(environment.label)} annotated blueprint">
-<image href="${environment.image}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>
+<image href="${environment.chapterImage || environment.image}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>
 <rect width="${W}" height="${H}" fill="#0b1220" fill-opacity="0.42"/>
 ${safe}
 <polyline points="${spine}" fill="none" stroke="#f2dcab" stroke-opacity="0.95" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
@@ -205,7 +210,7 @@ ${anchors}
 <text x="${px(exit.x) + 18}" y="${py(exit.y) + 6}" fill="#ddd6fe" font-size="15" font-family="${mono}">EXIT (${exit.x}, ${exit.y})</text>
 <rect x="0" y="0" width="${W}" height="76" fill="#0b1220" fill-opacity="0.88"/>
 <text x="28" y="34" fill="#f8fafc" font-size="24" font-weight="700" font-family="ui-sans-serif, system-ui, sans-serif">${esc(environment.label)} — Continuum chapter environment blueprint</text>
-<text x="28" y="60" fill="#94a3b8" font-size="15" font-family="${mono}">provisional plate ${environment.width}x${environment.height} · origin top-left · x→right, y→down, % of plate · room capacity ${manifest.capacity.perRoom} (hit box ${HIT_PX}px, gap ${HIT_GAP_PX}px = ${manifest.capacity.hitGapPercentOfFrame}% of frame)</text>
+<text x="28" y="60" fill="#94a3b8" font-size="15" font-family="${mono}">plate ${environment.width}x${environment.height} · origin top-left · x→right, y→down, % of plate · room capacity ${manifest.capacity.perRoom} (hit box ${HIT_PX}px, gap ${HIT_GAP_PX}px = ${manifest.capacity.hitGapPercentOfFrame}% of frame)</text>
 <rect x="0" y="${H - 100}" width="${W}" height="100" fill="#0b1220" fill-opacity="0.88"/>
 <rect x="28" y="${H - 82}" width="18" height="10" fill="#34d399" fill-opacity="0.5" stroke="#34d399" stroke-dasharray="4 3"/>
 <text x="54" y="${H - 72}" fill="#cbd5e1" font-size="14" font-family="${mono}">safe placement region</text>
@@ -215,8 +220,8 @@ ${anchors}
 <text x="570" y="${H - 72}" fill="#cbd5e1" font-size="14" font-family="${mono}">anchor (x, y) · expected activities</text>
 <line x1="908" y1="${H - 77}" x2="952" y2="${H - 77}" stroke="#f2dcab" stroke-width="4"/>
 <text x="962" y="${H - 72}" fill="#cbd5e1" font-size="14" font-family="${mono}">route spine</text>
-<text x="28" y="${H - 44}" fill="#cbd5e1" font-size="14" font-family="${mono}">Artwork brief: every anchor and safe region on clear floor, the spine walkable end to end, no lettering in the plate,</text>
-<text x="28" y="${H - 22}" fill="#cbd5e1" font-size="14" font-family="${mono}">and the same light direction and materials across all three environments.</text>
+<text x="28" y="${H - 44}" fill="#cbd5e1" font-size="14" font-family="${mono}">Recalibrated against the delivered plate: every anchor and safe region on clear floor, the spine walkable end to end,</text>
+<text x="28" y="${H - 22}" fill="#cbd5e1" font-size="14" font-family="${mono}">and no marker on water, rock, planting bed or wall. Every number is a percentage of this image, origin top-left.</text>
 </svg>`;
 }
 

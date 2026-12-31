@@ -95,7 +95,11 @@ export default function SpatialStage({
               sizes={environment.chapterImageSrcSet ? "(min-width: 1024px) 70vw, 100vw" : undefined}
               alt=""
               aria-hidden
-              loading="lazy"
+              // The chapter's own plate is the hero of this view, not an
+              // off-screen extra: it starts loading at once and at high priority,
+              // so the dissolve does not wait on a lazy observer.
+              loading="eager"
+              fetchPriority="high"
               decoding="async"
               draggable={false}
               onLoad={() => {
@@ -109,9 +113,15 @@ export default function SpatialStage({
               }}
               className="absolute inset-0 h-full w-full select-none object-cover"
               style={{
+                // Arriving, not cutting: the interior settles a fraction of a
+                // percent larger and eases to rest as it dissolves in, so the
+                // change of image reads as stepping into the place while the
+                // camera is still travelling. Short by design — 420ms keeps the
+                // whole arrival inside the 620ms camera settle.
                 opacity: secondReady ? 1 : 0,
-                transitionProperty: "opacity",
-                transitionDuration: `${Math.max(0, settleMs)}ms`,
+                transform: secondReady ? "scale(1)" : "scale(1.035)",
+                transitionProperty: "opacity, transform",
+                transitionDuration: `${Math.max(0, Math.min(settleMs, 420))}ms, ${Math.max(0, settleMs)}ms`,
                 transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
               }}
             />

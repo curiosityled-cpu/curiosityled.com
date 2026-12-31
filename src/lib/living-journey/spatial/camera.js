@@ -57,7 +57,11 @@ export function frameFor(focal, zoom) {
 export function entryFrameFor(environment, zone) {
   const entry = environment?.entryAnchor;
   if (!entry) return zone?.frame;
-  const zoom = clamp((zone?.zoom || environment?.zoom || 2) + 0.45, 1.6, 3.4);
+  // A short push, and never past the environment's own ceiling: the plates were
+  // upscaled from a smaller native render, so the arrival must not magnify the
+  // artwork beyond the sharpness the manifest allows.
+  const limits = environment?.zoomLimits || { min: 1.6, max: 2.9 };
+  const zoom = clamp((zone?.zoom || environment?.zoom || 2) + 0.35, limits.min, limits.max);
   return frameFor({ x: entry.x, y: entry.y }, zoom);
 }
 

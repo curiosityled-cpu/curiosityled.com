@@ -126,7 +126,7 @@ const ZONE_DRIFT = [
   { dx: -4.5, dy: 3, dz: 0.22 },
 ];
 
-export const ANNEX_ZOOM_LIMITS = { min: 1.6, max: 3.2 };
+export const ANNEX_ZOOM_LIMITS = { min: 1.6, max: 2.9 };
 
 /** The ordered room instances a plan will use, authored rooms first. */
 export function zoneInstances(environment, count) {
