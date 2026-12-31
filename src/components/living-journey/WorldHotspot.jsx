@@ -9,12 +9,12 @@ const FOCUS =
 /**
  * One activity, standing in the chapter's environment.
  *
- * The marker is a fixed 44 px target. Nothing about it changes size, position or
- * shape between resting, hovered, focused, selected or recommended states — only
- * its colour, border, ring and glow do. That is what keeps neighbouring markers
- * still while the pointer moves across them, and it is why the activity's name
- * lives in a separate anchored tooltip rather than in a chip that would expand
- * the control.
+ * The marker is a fixed 44 px target and never changes position. Between resting,
+ * hovered, focused, selected and recommended states its colour, border and glow
+ * change and the icon inside it grows smoothly — the box itself stays put, so
+ * neighbouring markers stay still while the pointer moves across them. That is
+ * also why the activity's name lives in a separate anchored tooltip rather than
+ * in a chip that would expand the control.
  *
  * Its state reads without colour: a tick means complete, a padlock means the
  * activity is not open yet, and the type icon says what kind of work it is. A
@@ -42,13 +42,14 @@ export default function WorldHotspot({
   // whatever else is going on, so it is never dimmed by another selection.
   const muted = dimmed && !selected && !recommended;
 
+  // Emphasis is light on the disc itself, never a ring drawn around it.
   const illumination =
     recommended && selected
-      ? "shadow-[0_0_0_3px_rgba(2,2,255,0.30),0_0_0_6px_rgba(255,255,255,0.40),0_0_22px_7px_rgba(130,160,255,0.45)]"
+      ? "shadow-[0_0_0_2px_rgba(255,255,255,0.55),0_0_26px_8px_rgba(130,160,255,0.55)]"
       : recommended
-        ? "shadow-[0_0_0_3px_rgba(2,2,255,0.30),0_0_22px_7px_rgba(130,160,255,0.45)]"
+        ? "shadow-[0_0_26px_8px_rgba(130,160,255,0.55)]"
         : selected
-          ? "shadow-[0_0_0_3px_rgba(255,255,255,0.45)]"
+          ? "shadow-[0_0_0_2px_rgba(255,255,255,0.5)]"
           : "shadow-lg";
 
   return (
@@ -90,13 +91,23 @@ export default function WorldHotspot({
           illumination
         )}
       >
-        {done ? (
-          <Check className="h-4 w-4" aria-hidden />
-        ) : locked ? (
-          <Lock className="h-4 w-4" aria-hidden />
-        ) : (
-          <Icon className="h-4 w-4" aria-hidden />
-        )}
+        {/* The icon is what grows and brightens; the 44 px target never moves. */}
+        <span
+          aria-hidden
+          className={cn(
+            "grid place-items-center transition-transform duration-200 ease-out",
+            "group-hover:scale-125 group-focus-visible:scale-125",
+            (selected || recommended) && "scale-110"
+          )}
+        >
+          {done ? (
+            <Check className="h-4 w-4" aria-hidden />
+          ) : locked ? (
+            <Lock className="h-4 w-4" aria-hidden />
+          ) : (
+            <Icon className="h-4 w-4" aria-hidden />
+          )}
+        </span>
 
         {!done && !locked && (
           <span

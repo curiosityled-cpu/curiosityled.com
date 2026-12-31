@@ -7,7 +7,8 @@ import ChapterPathTrace from "@/components/living-journey/ChapterPathTrace";
 import ActivityDeck from "@/components/living-journey/ActivityDeck";
 import MotionToggle from "@/components/living-journey/MotionToggle";
 import { missionState } from "@/lib/living-journey/progress";
-import { layoutZones, tooltipSideFor } from "@/lib/living-journey/chapterWorld";
+import { layoutZones, portionOf, tooltipSideFor } from "@/lib/living-journey/chapterWorld";
+import { toPathD } from "@/lib/living-journey/livingPath";
 import { useAmbientActive, useMotionPaused } from "@/lib/living-journey/motion";
 
 /**
@@ -103,6 +104,14 @@ export default function ThemedChapterWorld({
       ? "bottom"
       : tooltipSideFor(hoveredZone, pins);
 
+  // The route lights up from the start of the place's own pathway to whichever
+  // stop the pointer is on, so hovering reads as "walk the path to here".
+  const highlightD = useMemo(() => {
+    if (!hoveredZone || hoveredZone.t == null || !layout.spine) return "";
+    const portion = portionOf(layout.spine, hoveredZone.t, template.width, template.height);
+    return toPathD(portion, template.width, template.height);
+  }, [hoveredZone?.id, layout.spine, template.width, template.height]);
+
   // The wayfinder's direction: from the region's centre out to the next eligible
   // activity, measured with the artwork's aspect so the angle is true on screen.
   const wayfinder = useMemo(() => {
@@ -179,7 +188,12 @@ export default function ThemedChapterWorld({
             />
 
             {/* The theme's own pathway through this place. */}
-            <ChapterPathTrace template={template} paused={!moving} />
+            <ChapterPathTrace
+              template={template}
+              paused={!moving}
+              highlightD={highlightD}
+              highlightKey={hoveredZone?.id || null}
+            />
 
             {/* Localised light over the destination itself. */}
             <div
@@ -195,35 +209,11 @@ export default function ThemedChapterWorld({
               }}
             />
 
-            {/* The calibrated region this chapter stands in. */}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute rounded-[50%] ring-1 ring-white/40"
-              style={{
-                left: `${region.x - region.rx}%`,
-                top: `${region.y - region.ry}%`,
-                width: `${region.rx * 2}%`,
-                height: `${region.ry * 2}%`,
-              }}
-            />
-
-            {/* The wayfinder: a spotlight, travelling chevrons and a next-step
-                label around the one activity that is actually actionable. */}
+            {/* The wayfinder: travelling chevrons and a next-step label pointing
+                at the one activity that is actually actionable. No ring is drawn
+                around the marker itself — its own glow and icon carry that. */}
             {recommendedPoint && wayfinder && (
               <>
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full"
-                  style={{
-                    left: `${recommendedPoint.x}%`,
-                    top: `${recommendedPoint.y}%`,
-                    width: "19%",
-                    height: `${19 * aspect}%`,
-                    background:
-                      "radial-gradient(circle at 50% 50%, rgba(190,212,255,0.42), rgba(120,150,255,0.16) 45%, rgba(120,150,255,0) 72%)",
-                  }}
-                />
-
                 {wayfinder.chevrons.map((point, index) => (
                   <motion.span
                     key={`chevron-${index}`}

@@ -15,8 +15,8 @@ import React from "react";
  */
 
 /** dash + gap, in user units: the distance one loop advances the dash. */
-const DASH = 20;
-const GAP = 340;
+const DASH = 34;
+const GAP = 326;
 
 export default function PathTraveler({
   d,
@@ -35,11 +35,11 @@ export default function PathTraveler({
         d={d}
         fill="none"
         stroke={color}
-        strokeWidth={width * 3.2}
+        strokeWidth={width * 3.6}
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeDasharray={dash}
-        opacity={0.28}
+        opacity={0.45}
         className="lp-traveler"
         style={{
           animationDuration: `${duration}s`,
@@ -54,7 +54,7 @@ export default function PathTraveler({
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeDasharray={dash}
-        opacity={0.95}
+        opacity={1}
         className="lp-traveler"
         style={{
           animationDuration: `${duration}s`,

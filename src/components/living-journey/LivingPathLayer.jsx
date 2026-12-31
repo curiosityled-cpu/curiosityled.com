@@ -16,10 +16,10 @@ import { pathSegments, routeBetween, spineFor, toPathD } from "@/lib/living-jour
  */
 
 const TONE = {
-  completed: { width: 2.4, core: 0.5, glow: 0.14, dotted: false },
-  current: { width: 3.2, core: 0.95, glow: 0.32, dotted: false },
-  available: { width: 2.6, core: 0.6, glow: 0.18, dotted: false },
-  future: { width: 2.2, core: 0.32, glow: 0.09, dotted: true },
+  completed: { width: 3.2, core: 0.7, glow: 0.22, dotted: false },
+  current: { width: 4.2, core: 0.92, glow: 0.4, dotted: false },
+  available: { width: 3.4, core: 0.78, glow: 0.28, dotted: false },
+  future: { width: 3, core: 0.45, glow: 0.17, dotted: true },
 };
 
 export default function LivingPathLayer({
@@ -128,7 +128,7 @@ export default function LivingPathLayer({
       })}
 
       {/* The ambient highlight, once, along the whole pathway. */}
-      {shouldAnimate && <PathTraveler d={fullD} color={core} width={3} duration={9} paused={paused} />}
+      {shouldAnimate && <PathTraveler d={fullD} color={core} width={4.2} duration={9} paused={paused} />}
     </svg>
   );
 }
