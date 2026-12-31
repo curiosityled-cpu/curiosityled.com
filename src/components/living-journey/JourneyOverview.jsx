@@ -9,6 +9,7 @@ import MobileWorldDeck from "@/components/living-journey/MobileWorldDeck";
 import StoryPortal from "@/components/living-journey/StoryPortal";
 import { CHIP_TONE, destinationCopy } from "@/lib/living-journey/destinationCopy";
 import { buildWorld, groupForChapter, slotForChapter, syntheticRows } from "@/lib/living-journey/worldPlacement";
+import { routeBetween, spineFor, toPathD } from "@/lib/living-journey/livingPath";
 import { worldTemplateFor } from "@/lib/living-journey/worldTemplates";
 
 /**
@@ -110,7 +111,25 @@ export default function JourneyOverview({
 
     window.setTimeout(go, 160);
     try {
-      setPortal({ image: template.image, x: placed.slot.x, y: placed.slot.y });
+      // The portal traces the Living Path from where the learner is to the place
+      // they chose, then opens on it.
+      const fromEntry = slotForChapter(world, derived.recommendedKey) || placed;
+      const routeD =
+        fromEntry.slot.id === placed.slot.id
+          ? null
+          : toPathD(
+              routeBetween(template, spineFor(template), fromEntry.slot, placed.slot),
+              template.width,
+              template.height
+            );
+      setPortal({
+        image: template.image,
+        x: placed.slot.x,
+        y: placed.slot.y,
+        d: routeD,
+        w: template.width,
+        h: template.height,
+      });
       window.setTimeout(() => setPortal(null), 320);
     } catch {
       // The portal is decoration; navigation is already scheduled.

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Compass, LayoutList, Map, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -6,11 +6,11 @@ import ProgressRing from "@/components/living-journey/ProgressRing";
 import { ProgressBar } from "@/components/living-journey/MissionBadges";
 import ChapterNavigator from "@/components/living-journey/ChapterNavigator";
 import ChapterBriefing from "@/components/living-journey/ChapterBriefing";
-import LivingWorld from "@/components/living-journey/LivingWorld";
+import ThemedChapterWorld from "@/components/living-journey/ThemedChapterWorld";
 import MissionList from "@/components/living-journey/MissionList";
 import MissionPanel from "@/components/living-journey/MissionPanel";
-import ZoneActivityStrip from "@/components/living-journey/ZoneActivityStrip";
 import { missionState, nextMission } from "@/lib/living-journey/progress";
+import { chapterWorldFor, withChapterZones } from "@/lib/living-journey/chapterWorld";
 
 /**
  * One reusable chapter page. Every chapter in every fixture is rendered by this
@@ -27,6 +27,7 @@ export default function ChapterPage({
   row,
   derived,
   state,
+  themeId,
   mode,
   onModeChange,
   selectedMissionKey,
@@ -43,8 +44,26 @@ export default function ChapterPage({
 }) {
   const { chapter, progress, locked } = row;
   const missions = chapter.missions || [];
-  const hasWorld = !!chapter.worldId && (chapter.hotspots || []).length > 0;
   const index = derived.rows.findIndex((r) => r.chapter.key === chapter.key);
+
+  // The Living Atlas theme the learner chose decides this chapter's environment.
+  // The chapter's region is resolved through the same placement the overview used,
+  // so entering a destination lands in that destination — the legacy worldId no
+  // longer picks the artwork. Presentation only: nothing here touches progress.
+  const chapterWorld = useMemo(
+    () => chapterWorldFor(row, derived.rows, themeId),
+    [row, derived.rows, themeId]
+  );
+
+  // Activity pins are derived from this chapter's own activities, so the geometry
+  // is never borrowed from another world's coordinates.
+  const themedRow = useMemo(
+    () => (chapterWorld ? withChapterZones(row, chapterWorld.zones) : row),
+    [row, chapterWorld]
+  );
+
+  const hotspots = themedRow.chapter.hotspots || [];
+  const hasWorld = !!chapterWorld?.template?.image;
 
   // If the environment's artwork is missing or fails to load, the chapter falls
   // back to its list — the same missions, reachable and readable, nothing lost.
@@ -58,7 +77,7 @@ export default function ChapterPage({
     setZoneId(null);
   }, [chapter.key]);
 
-  const selectedZone = (chapter.hotspots || []).find((zone) => zone.id === zoneId) || null;
+  const selectedZone = hotspots.find((zone) => zone.id === zoneId) || null;
   const worldMode = hasWorld && mode === "world";
 
   const activeMission =
@@ -192,9 +211,10 @@ export default function ChapterPage({
                 </p>
               )}
 
-              {worldMode ? (
-                <LivingWorld
-                  row={row}
+              {worldMode && chapterWorld ? (
+                <ThemedChapterWorld
+                  world={chapterWorld}
+                  row={themedRow}
                   state={state}
                   selectedZoneId={zoneId}
                   onSelectZone={(zone) => setZoneId(zone.id)}
@@ -206,7 +226,7 @@ export default function ChapterPage({
                 />
               ) : (
                 <MissionList
-                  row={row}
+                  row={themedRow}
                   state={state}
                   selectedMissionKey={activeMission?.key}
                   onSelectMission={onSelectMission}
@@ -217,23 +237,11 @@ export default function ChapterPage({
                 />
               )}
 
-              {worldMode && selectedZone && (
-                <div className="mt-2">
-                  <ZoneActivityStrip
-                    row={row}
-                    zone={selectedZone}
-                    state={state}
-                    selectedMissionKey={activeMission?.key}
-                    onSelectMission={onSelectMission}
-                    onClearZone={() => setZoneId(null)}
-                  />
-                </div>
-              )}
             </div>
 
             <div className="order-2 lg:sticky lg:top-[8.5rem]">
               <MissionPanel
-                row={row}
+                row={themedRow}
                 mission={activeMission}
                 status={activeStatus}
                 readOnly={locked}

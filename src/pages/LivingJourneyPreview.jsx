@@ -230,6 +230,7 @@ export default function LivingJourneyPreview() {
           row={row}
           derived={derived}
           state={mock}
+          themeId={themeId}
           mode={mode}
           onModeChange={setMode}
           selectedMissionKey={missionKey || selectedMissionKey}

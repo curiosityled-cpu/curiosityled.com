@@ -16,7 +16,16 @@ const FOCUS =
  * place holds. A locked place can still be selected, so what it holds stays
  * readable; nothing in it can be launched from here either way.
  */
-export default function WorldHotspot({ hotspot, mission, state, selected, dimmed, index, onSelect }) {
+export default function WorldHotspot({
+  hotspot,
+  mission,
+  state,
+  selected,
+  dimmed,
+  index,
+  compact = false,
+  onSelect,
+}) {
   if (!mission) return null;
   const style = stepStyle(mission.kind);
   const Icon = style.icon;
@@ -28,7 +37,7 @@ export default function WorldHotspot({ hotspot, mission, state, selected, dimmed
       type="button"
       onClick={() => onSelect(mission.key)}
       aria-pressed={selected}
-      aria-label={`${hotspot.label || mission.title} — ${style.label}${
+      aria-label={`${hotspot.pinLabel || hotspot.label || mission.title} — ${style.label}${
         done ? ", complete" : locked ? ", locked" : ""
       }${selected ? ", selected" : ""}`}
       style={{ left: `${hotspot.x}%`, top: `${hotspot.y}%` }}
@@ -64,7 +73,12 @@ export default function WorldHotspot({ hotspot, mission, state, selected, dimmed
 
         <span
           className={cn(
-            "hidden max-w-[11rem] items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-md sm:flex",
+            "max-w-[11rem] items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-md",
+            // Compact places sit close together, so the name appears on hover or
+            // keyboard focus instead of always — the panel names the selected one.
+            compact
+              ? "hidden group-hover:flex group-focus-visible:flex"
+              : "hidden sm:flex",
             done && "bg-emerald-500/95 text-white",
             locked && "bg-black/60 text-white/75",
             !done && !locked && "bg-white/95 text-slate-900",
@@ -72,7 +86,7 @@ export default function WorldHotspot({ hotspot, mission, state, selected, dimmed
           )}
         >
           <MapPin className="h-2.5 w-2.5 shrink-0" aria-hidden />
-          <span className="truncate">{hotspot.label || mission.title}</span>
+          <span className="truncate">{hotspot.pinLabel || hotspot.label || mission.title}</span>
         </span>
       </span>
     </button>
