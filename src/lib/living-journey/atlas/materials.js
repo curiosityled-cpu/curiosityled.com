@@ -29,8 +29,14 @@
  *     grain on the surface map at the same place. There is no screen-space
  *     overlay anywhere in this pipeline.
  *
- * The delivered tiles are 512 × 512 PNG (the supplied 1254 × 1254 PNGs, 3.6 MB
- * each, resampled once for delivery — 2.8 MB for all six instead of 21 MB).
+ * The delivered tiles are the supplied 1024 × 1024 WebP originals, served as-is:
+ * 1,523,296 bytes for all six (1.45 MB). They are decoded once into a fixed
+ * 512 × 512 canvas rather than stored at source resolution — the sampler only ever
+ * reads a normalised detail channel, so a 1024 px decode would cost 4 MB of
+ * texture memory per biome for grain the surface cannot resolve. Transfer size and
+ * resident size are therefore independent decisions, and the high-pass radius,
+ * brightness normalisation and contrast calibration below are all calibrated to
+ * the 512 decode and stay exactly as they were.
  */
 
 export const MATERIAL_SIZE = 512;
@@ -44,43 +50,43 @@ export const MATERIAL_SIZE = 512;
 export const MATERIALS = {
   terrestrial: {
     label: "Earthy olive terrain",
-    url: "https://base44.app/api/apps/69d4650b54be3dc79a1fd0b9/files/mp/public/69d4650b54be3dc79a1fd0b9/45e65f5ad275a5dbfb58a4cf48f8ec71_odyssey-terrestrial-albedo.png",
-    bytes: 509822,
+    url: "https://base44.app/api/apps/69d4650b54be3dc79a1fd0b9/files/mp/public/69d4650b54be3dc79a1fd0b9/f7f511a3fdfd25f3477661adc2ad728d_476278344910a021305af87f2d15f9aa_odyssey-terrestrial-albedo1.webp",
+    bytes: 299358,
     luma: 0.373,
     sigma: 0.12,
   },
   desert: {
     label: "Sandy desert microtexture",
-    url: "https://base44.app/api/apps/69d4650b54be3dc79a1fd0b9/files/mp/public/69d4650b54be3dc79a1fd0b9/939e2bce1cc2bca2159d9a30d8069b7f_odyssey-desert-albedo.png",
-    bytes: 488532,
+    url: "https://base44.app/api/apps/69d4650b54be3dc79a1fd0b9/files/mp/public/69d4650b54be3dc79a1fd0b9/f01b9ae7e17dba4b8a4fe4b2ffc26c3c_6a8701fbbc46a35359f5798b5088b3bc_odyssey-desert-albedo1.webp",
+    bytes: 265466,
     luma: 0.67,
     sigma: 0.061,
   },
   glacial: {
     label: "Glacial ice microtexture",
-    url: "https://base44.app/api/apps/69d4650b54be3dc79a1fd0b9/files/mp/public/69d4650b54be3dc79a1fd0b9/5b67a1f2b1ace0350f7de992b27d639d_odyssey-glacial-albedo.png",
-    bytes: 400880,
+    url: "https://base44.app/api/apps/69d4650b54be3dc79a1fd0b9/files/mp/public/69d4650b54be3dc79a1fd0b9/23cf064a3f910eee707a5e7ad62f46e6_957dc27f997ef665828883d0a15b5215_odyssey-glacial-albedo1.webp",
+    bytes: 125998,
     luma: 0.846,
     sigma: 0.036,
   },
   volcanic: {
     label: "Weathered charcoal basalt",
-    url: "https://base44.app/api/apps/69d4650b54be3dc79a1fd0b9/files/mp/public/69d4650b54be3dc79a1fd0b9/36827b821ff60183a3b8cddf48a2d7fe_odyssey-volcanic-albedo.png",
-    bytes: 525290,
+    url: "https://base44.app/api/apps/69d4650b54be3dc79a1fd0b9/files/mp/public/69d4650b54be3dc79a1fd0b9/69aab11ae23ebabe13831337808c7799_60733a969810f92d804a86eb9b0c614f_odyssey-volcanic-albedo1.webp",
+    bytes: 318924,
     luma: 0.295,
     sigma: 0.157,
   },
   oceanic: {
     label: "Blue-grey mineral sandstone",
-    url: "https://base44.app/api/apps/69d4650b54be3dc79a1fd0b9/files/mp/public/69d4650b54be3dc79a1fd0b9/2a7be5e8c59117226cc801dc64d8ed09_odyssey-oceanic-albedo.png",
-    bytes: 484916,
+    url: "https://base44.app/api/apps/69d4650b54be3dc79a1fd0b9/files/mp/public/69d4650b54be3dc79a1fd0b9/971de4ffbad18522e2bc381cc013155b_765b14359668199fcb9f77c688793560_odyssey-oceanic-albedo1.webp",
+    bytes: 259116,
     luma: 0.592,
     sigma: 0.067,
   },
   rocky: {
     label: "Extraterrestrial regolith",
-    url: "https://base44.app/api/apps/69d4650b54be3dc79a1fd0b9/files/mp/public/69d4650b54be3dc79a1fd0b9/dbfd4d9a0d14484f54660945958a84a3_odyssey-rocky-albedo.png",
-    bytes: 482318,
+    url: "https://base44.app/api/apps/69d4650b54be3dc79a1fd0b9/files/mp/public/69d4650b54be3dc79a1fd0b9/7a9cdbc502dcee330add497a40ac47ef_0ab5d7b067aa69481be0f379b74f6057_odyssey-rocky-albedo1.webp",
+    bytes: 254434,
     luma: 0.483,
     sigma: 0.083,
   },

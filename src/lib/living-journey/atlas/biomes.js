@@ -87,6 +87,9 @@ export const BIOMES = {
     clouds: { coverage: 0.12, opacity: 0.34, scale: 0.85 },
     lighting: { azimuth: -0.52, elevation: 0.5, ambient: 0.12, key: 0.92 },
     roughness: 0.72,
+    // Mesa country and deep canyons give this world the steepest slopes of the six;
+    // at full strength the shading competed with the settlements for the eye.
+    shade: 0.6,
     detail: { relief: 0.18, grain: 0.09, grainScale: 1.5, continents: 1.9, formation: 0.82 },
   },
 
@@ -156,6 +159,8 @@ export const BIOMES = {
     clouds: { coverage: 0.06, opacity: 0.3, scale: 0.7 },
     lighting: { azimuth: -0.58, elevation: 0.3, ambient: 0.06, key: 0.95 },
     roughness: 0.82,
+    // Crater rims under hard light blew out to near-white against near-black floors.
+    shade: 0.58,
     detail: { relief: 0.3, grain: 0.1, grainScale: 1.85, continents: 2, formation: 0.92 },
   },
 };

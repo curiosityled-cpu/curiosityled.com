@@ -6,6 +6,8 @@ import AtlasBreadcrumb from "./AtlasBreadcrumb";
 import SettlementMark from "./SettlementMark";
 import { approachCanvas, surfaceUrl } from "@/lib/living-journey/atlas/planetRender";
 import { structureSizeForZoom } from "@/lib/living-journey/atlas/settlements";
+import { recall, remember } from "@/lib/living-journey/atlas/travel";
+import useTravelController from "@/hooks/useTravelController";
 import { lockedFilterFor, preloadSettlementArt, rimToneFor, shadowToneFor } from "@/lib/living-journey/atlas/settlementAssets";
 import useAtlasMaterials from "@/hooks/useAtlasMaterials";
 import { missionState, nextMission } from "@/lib/living-journey/progress";
@@ -69,13 +71,26 @@ export default function AtlasChapterWorld({
     return withNext || districts[0] || null;
   }, [districts, plan.destinations, nextKey]);
 
-  const [districtId, setDistrictId] = useState(() => firstDistrict?.id || null);
+  // Reverse travel: the region the learner was last in on this planet is where
+  // they come back to, not the chapter's first region. Re-entering the planet
+  // therefore restores the district instead of re-landing them somewhere else.
+  const memoryKey = `district:${plan.chapterKey}`;
+  const [districtId, setDistrictId] = useState(() => {
+    const saved = recall(memoryKey);
+    return districts.some((item) => item.id === saved) ? saved : null;
+  });
 
   useEffect(() => {
-    setDistrictId(firstDistrict?.id || null);
-  }, [firstDistrict?.id, plan.chapterKey]);
+    setDistrictId((current) =>
+      districts.some((item) => item.id === current) ? current : firstDistrict?.id || null
+    );
+  }, [firstDistrict?.id, plan.chapterKey, districts]);
 
   const district = districts.find((item) => item.id === districtId) || firstDistrict;
+
+  useEffect(() => {
+    if (district?.id) remember(memoryKey, district.id);
+  }, [district?.id, memoryKey]);
   const destinations = (plan.destinations || []).filter(
     (destination) => destination.districtId === district?.id
   );
@@ -157,7 +172,37 @@ export default function AtlasChapterWorld({
     return Math.min(3, Math.max(1, 1 / Math.max(width, height, 0.001)));
   })();
 
-  const zoom = Math.min(Math.max(1, district?.zoom || 1), fitZoom);
+  // The district's own frame, already capped by the buildings actually drawn.
+  const districtZoom = Math.min(Math.max(1, district?.zoom || 1), fitZoom);
+
+  /**
+   * One travel controller owns the camera for every scale change on this planet:
+   * descent, district travel, settlement approach and reverse travel. It
+   * interpolates surface coordinates — longitude, latitude, zoom — rather than
+   * swapping pictures, so the geography under the camera is continuous by
+   * construction: there is one field, and the camera slides across it.
+   */
+  const { camera, travelTo, settle } = useTravelController({ reducedMotion: reduceMotion });
+  const zoom = camera.zoom;
+
+  /**
+   * First entry descends from the whole world into the landing region; every later
+   * change of district is a camera move across the surface. Both run through the
+   * same controller, so neither re-initialises terrain or the selected planet.
+   */
+  const entered = useRef(false);
+  useEffect(() => {
+    if (!district) return;
+    const target = { u: district.x, v: district.y, zoom: districtZoom };
+    if (!entered.current) {
+      entered.current = true;
+      settle({ u: district.x, v: district.y, zoom: 1 });
+      travelTo(target, "planet");
+      return;
+    }
+    travelTo(target, "district");
+    // District identity is the trigger; the frame is recomputed for it.
+  }, [district?.id, plan.chapterKey, districtZoom]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Architecture grows with the camera: compact over a wide district, a
   // recognizable building at the closest supported zoom. Placement reserved
@@ -196,14 +241,14 @@ export default function AtlasChapterWorld({
   );
 
   /** Where the map must sit so the district's centre lands in the middle. */
-  const anchor = (centre) => {
+  const anchor = (centre, z) => {
     // At 1:1 the whole surface is already in frame, so there is nothing to anchor
     // and the formula below would divide by zero.
-    if (zoom <= 1.001) return 50;
-    return clamp(((0.5 - (centre / 100) * zoom) / (1 - zoom)) * 100, 0, 100);
+    if (z <= 1.001) return 50;
+    return clamp(((0.5 - (centre / 100) * z) / (1 - z)) * 100, 0, 100);
   };
-  const posX = district ? anchor(district.x) : 50;
-  const posY = district ? anchor(district.y) : 50;
+  const posX = anchor(camera.u, zoom);
+  const posY = anchor(camera.v, zoom);
 
   /** A surface point, mapped into the framed box. */
   const toBox = (value, position) =>
@@ -225,7 +270,15 @@ export default function AtlasChapterWorld({
       if (hotspot) onSelectZone?.(hotspot);
       return;
     }
-    onOpenMission?.(destination.missionKey);
+    // Approaching a destination before opening it, without becoming a screen of
+    // its own: the camera closes on the building and the activity opens when it
+    // arrives. A second selection mid-approach replaces this one rather than
+    // queueing behind it, and a locked destination never reaches this line.
+    travelTo(
+      { u: destination.x, v: destination.y, zoom: Math.min(3.4, Math.max(zoom, 2.6)) },
+      "settlement",
+      () => onOpenMission?.(destination.missionKey)
+    );
   };
 
   if (!district || destinations.length === 0) {
@@ -271,7 +324,9 @@ export default function AtlasChapterWorld({
             backgroundSize: `${zoom * 100}% ${zoom * 100}%`,
             backgroundPosition: `${posX}% ${posY}%`,
             backgroundRepeat: "no-repeat",
-            transition: reduceMotion ? "none" : "background-position 520ms cubic-bezier(0.2,0.7,0.2,1), background-size 520ms cubic-bezier(0.2,0.7,0.2,1)",
+            // The travel controller writes this every frame; a CSS transition on
+            // top of it would fight the rAF loop and lag the camera behind it.
+            transition: "none",
           }}
         />
 

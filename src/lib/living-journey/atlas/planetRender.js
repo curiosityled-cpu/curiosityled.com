@@ -432,6 +432,13 @@ export function surfaceCanvas(identity, width = 1280) {
       const inv = 1 / Math.sqrt(nx * nx + ny * ny + 1);
       const facing = (nx * KEY_LIGHT.x + ny * KEY_LIGHT.y + KEY_LIGHT.z) * inv;
       let shade = 0.72 + 0.46 * (0.06 + 0.94 * Math.max(0, facing));
+      // Relief strength is per-biome. A mesa field and a cratered highland carry
+      // steep enough slopes that full-strength shading starts to compete with the
+      // settlements for the eye, so those worlds compress their shading toward
+      // flat. The light direction, the terrain and the palette are untouched —
+      // only how hard the slopes are lit changes.
+      const shadeStrength = identity.biome?.shade ?? 1;
+      if (shadeStrength !== 1) shade = 1 + (shade - 1) * shadeStrength;
 
       const isWater = height < identity.seaLevel;
       if (isWater) {

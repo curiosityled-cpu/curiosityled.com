@@ -10,6 +10,7 @@ import PlanetSphere from "./PlanetSphere";
 import { systemScene } from "@/lib/living-journey/atlas/scene";
 import { syntheticRows } from "@/lib/living-journey/worldPlacement";
 import { worldTemplateFor } from "@/lib/living-journey/worldTemplates";
+import { recall, remember } from "@/lib/living-journey/atlas/travel";
 
 /**
  * Level 1 — the star system.
@@ -98,7 +99,14 @@ export default function AtlasJourneyOverview({
     const wanted = initialSelectedKey || derived.recommendedKey || firstKey;
     return rows.some((row) => row.chapter.key === wanted) ? wanted : firstKey;
   });
-  const [view, setView] = useState({ z: 1, tx: 0, ty: 0 });
+  // Reverse travel: returning from a planet restores the system camera the learner
+  // left, so departure puts them back where they were rather than at the default
+  // framing. The memory is session-only, so a fresh visit still opens wide.
+  const viewKey = `system:${fixture?.journeyKey || "journey"}`;
+  const [view, setView] = useState(() => recall(viewKey) || { z: 1, tx: 0, ty: 0 });
+  useEffect(() => {
+    remember(viewKey, view);
+  }, [viewKey, view]);
   const [travel, setTravel] = useState(null);
   const drag = useRef(null);
   const stageRef = useRef(null);
