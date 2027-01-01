@@ -5,6 +5,8 @@ import { clamp } from "@/lib/living-journey/spatial/geometry";
 import AtlasBreadcrumb from "./AtlasBreadcrumb";
 import SettlementMark from "./SettlementMark";
 import { approachCanvas, surfaceUrl } from "@/lib/living-journey/atlas/planetRender";
+import { structureSizeForZoom } from "@/lib/living-journey/atlas/settlements";
+import { preloadSettlementArt, shadowToneFor } from "@/lib/living-journey/atlas/settlementAssets";
 import { missionState, nextMission } from "@/lib/living-journey/progress";
 
 /**
@@ -35,6 +37,11 @@ export default function AtlasChapterWorld({
   // The map is drawn once per world and cached; it is the same terrain the
   // distant sphere and the approach body were projected from.
   const surfaceImage = useMemo(() => surfaceUrl(plan.identity, 1120), [plan.identity]);
+
+  // Six sprites, warmed once, so a district never paints before its buildings.
+  useEffect(() => {
+    preloadSettlementArt();
+  }, []);
 
   const missions = row.chapter.missions || [];
   const states = useMemo(() => {
@@ -105,6 +112,31 @@ export default function AtlasChapterWorld({
   // framing can never leave a gap beside the world.
   const zoom = Math.max(1, district?.zoom || 1);
 
+  // Architecture grows with the camera: compact over a wide district, a
+  // recognizable building at the closest supported zoom. Placement reserved
+  // ground for exactly this size, and the contact shadow is tinted from the
+  // world's own terrain.
+  const structureSize = district?.structureSize || structureSizeForZoom(zoom);
+  const shadowTone = shadowToneFor(plan.identity.biome);
+
+  // A phone draws the same map in a third of the width, so the architecture is
+  // measured against the box it is actually drawn in rather than a desktop one.
+  // Spacing was planned as a share of the surface, so scaling both keeps the
+  // separation the plan guaranteed.
+  const mapRef = useRef(null);
+  const [boxWidth, setBoxWidth] = useState(1120);
+  useEffect(() => {
+    const element = mapRef.current;
+    if (!element || typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect?.width;
+      if (width) setBoxWidth(width);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const displaySize = Math.max(24, Math.round(structureSize * Math.min(1, boxWidth / 1120)));
+
   /** Where the map must sit so the district's centre lands in the middle. */
   const anchor = (centre) => clamp(((0.5 - (centre / 100) * zoom) / (1 - zoom)) * 100, 0, 100);
   const posX = district ? anchor(district.x) : 50;
@@ -164,6 +196,7 @@ export default function AtlasChapterWorld({
       </div>
 
       <div
+        ref={mapRef}
         className="relative overflow-hidden rounded-2xl border border-border bg-[#05070d]"
         style={{ aspectRatio: "16 / 9" }}
       >
@@ -204,7 +237,8 @@ export default function AtlasChapterWorld({
               status={states.get(destination.missionKey) || "locked"}
               isNext={destination.missionKey === nextKey}
               selected={selectedZoneId === destination.id}
-              size={district.kind === "city" ? 38 : 44}
+              size={displaySize}
+              shadowTone={shadowTone}
               onActivate={activate}
             />
           ))}

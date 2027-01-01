@@ -145,7 +145,7 @@ export default function ChapterPage({
             </p>
           </div>
 
-          <div className="flex items-center gap-4 sm:gap-5">
+          <div className="flex w-full items-center gap-4 sm:w-auto sm:gap-5">
             <ProgressRing
               value={derived.progress.percent}
               size={56}

@@ -66,7 +66,12 @@ export default function LivingJourneyPreview() {
 
   const [mock, setMock] = useState(() => loadMockState(fixture));
   const [recapKey, setRecapKey] = useState(null);
-  const [mode, setMode] = useState(() => (compactViewport() ? "list" : "world"));
+  // The lab's view mode is URL-addressable like its other design switches, so a
+  // narrow viewport can be inspected in the world view it would otherwise default
+  // away from. Nothing outside the lab reads this parameter.
+  const [mode, setMode] = useState(() =>
+    searchParams.get("labView") === "world" ? "world" : compactViewport() ? "list" : "world"
+  );
   const [briefed, setBriefed] = useState([]);
   // Which mission the chapter panel is showing. Selection is presentation only —
   // it is never part of the URL and never changes progress.

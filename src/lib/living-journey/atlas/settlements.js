@@ -61,6 +61,38 @@ const gapFor = (viewport = { width: 1200 }) => {
   return width >= 1024 ? MIN_GAP.wide : width >= 640 ? MIN_GAP.mid : MIN_GAP.narrow;
 };
 
+/**
+ * Visible structure size at one geographic zoom.
+ *
+ * Distant scales stay compact; as the camera closes on a district the same six
+ * reusable buildings grow until they are recognizable architecture. The visible
+ * size is deliberately separate from the interactive target, which the renderer
+ * never takes below 44 px.
+ */
+export const STRUCTURE_SIZE = { min: 52, max: 116, box: 1120 };
+
+export function structureSizeForZoom(zoom = 1) {
+  const z = clamp(zoom, 1, 3);
+  return Math.round(
+    STRUCTURE_SIZE.min + (STRUCTURE_SIZE.max - STRUCTURE_SIZE.min) * Math.pow((z - 1) / 2, 0.9)
+  );
+}
+
+/**
+ * The ground two buildings need between them, in the units placement measures in.
+ *
+ * A structure's on-screen width, expressed as a share of the surface and converted
+ * through the surface's 16:9 aspect, plus breathing room. Collision is therefore
+ * recalculated for the architecture actually being drawn: a zoomed-in district
+ * plans its ground for large buildings, not for the small markers a distant scale
+ * would have used.
+ */
+export function structureGapForZoom(zoom = 1) {
+  const z = clamp(zoom, 1, 3);
+  const shareOfSurface = (structureSizeForZoom(z) / (STRUCTURE_SIZE.box * z)) * 100;
+  return shareOfSurface * 1.777 * 1.2;
+}
+
 /** The land cells of a world at one shoreline margin, in reading order. */
 function cellsAt(identity, margin) {
   const cells = [];
@@ -219,8 +251,15 @@ function placeInRegion(region, wanted, gap) {
   return taken;
 }
 
+/** How closely the camera can frame one region — its own ground sets the zoom. */
+function zoomForRegion(region) {
+  const width = Math.max(0.06, (region.bounds.maxX - region.bounds.minX) / 100);
+  const height = Math.max(0.06, (region.bounds.maxY - region.bounds.minY) / 100);
+  return clamp(0.56 / Math.max(width, height), 1.25, 3);
+}
+
 /** Build districts and destinations for a set of regions at one spacing. */
-function buildDistricts(identity, regions, list, perDistrict, gap) {
+function buildDistricts(identity, regions, list, perDistrict, gap, sizeScale = 1) {
   const districts = [];
   const destinations = [];
   const usedLabels = new Set();
@@ -230,12 +269,17 @@ function buildDistricts(identity, regions, list, perDistrict, gap) {
   for (let d = 0; d < regions.length && cursor < list.length; d += 1) {
     const region = regions[d];
     const slice = list.slice(cursor, cursor + perDistrict);
-    const places = placeInRegion(region, slice.length, gap);
-    if (places.length === 0) continue;
 
-    const width = Math.max(0.06, (region.bounds.maxX - region.bounds.minX) / 100);
-    const height = Math.max(0.06, (region.bounds.maxY - region.bounds.minY) / 100);
-    const zoom = clamp(0.56 / Math.max(width, height), 1.25, 3);
+    // The district's camera framing depends only on its own ground, so the size of
+    // the buildings it will draw is known before anything is placed in it.
+    const zoom = zoomForRegion(region);
+
+    // Large architecture needs more ground than small markers did. The district is
+    // planned at whichever spacing is generous, so zooming in never crowds the
+    // buildings together.
+    const districtGap = Math.max(gap, structureGapForZoom(zoom) * sizeScale);
+    const places = placeInRegion(region, slice.length, districtGap);
+    if (places.length === 0) continue;
 
     const district = {
       id: `atlas-district:${identity.chapterKey}:${d}`,
@@ -246,6 +290,9 @@ function buildDistricts(identity, regions, list, perDistrict, gap) {
       x: region.x,
       y: region.y,
       zoom: Math.round(zoom * 100) / 100,
+      /** The architecture this district draws, and the ground it was planned for. */
+      structureSize: Math.round(structureSizeForZoom(zoom) * sizeScale),
+      gap: Math.round(districtGap * 1000) / 1000,
       bounds: region.bounds,
       area: region.area,
       count: 0,
@@ -322,8 +369,11 @@ export function planSurface(identity, missions = [], options = {}) {
     };
   }
 
-  const fitWith = (regions, gap) =>
-    regions.reduce((sum, region) => sum + placeInRegion(region, perDistrict, gap).length, 0);
+  const fitWith = (regions, gap, sizeScale = 1) =>
+    regions.reduce((sum, region) => {
+      const spacing = Math.max(gap, structureGapForZoom(zoomForRegion(region)) * sizeScale);
+      return sum + placeInRegion(region, perDistrict, spacing).length;
+    }, 0);
 
   /**
    * Capacity is measured, not assumed. A district holds as many places as its own
@@ -333,16 +383,16 @@ export function planSurface(identity, missions = [], options = {}) {
    */
   const natural = regionsOf(landCells(identity, Math.max(60, list.length * 4)));
 
-  const splitToFit = (start, gap) => {
+  const splitToFit = (start, gap, sizeScale) => {
     let out = start;
-    let best = fitWith(start, gap);
+    let best = fitWith(start, gap, sizeScale);
     let guard = 0;
     while (best < list.length && guard < 12) {
       guard += 1;
       const parts = splitRegion(out[0]);
       if (parts.length <= 1) break;
       const next = [...parts, ...out.slice(1)].sort((a, b) => b.area - a.area || a.x - b.x || a.y - b.y);
-      const fit = fitWith(next, gap);
+      const fit = fitWith(next, gap, sizeScale);
       // Splitting only helps while it raises capacity; past that it just shreds
       // the world into single cells, which reads worse and seats no one.
       if (fit <= best) break;
@@ -352,21 +402,36 @@ export function planSurface(identity, missions = [], options = {}) {
     return out;
   };
 
-  let gap = gapFor(viewport);
-  let regions = natural;
-  let built = buildDistricts(identity, regions, list, perDistrict, gap);
+  const search = (sizeScale) => {
+    let gap = gapFor(viewport);
+    let regions = natural;
+    let built = buildDistricts(identity, regions, list, perDistrict, gap, sizeScale);
 
-  // A world whose land is broken into small islands cannot honour the generous
-  // spacing a continent affords. Rather than drop destinations, the search
-  // tightens its spacing — and re-decides how much to split at that spacing —
-  // until every activity has ground of its own.
-  let relax = 0;
-  while (built.destinations.length < list.length && relax < 8) {
-    relax += 1;
-    gap *= 0.8;
-    const candidate = splitToFit(natural, gap);
-    regions = fitWith(candidate, gap) >= fitWith(natural, gap) ? candidate : natural;
-    built = buildDistricts(identity, regions, list, perDistrict, gap);
+    // A world whose land is broken into small islands cannot honour the generous
+    // spacing a continent affords. Rather than drop destinations, the search
+    // tightens its spacing — and re-decides how much to split at that spacing —
+    // until every activity has ground of its own.
+    let relax = 0;
+    while (built.destinations.length < list.length && relax < 8) {
+      relax += 1;
+      gap *= 0.8;
+      const candidate = splitToFit(natural, gap, sizeScale);
+      regions =
+        fitWith(candidate, gap, sizeScale) >= fitWith(natural, gap, sizeScale)
+          ? candidate
+          : natural;
+      built = buildDistricts(identity, regions, list, perDistrict, gap, sizeScale);
+    }
+    return built;
+  };
+
+  // The architecture's own ground is a hard floor — two buildings never overlap —
+  // so a world with very little dry land draws its buildings smaller rather than
+  // crowding them together or losing an activity.
+  let built = search(1);
+  for (const scale of [0.82, 0.66]) {
+    if (built.destinations.length === list.length) break;
+    built = search(scale);
   }
 
   const { districts, destinations } = built;
@@ -397,7 +462,10 @@ export function planSurface(identity, missions = [], options = {}) {
       placed: destinations.length,
       requested: list.length,
       complete: destinations.length === list.length,
-      spacing: Math.round(gap * 100) / 100,
+      /** The tightest ground any district was actually planned at. */
+      spacing: districts.length
+        ? Math.round(Math.min(...districts.map((district) => district.gap)) * 100) / 100
+        : 0,
     },
   };
 }
