@@ -24,6 +24,7 @@
 import { identityFor } from "./planetIdentity";
 import { hashString } from "./noise";
 import { minSeparation, round } from "../spatial/geometry";
+import { gridFor, pitchFor } from "./capacity";
 
 /** Orbital geometry. Radii are fractions of the stage's half-width. */
 export const ATLAS_SYSTEM = {
@@ -103,7 +104,9 @@ function arcAngles(count, rNorm) {
 export function planBands(count, size = planetSizeFor(count)) {
   if (count <= 0) return [];
 
-  const spacing = size * 1.15;
+  // Spaced by the interactive target, never by the artwork: two worlds closer
+  // than this are one ambiguous tap rather than two destinations.
+  const spacing = pitchFor(size);
   const draft = [];
   let remaining = count;
   let radius = ATLAS_SYSTEM.innerRadius;
@@ -144,11 +147,11 @@ export function planBands(count, size = planetSizeFor(count)) {
  * neighbour is one cell away in *both* axes, so the minimum distance is the cell
  * pitch by construction — the one arrangement that scales to any chapter count.
  */
-export function packField(count, size) {
-  const pitch = size * 1.18;
-  const pitchX = (pitch / ATLAS_SYSTEM.stage.width) * 100;
-  const pitchY = (pitch / ATLAS_SYSTEM.stage.height) * 100;
-  const cols = Math.max(1, Math.ceil(Math.sqrt(count * 1.9)));
+export function packField(count, size, stage = ATLAS_SYSTEM.stage) {
+  const grid = gridFor(stage, size);
+  const pitchX = (grid.pitch / stage.width) * 100;
+  const pitchY = (grid.pitch / stage.height) * 100;
+  const cols = Math.max(1, Math.min(count, grid.cols));
   const rows = Math.ceil(count / cols);
 
   return Array.from({ length: count }, (_, i) => {
@@ -188,7 +191,7 @@ export function buildStarSystem(rows = [], options = {}) {
   let index = 0;
 
   if (packed) {
-    const field = packField(count, size);
+    const field = packField(count, size, options.stage || ATLAS_SYSTEM.stage);
     const rowCount = field.length ? Math.max(...field.map((p) => p.row)) + 1 : 0;
     const rowOf = new Map();
     field.forEach((p) => {
@@ -344,9 +347,16 @@ export function buildStarSystem(rows = [], options = {}) {
   };
 }
 
-/** Least distance between any two planets, in real pixels at a 590 × 332 stage. */
-export function separationPx(system) {
-  const points = (system?.planets || []).map((p) => toPx(p.x, p.y));
+/**
+ * Least distance between any two planets, in real pixels of the stage they were
+ * laid out in. A packed field is positioned in percent of the *measured* stage,
+ * so measuring it against the reference stage would understate the gap.
+ */
+export function separationPx(system, stage = ATLAS_SYSTEM.stage) {
+  const points = (system?.planets || []).map((p) => ({
+    x: (p.x / 100) * stage.width,
+    y: (p.y / 100) * stage.height,
+  }));
   let least = Infinity;
   for (let i = 0; i < points.length; i += 1) {
     for (let j = i + 1; j < points.length; j += 1) {

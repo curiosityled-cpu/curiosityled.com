@@ -57,7 +57,15 @@ function stageModules() {
     writeFileSync(join(TMP, file.split("/").pop().replace(/\.js$/, ".mjs")), rewritten);
   }
 
-  ["planetIdentity.js", "settlements.js", "noise.js", "biomes.js", "starSystem.js"].forEach((name) =>
+  [
+    "planetIdentity.js",
+    "settlements.js",
+    "noise.js",
+    "biomes.js",
+    "starSystem.js",
+    "capacity.js",
+    "atlasWorld.js",
+  ].forEach((name) =>
     stage(join(ATLAS, name))
   );
   stage(join(ROOT, "src/lib/living-journey/labRoutes.js"));
@@ -321,56 +329,149 @@ console.log("\n7. Large chapters — every activity represented, reachable and i
   });
 }
 
-console.log("\n8. Large journeys — readable at every size, and no world clipped\n");
+console.log("\n8. Interaction capacity — measured from the target, not the artwork\n");
 
-{
-  const { buildStarSystem, separationPx, planetSizeFor } = await import(
-    join(dir, "starSystem.mjs")
-  );
+const { capacityFor, gridFor, pitchFor, targetFor, MIN_TARGET, TARGET_GAP } = await import(
+  join(dir, "capacity.mjs")
+);
 
-  [1, 6, 12, 24, 50, 100, 200].forEach((n) => {
-    const rows = Array.from({ length: n }, (_, i) => ({
-      chapter: { key: `c${i}`, label: `Chapter ${i}`, missions: [{ key: `m${i}` }] },
-      status: i === 0 ? "available" : "locked",
-      progress: 0,
-    }));
-    const system = buildStarSystem(rows);
-    const planets = system.planets || [];
-    const size = planetSizeFor(n);
-    const sep = separationPx(system);
+check(
+  "a small world is still a full touch target",
+  targetFor(26) === MIN_TARGET && targetFor(44) === 62,
+  `26px art → ${targetFor(26)}px target`
+);
+check(
+  "neighbours are pitched by the target plus clear space",
+  pitchFor(26) === MIN_TARGET + TARGET_GAP,
+  `${pitchFor(26)}px pitch`
+);
+check(
+  "capacity grows with the stage",
+  capacityFor({ width: 1044, height: 587 }, 26) > capacityFor({ width: 328, height: 184 }, 26)
+);
+check(
+  "capacity is never zero, even on a tiny stage",
+  capacityFor({ width: 40, height: 40 }, 44) >= 1
+);
+check(
+  "a stage's grid never exceeds the stage",
+  [360, 390, 768, 1024, 1440].every((w) => {
+    const stage = { width: w - 32, height: Math.round(((w - 32) * 9) / 16) };
+    const g = gridFor(stage, 26);
+    return g.cols * g.pitch <= stage.width && g.rows * g.pitch <= stage.height;
+  })
+);
 
-    check(`${n} chapters: every chapter placed once`, planets.length === n, `${planets.length}/${n}`);
+console.log("\n9. Adaptive geographic sectors — capacity decides the number of systems\n");
+
+const { buildAtlasWorld, sectorForChapter } = await import(join(dir, "atlasWorld.mjs"));
+const { buildStarSystem, separationPx, planetSizeFor } = await import(join(dir, "starSystem.mjs"));
+
+const makeRows = (n) =>
+  Array.from({ length: n }, (_, i) => ({
+    chapter: { key: `c${i}`, label: `Chapter ${i}`, missions: [{ key: `m${i}` }] },
+    status: i === 0 ? "current" : "available",
+    progress: 0,
+  }));
+
+const DESKTOP = { width: 1044, height: 587 };
+const PHONE = { width: 328, height: 184 };
+const allPlanets = (world) =>
+  world.mode === "single" ? world.system.planets : world.sectors.flatMap((s) => s.system.planets);
+
+[1, 6, 12, 24, 50, 100, 200].forEach((n) => {
+  [
+    ["desktop", DESKTOP],
+    ["phone", PHONE],
+  ].forEach(([label, stage]) => {
+    const rows = makeRows(n);
+    const world = buildAtlasWorld(rows, { stage, recommendedKey: "c0" });
+    const planets = allPlanets(world);
+    const capacity = capacityFor(stage, planetSizeFor(n));
+
+    check(`${n} @${label}: every chapter placed once`, planets.length === n, `${planets.length}/${n}`);
     check(
-      `${n} chapters: no identifier used twice`,
+      `${n} @${label}: no identifier used twice`,
       new Set(planets.map((p) => p.chapterKey)).size === planets.length
     );
     check(
-      `${n} chapters: worlds never overlap`,
-      sep === null || !Number.isFinite(sep) || sep >= size,
-      sep === null ? `${size}px world, alone in the system` : `${sep.toFixed(1)}px apart, ${size}px world`
+      `${n} @${label}: chapter keys and planet ids preserved`,
+      planets.every((p) => p.id === `atlas-planet:${p.chapterKey}`)
     );
     check(
-      `${n} chapters: every world inside the stage`,
-      planets.every((p) => p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100)
+      `${n} @${label}: sectors appear only when capacity is exceeded`,
+      (world.mode === "sectored") === n > capacity,
+      `capacity ${capacity}`
     );
-    check(
-      `${n} chapters: worlds keep a readable size`,
-      system.planetSize >= 18,
-      `${system.planetSize}px world`
-    );
-    check(
-      `${n} chapters: a ring or the packed field covers every world`,
-      (system.bands || []).length > 0
-    );
-  });
 
-  const rows = Array.from({ length: 50 }, (_, i) => ({
-    chapter: { key: `c${i}`, label: `Chapter ${i}`, missions: [] },
-    status: "available",
-  }));
-  const a = JSON.stringify(buildStarSystem(rows).planets);
-  const b = JSON.stringify(buildStarSystem(rows).planets);
-  check("50 chapters: layout is deterministic", a === b);
+    if (world.mode === "sectored") {
+      check(
+        `${n} @${label}: no system is over capacity`,
+        world.sectors.every((s) => s.count <= capacity)
+      );
+      check(
+        `${n} @${label}: sector count matches the arithmetic`,
+        world.sectors.length === Math.ceil(n / capacity)
+      );
+      check(
+        `${n} @${label}: every target stays above the minimum size`,
+        world.sectors.every((s) => {
+          const sep = separationPx(s.system, stage);
+          return sep === null || sep >= MIN_TARGET;
+        })
+      );
+      check(
+        `${n} @${label}: every world inside its own stage`,
+        world.sectors.every((s) =>
+          s.system.planets.every((p) => p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100)
+        )
+      );
+      check(
+        `${n} @${label}: sectors preserve journey order`,
+        world.sectors.flatMap((s) => s.chapterKeys).join() === rows.map((r) => r.chapter.key).join()
+      );
+      check(
+        `${n} @${label}: the sequence continues across every boundary`,
+        world.links.length === world.sectors.length - 1
+      );
+      check(
+        `${n} @${label}: Wayfinder resolves to the recommended chapter's sector`,
+        sectorForChapter(world, "c0")?.id === world.recommendedSectorId
+      );
+      check(
+        `${n} @${label}: every sector is reachable from the overview`,
+        world.sectors.every((s) => Number.isFinite(s.x) && Number.isFinite(s.y))
+      );
+    } else {
+      check(
+        `${n} @${label}: a single system keeps the accepted presentation`,
+        world.system.mode === "packed" || world.system.mode === "orbits"
+      );
+    }
+  });
+});
+
+console.log("\n10. A single system never crowds its own targets\n");
+
+{
+  const size = planetSizeFor(24);
+  const atCapacity = buildStarSystem(makeRows(capacityFor(DESKTOP, size)));
+  const sep = separationPx(atCapacity);
+  check(
+    "a system filled to capacity still clears the minimum target",
+    sep === null || sep >= MIN_TARGET,
+    `${sep?.toFixed(1)}px apart, ${MIN_TARGET}px minimum`
+  );
+
+  const rows = makeRows(50);
+  const a = JSON.stringify(buildAtlasWorld(rows, { stage: PHONE, recommendedKey: "c0" }).sectors.map((s) => s.chapterKeys));
+  const b = JSON.stringify(buildAtlasWorld(rows, { stage: PHONE, recommendedKey: "c0" }).sectors.map((s) => s.chapterKeys));
+  check("50 @phone: the sector partition is deterministic", a === b);
+  check(
+    "50 @phone: sector identities are stable",
+    JSON.stringify(buildAtlasWorld(rows, { stage: PHONE }).sectors.map((s) => s.id)) ===
+      JSON.stringify(buildAtlasWorld(rows, { stage: PHONE }).sectors.map((s) => s.id))
+  );
 }
 
 rmSync(TMP, { recursive: true, force: true });
