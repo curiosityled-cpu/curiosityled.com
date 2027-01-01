@@ -71,24 +71,11 @@ export default function AtlasJourneyOverview({
 
   const { system } = useMemo(() => systemScene(rows, { journeyKey: fixture?.journeyKey }), [rows, fixture]);
 
-  // The system fills the stage by spreading its orbits, never by growing the
-  // planets: a marker stays one comfortable hit area at every journey size.
-  // Planets keep a fixed hit area, so the system fills the stage by spreading its
-  // orbits — and it stops short of the edge, so no planet is ever half cut off.
-  const spread = clamp(40 / Math.max(12, system.bounds.maxRadius), 0.32, 2.2);
-  const placed = useMemo(
-    () =>
-      system.planets.map((planet) => ({
-        ...planet,
-        px: 50 + (planet.x - 50) * spread,
-        py: 50 + (planet.y - 50) * spread,
-      })),
-    [system.planets, spread]
-  );
-
-  // A large system keeps every planet a comfortable hit area by drawing them a
-  // little smaller — never by shrinking them out of reach.
-  const planetSize = placed.length > 24 ? 34 : placed.length > 10 ? 40 : 44;
+  // Orbits are normalised by the system generator, so the stage is filled by
+  // opening rings rather than by scaling the whole scene: a marker stays one
+  // comfortable hit area at every journey size, and no planet is ever clipped.
+  const placed = system.planets;
+  const planetSize = system.planetSize;
 
   const firstKey = rows[0]?.chapter.key || null;
   const [selectedKey, setSelectedKey] = useState(() => {
@@ -132,8 +119,8 @@ export default function AtlasJourneyOverview({
     setTravel(planet.chapterKey);
     setView({
       z: 2.2,
-      tx: -(planet.px - 50) * 2.2,
-      ty: -(planet.py - 50) * 2.2,
+      tx: -(planet.x - 50) * 2.2,
+      ty: -(planet.y - 50) * 2.2,
     });
     window.setTimeout(() => {
       setTravel(null);
@@ -167,7 +154,7 @@ export default function AtlasJourneyOverview({
   const resetView = () => setView({ z: 1, tx: 0, ty: 0 });
 
   const worldMode = mode === "world";
-  const position = (planet) => ({ x: planet.px * 16, y: planet.py * 9 });
+  const position = (planet) => ({ x: planet.x * 16, y: planet.y * 9 });
   const routePath = (route) => {
     const from = placed.find((p) => p.id === route.from);
     const to = placed.find((p) => p.id === route.to);
@@ -273,8 +260,8 @@ export default function AtlasJourneyOverview({
                         key={band.index}
                         cx="800"
                         cy="450"
-                        rx={band.radius * spread * 16}
-                        ry={band.radius * spread * 16 * (0.66 * 9) / 16}
+                        rx={band.radius * 16}
+                        ry={band.radius * 9 * 0.66}
                         fill="none"
                         stroke="rgba(255,255,255,0.09)"
                         strokeWidth="1"
@@ -310,7 +297,7 @@ export default function AtlasJourneyOverview({
                     <div
                       key={planet.id}
                       className="absolute -translate-x-1/2 -translate-y-1/2"
-                      style={{ left: `${planet.px}%`, top: `${planet.py}%` }}
+                      style={{ left: `${planet.x}%`, top: `${planet.y}%` }}
                     >
                       <PlanetSphere
                         planet={planet}
@@ -359,8 +346,11 @@ export default function AtlasJourneyOverview({
 
                 <div className="pointer-events-none absolute left-3 top-3">
                   <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/45">
-                    {system.bands.length} {system.bands.length === 1 ? "orbit" : "orbits"} ·{" "}
-                    {placed.length} {placed.length === 1 ? "world" : "worlds"}
+                    {system.mode === "packed"
+                      ? `${placed.length} ${placed.length === 1 ? "world" : "worlds"} · packed field`
+                      : `${system.bands.length} ${system.bands.length === 1 ? "orbit" : "orbits"} · ${placed.length} ${
+                          placed.length === 1 ? "world" : "worlds"
+                        }`}
                   </p>
                 </div>
               </div>

@@ -1,37 +1,24 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
-import { BookOpen, FileText, MessagesSquare, Radar, Rocket, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { clamp } from "@/lib/living-journey/spatial/geometry";
 import AtlasBreadcrumb from "./AtlasBreadcrumb";
-import { sphereCanvas, surfaceUrl } from "@/lib/living-journey/atlas/planetRender";
+import SettlementMark from "./SettlementMark";
+import { approachCanvas, surfaceUrl } from "@/lib/living-journey/atlas/planetRender";
 import { missionState, nextMission } from "@/lib/living-journey/progress";
 
 /**
- * Level 2 — the planetary world.
+ * Levels 3–5 — the planetary world, its districts and its structures.
  *
- * The chapter's activities become places on the planet the learner chose, on land
- * the planet actually has. Selecting an eligible place opens it directly: there is
- * no confirmation step between choosing a destination and being in it.
+ * The chapter's activities become settlements on the planet the learner chose, on
+ * land the planet actually has, each drawn as a reusable structure rather than a
+ * pin. Selecting an eligible structure opens it directly: there is no
+ * confirmation step between choosing a destination and being in it.
  *
  * Districts exist because a hundred destinations on one screen is not a map. When
  * a chapter outgrows its first region the surface opens another, and the rail is
  * the way between them. Grouping never changes the chapter or activity hierarchy.
  */
-
-const ICON_BY_KIND = {
-  course: BookOpen,
-  experience: Rocket,
-  module: MessagesSquare,
-  signal: Radar,
-  resource: FileText,
-};
-
-const TONE = {
-  available: "border-white/70 bg-white/95 text-[#0b1020]",
-  completed: "border-emerald-300/80 bg-emerald-400/95 text-[#05231a]",
-  locked: "border-white/25 bg-black/55 text-white/55",
-};
 
 export default function AtlasChapterWorld({
   plan,
@@ -46,7 +33,7 @@ export default function AtlasChapterWorld({
   const reduceMotion = useReducedMotion();
   const sphereRef = useRef(null);
   // The map is drawn once per world and cached; it is the same terrain the
-  // distant sphere was projected from.
+  // distant sphere and the approach body were projected from.
   const surfaceImage = useMemo(() => surfaceUrl(plan.identity, 1120), [plan.identity]);
 
   const missions = row.chapter.missions || [];
@@ -79,8 +66,9 @@ export default function AtlasChapterWorld({
     (destination) => destination.districtId === district?.id
   );
 
-  // Descending: the chosen planet grows and resolves into its surface. Reduced
-  // motion skips straight to the map.
+  // Descending: the approach body — a genuinely higher-resolution render of the
+  // same world — grows and resolves into the surface beneath it. Reduced motion
+  // skips straight to the map.
   const [descending, setDescending] = useState(!reduceMotion);
   const [descendStyle, setDescendStyle] = useState({ transform: "scale(0.55)", opacity: 1 });
 
@@ -95,17 +83,17 @@ export default function AtlasChapterWorld({
     if (!descending) return undefined;
     const canvas = sphereRef.current;
     if (canvas) {
-      const source = sphereCanvas(plan.identity, 420);
+      const source = approachCanvas(plan.identity, 460);
       if (source) {
-        canvas.width = 420;
-        canvas.height = 420;
+        canvas.width = source.width;
+        canvas.height = source.height;
         canvas.getContext("2d").drawImage(source, 0, 0);
       }
     }
     const raf = window.requestAnimationFrame(() =>
       setDescendStyle({ transform: "scale(3.1)", opacity: 0 })
     );
-    const timer = window.setTimeout(() => setDescending(false), 780);
+    const timer = window.setTimeout(() => setDescending(false), 820);
     return () => {
       window.cancelAnimationFrame(raf);
       window.clearTimeout(timer);
@@ -125,6 +113,14 @@ export default function AtlasChapterWorld({
   /** A surface point, mapped into the framed box. */
   const toBox = (value, position) =>
     ((1 - zoom) * (position / 100) + (value / 100) * zoom) * 100;
+
+  // Each structure's position in the framed box, computed once so the route and
+  // the structures can never disagree about where a place is.
+  const placed = destinations.map((destination) => ({
+    ...destination,
+    px: toBox(destination.x, posX),
+    py: toBox(destination.y, posY),
+  }));
 
   const activate = (destination) => {
     const status = states.get(destination.missionKey) || "locked";
@@ -155,10 +151,15 @@ export default function AtlasChapterWorld({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <AtlasBreadcrumb
           onRoot={onOverview}
-          segments={[{ label: row.chapter.label }, { label: district.label }]}
+          segments={[
+            { label: row.chapter.label },
+            { label: district.label },
+            { label: `${destinations.length} ${destinations.length === 1 ? "structure" : "structures"}` },
+          ]}
         />
         <p className="text-[10.5px] font-semibold text-muted-foreground">
-          {destinations.length} of {missions.length} activities in this district
+          {plan.identity.biome?.label || "World"} · {district.kind === "city" ? "City district" : "Outpost"} ·{" "}
+          {destinations.length} of {missions.length} activities
         </p>
       </div>
 
@@ -179,7 +180,6 @@ export default function AtlasChapterWorld({
         />
 
         <div className="absolute inset-0">
-
           {/* The route through the district, so progression reads as travel. */}
           <svg
             viewBox="0 0 100 100"
@@ -188,9 +188,7 @@ export default function AtlasChapterWorld({
             aria-hidden="true"
           >
             <polyline
-              points={destinations
-                .map((destination) => `${toBox(destination.x, posX)},${toBox(destination.y, posY)}`)
-                .join(" ")}
+              points={placed.map((destination) => `${destination.px},${destination.py}`).join(" ")}
               fill="none"
               stroke="rgba(255,255,255,0.32)"
               strokeWidth={0.35}
@@ -199,57 +197,17 @@ export default function AtlasChapterWorld({
             />
           </svg>
 
-          {destinations.map((destination) => {
-            const status = states.get(destination.missionKey) || "locked";
-            const Icon = ICON_BY_KIND[destination.kind] || FileText;
-            const isNext = destination.missionKey === nextKey;
-            const selected = selectedZoneId === destination.id;
-            return (
-              <button
-                key={destination.id}
-                type="button"
-                onClick={() => activate(destination)}
-                aria-label={`${destination.label}. ${destination.kind}. ${status}${
-                  isNext ? ". Next recommended activity." : "."
-                }`}
-                aria-pressed={selected}
-                data-atlas-destination={destination.missionKey}
-                className="group absolute outline-none"
-                style={{
-                  left: `${toBox(destination.x, posX)}%`,
-                  top: `${toBox(destination.y, posY)}%`,
-                  transform: "translate(-50%, -50%)",
-                  transition: reduceMotion
-                    ? "none"
-                    : "left 520ms cubic-bezier(0.2,0.7,0.2,1), top 520ms cubic-bezier(0.2,0.7,0.2,1)",
-                }}
-              >
-                <span className="relative flex items-center justify-center">
-                  {isNext && (
-                    <span
-                      aria-hidden="true"
-                      className="lj-halo absolute h-11 w-11 rounded-full border border-[#8fb4ff]/70"
-                    />
-                  )}
-                  <span
-                    className={cn(
-                      "flex h-8 w-8 items-center justify-center rounded-full border shadow-lg transition-transform",
-                      TONE[status] || TONE.locked,
-                      selected ? "scale-110" : "group-hover:scale-105",
-                      isNext && "ring-2 ring-[#8fb4ff] ring-offset-1 ring-offset-black/40"
-                    )}
-                  >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  {isNext && (
-                    <span className="pointer-events-none absolute left-1/2 top-full mt-1 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded bg-black/70 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-white">
-                      <Sparkles className="h-2.5 w-2.5" aria-hidden="true" /> Next
-                    </span>
-                  )}
-                </span>
-              </button>
-            );
-          })}
+          {placed.map((destination) => (
+            <SettlementMark
+              key={destination.id}
+              destination={destination}
+              status={states.get(destination.missionKey) || "locked"}
+              isNext={destination.missionKey === nextKey}
+              selected={selectedZoneId === destination.id}
+              size={district.kind === "city" ? 38 : 44}
+              onActivate={activate}
+            />
+          ))}
         </div>
 
         {descending && (
@@ -258,10 +216,10 @@ export default function AtlasChapterWorld({
               ref={sphereRef}
               aria-hidden="true"
               style={{
-                width: 420,
-                height: 420,
+                width: 460,
+                height: 460,
                 ...descendStyle,
-                transition: "transform 700ms cubic-bezier(0.2,0.7,0.2,1), opacity 700ms ease-out",
+                transition: "transform 820ms cubic-bezier(0.2,0.7,0.2,1), opacity 820ms ease-out",
               }}
             />
           </div>

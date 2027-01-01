@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Check, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { sphereCanvas } from "@/lib/living-journey/atlas/planetRender";
@@ -39,16 +39,42 @@ export default function PlanetSphere({
   positioned = true,
 }) {
   const canvasRef = useRef(null);
+  const [visible, setVisible] = useState(false);
+
+  // Offscreen worlds are not drawn until they come into view: a hundred-chapter
+  // journey paints the planets the learner can actually see, then the rest as
+  // they are reached. The observer fires once and disconnects.
+  useEffect(() => {
+    const node = canvasRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "160px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
+    if (!visible) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const source = sphereCanvas(planet.identity, Math.max(96, Math.round(size * 2)));
+    // Resolution follows the marker's own size: a small planet is never rendered
+    // at a large planet's cost.
+    const source = sphereCanvas(planet.identity, Math.round(size * 2.2));
     if (!source) return;
     const ctx = canvas.getContext("2d");
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-  }, [planet.identity, size]);
+  }, [visible, planet.identity, size]);
 
   const status = planet.status || "available";
   const ring = STATUS_RING[status] || STATUS_RING.available;
@@ -72,6 +98,7 @@ export default function PlanetSphere({
         ...(positioned ? { left: `${planet.x}%`, top: `${planet.y}%` } : { position: "relative" }),
       }}
       data-atlas-planet={planet.chapterKey}
+      data-atlas-biome={planet.identity?.biomeId}
     >
       <span className="relative flex h-full w-full items-center justify-center">
         {recommended && (

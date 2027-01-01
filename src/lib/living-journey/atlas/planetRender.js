@@ -1,32 +1,56 @@
 /**
- * Planet rendering — the same world at two scales.
+ * Progressive planetary rendering — one geography, five levels of detail.
  *
- * `sphereCanvas` draws the distant planet as a lit sphere by projecting each
- * pixel onto the world's own terrain table. `surfaceCanvas` draws the close map
- * from the same table with relief shading. Because both read one height field,
- * the continents a learner sees on the sphere are the continents they land on —
- * that continuity is the whole point, and it costs no image assets.
+ * Every level reads the *same* height field, which is the whole reason a descent
+ * never feels like a swap. Each level differs only in how many samples it takes
+ * and how much shading it adds:
  *
- * Canvas only; never called during render, and every result is cached by seed.
+ *   sphere    96–160   lit disc, cloud bands, atmospheric rim
+ *   approach  320–480  the same projection at four times the samples, with relief
+ *                      shading, a specular sheen and a real cloud layer
+ *   surface   1120     the geographic map, relief-shaded with coastlines
+ *
+ * The approach body is therefore not a magnified thumbnail: it is a genuinely
+ * higher-resolution render of the same world, so coastlines and mountain ranges
+ * survive the transition instead of being replaced by an unrelated picture.
+ *
+ * Everything is cached per world and per tier, and every cache is bounded, so a
+ * hundred-chapter journey never holds a hundred full-resolution surfaces.
  */
 
 import { clamp01, lerp, smoothstep } from "./noise";
 import { colorAt, fieldAt, FIELD, fieldFor } from "./planetIdentity";
 
 const tableCache = new Map();
-const sphereCache = new Map();
+const discCache = new Map();
 const surfaceCache = new Map();
 const urlCache = new Map();
 
 const TABLE = { width: 176, height: 88 };
+const DETAIL_TABLE = { width: 352, height: 176 };
 
-/** A small equirectangular colour table, sampled by the sphere projection. */
-function colorTable(identity) {
-  const key = identity.id;
+/** Bounded caches: large journeys stay inside a predictable memory budget. */
+const LIMITS = { table: 120, disc: 120, surface: 24, url: 24 };
+
+function bound(cache, limit) {
+  if (cache.size <= limit) return;
+  const excess = cache.size - limit;
+  let removed = 0;
+  for (const key of cache.keys()) {
+    cache.delete(key);
+    removed += 1;
+    if (removed >= excess) break;
+  }
+}
+
+/** An equirectangular colour table, sampled by the disc projections. */
+function colorTable(identity, detail = false) {
+  const spec = detail ? DETAIL_TABLE : TABLE;
+  const key = `${identity.id}:${detail ? "d" : "s"}`;
   const hit = tableCache.get(key);
   if (hit) return hit;
 
-  const { width, height } = TABLE;
+  const { width, height } = spec;
   const data = new Uint8ClampedArray(width * height * 3);
   for (let y = 0; y < height; y += 1) {
     const v = (y + 0.5) / height;
@@ -41,6 +65,7 @@ function colorTable(identity) {
   }
   const record = { width, height, data };
   tableCache.set(key, record);
+  bound(tableCache, LIMITS.table);
   return record;
 }
 
@@ -80,14 +105,14 @@ const hexToRgb = (hex) => {
 };
 
 /**
- * A lit planet: orthographic projection of the terrain table, a terminator, limb
- * darkening and a thin atmospheric rim. Cached per seed and size, so fifty
- * planets cost fifty small draws once.
+ * One disc projection, shared by the sphere and the approach body.
+ *
+ * `detail` turns on the extra work only the approach level can afford: relief
+ * shading from the field gradient, a specular sheen on water and ice, and a
+ * cloud layer with real coverage.
  */
-export function sphereCanvas(identity, size = 128) {
-  const key = `${identity.id}:${size}`;
-  const hit = sphereCache.get(key);
-  if (hit) return hit;
+function renderDisc(identity, size, options = {}) {
+  const { detail = false } = options;
   if (typeof document === "undefined") return null;
 
   const canvas = document.createElement("canvas");
@@ -95,11 +120,17 @@ export function sphereCanvas(identity, size = 128) {
   canvas.height = size;
   const ctx = canvas.getContext("2d");
   const image = ctx.createImageData(size, size);
-  const table = colorTable(identity);
-  const air = hexToRgb(identity.atmosphere);
 
-  // Light from the upper left, slightly in front of the planet.
-  const L = [-0.46, 0.4, 0.79];
+  const table = colorTable(identity, detail);
+  const air = hexToRgb(identity.atmosphere);
+  const lighting = identity.lighting || { azimuth: -0.46, elevation: 0.4, ambient: 0.1, key: 0.86 };
+  const clouds = identity.clouds || { coverage: 0.4, opacity: 0.5, scale: 1 };
+  const roughness = identity.roughness ?? 0.5;
+  const specular = identity.waterSpecular ?? 0.3;
+  const seaLevel = identity.seaLevel;
+
+  // Light from the biome's own key direction, slightly in front of the planet.
+  const L = [lighting.azimuth, lighting.elevation, 0.8];
   const lLen = Math.hypot(L[0], L[1], L[2]);
   const lx = L[0] / lLen;
   const ly = L[1] / lLen;
@@ -112,6 +143,11 @@ export function sphereCanvas(identity, size = 128) {
 
   const radius = size / 2 - 0.5;
   const centre = size / 2;
+  const fieldStep = 1 / FIELD.width;
+  // Cloud bands: a slow lattice in world space, so the same weather appears on
+  // the sphere and again on the surface map.
+  const cloudScale = clouds.scale || 1;
+  const cloudCut = 1 - clouds.coverage;
 
   for (let py = 0; py < size; py += 1) {
     const dy = (py + 0.5 - centre) / radius;
@@ -125,7 +161,6 @@ export function sphereCanvas(identity, size = 128) {
       }
 
       const nz = Math.sqrt(Math.max(0, 1 - d2));
-      // Camera space: x right, y up, z toward the viewer.
       const cx = dx;
       const cy = -dy;
       const cz = nz;
@@ -142,15 +177,49 @@ export function sphereCanvas(identity, size = 128) {
       const v = 0.5 - lat / Math.PI;
 
       const base = sampleTable(table, u, v);
-
       const lambert = Math.max(0, cx * lx + cy * ly + cz * lz);
-      // A soft terminator, then limb darkening so the sphere reads as a body.
-      const light = 0.1 + 0.92 * Math.pow(lambert, 0.85);
-      const limb = Math.pow(nz, 0.34);
 
-      let r = base[0] * light * limb;
-      let g = base[1] * light * limb;
-      let b = base[2] * light * limb;
+      let shade = lighting.ambient + lighting.key * Math.pow(lambert, 0.85);
+
+      if (detail) {
+        // Relief: the gradient of the same field, in world space, lit from the
+        // key direction. This is what makes ranges read on the approach body.
+        const height = fieldAt(identity, u, v);
+        const left = fieldAt(identity, u - fieldStep, v);
+        const right = fieldAt(identity, u + fieldStep, v);
+        const up = fieldAt(identity, u, v - fieldStep);
+        const down = fieldAt(identity, u, v + fieldStep);
+        const slopeX = (right - left) * 9;
+        const slopeY = (down - up) * 9;
+        const relief = 1 - slopeX * 0.34 + slopeY * 0.34;
+        shade *= Math.max(0.7, Math.min(1.34, relief));
+
+        // Specular sheen on open water and ice: roughness decides how tight.
+        if (height < seaLevel) {
+          const glint = Math.pow(Math.max(0, lambert), 8 + roughness * 26);
+          shade += glint * specular * (1 - roughness) * 1.6;
+        }
+      }
+
+      // A soft terminator, then limb darkening so the sphere reads as a body.
+      const limb = Math.pow(nz, 0.34);
+      let r = base[0] * shade * limb;
+      let g = base[1] * shade * limb;
+      let b = base[2] * shade * limb;
+
+      // Cloud layer: latitude bands drifting with the planet's own rotation.
+      const cloudStrength = detail ? clouds.opacity : clouds.opacity * 0.6;
+      if (cloudStrength > 0) {
+        const cl =
+          Math.sin(u * Math.PI * 2 * 2.4 * cloudScale + identity.rotation) * 0.5 +
+          Math.sin(v * Math.PI * 4.1 * cloudScale - identity.rotation * 0.6) * 0.34 +
+          Math.sin((u + v) * Math.PI * 6.2 * cloudScale) * 0.16;
+        const cover = smoothstep(cloudCut, 1, cl * 0.5 + 0.5);
+        const lit = cover * cloudStrength * (0.4 + 0.6 * lambert);
+        r = lerp(r, 246, lit);
+        g = lerp(g, 248, lit);
+        b = lerp(b, 252, lit);
+      }
 
       // Atmosphere: a rim glow that also softens the lit edge.
       const rim = smoothstep(0.72, 1, Math.sqrt(d2));
@@ -169,22 +238,55 @@ export function sphereCanvas(identity, size = 128) {
   }
 
   ctx.putImageData(image, 0, 0);
-  sphereCache.set(key, canvas);
   return canvas;
 }
 
 /**
- * The close surface: the same field, shaded by relief, with coastlines and a
- * light cloud veil. Internal resolution is capped because this is one world at a
- * time, not fifty.
+ * Level 1 — the distant planet. Cheap enough that a hundred of them render.
+ * Resolution is chosen from the marker's own size, never fixed at one value.
  */
-export function surfaceCanvas(identity, width = 1120, height = 630) {
-  const key = `${identity.id}:surface`;
+export function sphereCanvas(identity, size = 128) {
+  const tier = Math.max(72, Math.min(176, Math.round(size)));
+  const key = `${identity.id}:s:${tier}`;
+  const hit = discCache.get(key);
+  if (hit) return hit;
+
+  const canvas = renderDisc(identity, tier, { detail: false });
+  if (!canvas) return null;
+  discCache.set(key, canvas);
+  bound(discCache, LIMITS.disc);
+  return canvas;
+}
+
+/**
+ * Level 2 — the approach body. The same world at four times the samples, with
+ * relief, sheen and weather, so the descent is a resolution gain rather than a
+ * magnification of a thumbnail.
+ */
+export function approachCanvas(identity, size = 420) {
+  const tier = Math.max(240, Math.min(520, Math.round(size)));
+  const key = `${identity.id}:a:${tier}`;
+  const hit = discCache.get(key);
+  if (hit) return hit;
+
+  const canvas = renderDisc(identity, tier, { detail: true });
+  if (!canvas) return null;
+  discCache.set(key, canvas);
+  bound(discCache, LIMITS.disc);
+  return canvas;
+}
+
+/**
+ * Level 3 — the geographic surface: the same field, shaded by relief, with
+ * coastlines and the biome's own water sheen.
+ */
+export function surfaceCanvas(identity, width = 1120) {
+  const w = Math.min(1280, Math.max(480, Math.round(width)));
+  const key = `${identity.id}:surface:${w}`;
   const hit = surfaceCache.get(key);
   if (hit) return hit;
   if (typeof document === "undefined") return null;
 
-  const w = Math.min(1280, Math.max(480, Math.round(width)));
   const h = Math.max(270, Math.round(w * (9 / 16)));
 
   const canvas = document.createElement("canvas");
@@ -194,9 +296,12 @@ export function surfaceCanvas(identity, width = 1120, height = 630) {
   const image = ctx.createImageData(w, h);
 
   const air = hexToRgb(identity.atmosphere);
-  const { width: fw, height: fh, field } = fieldFor(identity);
+  const { width: fw, height: fh } = fieldFor(identity);
   const stepX = 1 / fw;
   const stepY = 1 / fh;
+  const roughness = identity.roughness ?? 0.5;
+  const specular = identity.waterSpecular ?? 0.3;
+  const lighting = identity.lighting || { ambient: 0.1 };
 
   for (let py = 0; py < h; py += 1) {
     const v = (py + 0.5) / h;
@@ -212,7 +317,14 @@ export function surfaceCanvas(identity, width = 1120, height = 630) {
       const down = fieldAt(identity, u, v + stepY);
       const slopeX = (right - left) * 6;
       const slopeY = (down - up) * 6;
-      const shade = Math.max(0.72, Math.min(1.3, 1 - slopeX * 0.5 + slopeY * 0.5));
+      let shade = Math.max(0.72, Math.min(1.3, 1 - slopeX * 0.5 + slopeY * 0.5));
+
+      // Water sheen: a broad highlight that follows the same slope, so seas read
+      // as surfaces rather than as flat paint.
+      if (height < identity.seaLevel) {
+        const sheen = Math.max(0, 1 - Math.abs(slopeX) * 3) * specular * (1 - roughness);
+        shade += sheen * 0.5;
+      }
 
       // Coastline: a thin darker line right at the water's edge.
       const coast = smoothstep(0.02, 0, Math.abs(height - identity.seaLevel));
@@ -220,8 +332,8 @@ export function surfaceCanvas(identity, width = 1120, height = 630) {
       // A light veil of cloud, kept low so the geography stays legible.
       const cloud =
         Math.sin(u * 9.1 + identity.rotation) * 0.5 +
-        Math.sin(v * 7.3 + identity.seed % 7) * 0.5;
-      const veil = Math.max(0, cloud) * identity.cloudiness * 0.16;
+        Math.sin(v * 7.3 + (identity.seed % 7)) * 0.5;
+      const veil = Math.max(0, cloud) * identity.cloudiness * 0.14;
 
       const index = (py * w + px) * 4;
       let r = base[0] * shade;
@@ -242,15 +354,18 @@ export function surfaceCanvas(identity, width = 1120, height = 630) {
       g = lerp(g, air[1], top);
       b = lerp(b, air[2], top);
 
-      image.data[index] = r;
-      image.data[index + 1] = g;
-      image.data[index + 2] = b;
+      // Ambient floor keeps the darkest biome readable under the UI chrome.
+      const floor = lighting.ambient || 0.08;
+      image.data[index] = r + 255 * floor * 0.06;
+      image.data[index + 1] = g + 255 * floor * 0.06;
+      image.data[index + 2] = b + 255 * floor * 0.06;
       image.data[index + 3] = 255;
     }
   }
 
   ctx.putImageData(image, 0, 0);
   surfaceCache.set(key, canvas);
+  bound(surfaceCache, LIMITS.surface);
   return canvas;
 }
 
@@ -262,11 +377,13 @@ export function surfaceCanvas(identity, width = 1120, height = 630) {
  * the camera can scale the whole layer without the picture drifting off it.
  */
 export function surfaceUrl(identity, width = 1120) {
-  const key = `${identity.id}:url`;
+  const w = Math.min(1280, Math.max(480, Math.round(width)));
+  const key = `${identity.id}:url:${w}`;
   if (urlCache.has(key)) return urlCache.get(key);
-  const canvas = surfaceCanvas(identity, width);
+  const canvas = surfaceCanvas(identity, w);
   const url = canvas ? canvas.toDataURL("image/jpeg", 0.9) : null;
   urlCache.set(key, url);
+  bound(urlCache, LIMITS.url);
   return url;
 }
 
@@ -276,7 +393,18 @@ export const TERRAIN = FIELD;
 /** Test/blueprint helper: drop every cached canvas for a seed. */
 export function clearRenderCache() {
   tableCache.clear();
-  sphereCache.clear();
+  discCache.clear();
   surfaceCache.clear();
   urlCache.clear();
+}
+
+/** What the caches currently hold — reported by the blueprint and the harness. */
+export function cacheStats() {
+  return {
+    tables: tableCache.size,
+    discs: discCache.size,
+    surfaces: surfaceCache.size,
+    urls: urlCache.size,
+    limits: LIMITS,
+  };
 }

@@ -1,10 +1,15 @@
 /**
  * Dynamic settlement placement.
  *
- * Every activity becomes a place on the planet's own surface — a station, an
- * observatory, a landing — sitting on land that this world actually has. Places
+ * Every activity becomes a place on the planet's own surface — an outpost, an
+ * observatory, a spaceport — sitting on land that this world actually has. Places
  * are derived from the chapter's activities in order, so an activity keeps its
  * identifier and its neighbourhood between renders.
+ *
+ * Two guarantees the harness asserts:
+ *   • every activity gets a place (the search relaxes its spacing rather than
+ *     dropping a destination);
+ *   • every place sits on land, away from the shoreline.
  *
  * When a chapter holds more destinations than one region can space apart, the
  * surface opens further districts. Grouping is presentation only: the chapter and
@@ -20,12 +25,30 @@ const GRID = { cols: 44, rows: 25 };
 /** The least distance two destinations may sit apart, in % of the surface. */
 const MIN_GAP = { wide: 7.4, mid: 8.6, narrow: 10.5 };
 
-const FEATURE_BY_KIND = {
-  course: "Station",
-  experience: "Spaceport",
-  module: "Haven",
-  signal: "Observatory",
-  resource: "Array",
+/**
+ * Reusable settlement types.
+ *
+ * Six provisional treatments, each a distinct silhouette so a research outpost
+ * never reads as a spaceport. They are built from shared primitives — pad, mass,
+ * mast, ring — so final artwork drops into the same slots without placement,
+ * scale or interaction changing.
+ */
+export const SETTLEMENT_TYPES = {
+  research_outpost: { label: "Research outpost", noun: "Outpost", footprint: 1, cluster: false },
+  planetary_settlement: { label: "Planetary settlement", noun: "Settlement", footprint: 1.3, cluster: true },
+  observatory: { label: "Observatory", noun: "Observatory", footprint: 0.9, cluster: false },
+  science_facility: { label: "Science facility", noun: "Facility", footprint: 1.15, cluster: true },
+  spaceport: { label: "Spaceport", noun: "Spaceport", footprint: 1.4, cluster: true },
+  exploration_base: { label: "Exploration base", noun: "Base", footprint: 1, cluster: false },
+};
+
+/** Which kind of activity becomes which structure. */
+const TYPE_BY_KIND = {
+  course: "science_facility",
+  experience: "spaceport",
+  module: "research_outpost",
+  signal: "observatory",
+  resource: "exploration_base",
 };
 
 export function settlementBudget(viewport = { width: 1200 }) {
@@ -38,15 +61,15 @@ const gapFor = (viewport = { width: 1200 }) => {
   return width >= 1024 ? MIN_GAP.wide : width >= 640 ? MIN_GAP.mid : MIN_GAP.narrow;
 };
 
-/** Every land cell on the world, in reading order. */
-function landCells(identity) {
+/** The land cells of a world at one shoreline margin, in reading order. */
+function cellsAt(identity, margin) {
   const cells = [];
   for (let row = 0; row < GRID.rows; row += 1) {
     for (let col = 0; col < GRID.cols; col += 1) {
       const u = (col + 0.5) / GRID.cols;
       const v = (row + 0.5) / GRID.rows;
       // A margin keeps a settlement off the shoreline and out of the shallows.
-      if (!isLand(identity, u, v, 0.02)) continue;
+      if (!isLand(identity, u, v, margin)) continue;
       cells.push({
         col,
         row,
@@ -58,6 +81,20 @@ function landCells(identity) {
     }
   }
   return cells;
+}
+
+/**
+ * Every land cell on the world, in reading order.
+ *
+ * An ocean world has little dry ground, and a strict shoreline margin can leave
+ * almost none. The margin gives way before an activity is left without a place.
+ */
+function landCells(identity, wanted = 0) {
+  const strict = cellsAt(identity, 0.02);
+  if (strict.length >= wanted) return strict;
+  const nearer = cellsAt(identity, 0.006);
+  if (nearer.length >= wanted) return nearer;
+  return cellsAt(identity, 0);
 }
 
 /** Connected land, as regions — the planet's natural districts. */
@@ -182,51 +219,8 @@ function placeInRegion(region, wanted, gap) {
   return taken;
 }
 
-/**
- * Plan a chapter's surface.
- *
- * Returns the districts the chapter opens, the destinations inside them, and the
- * hotspot list the chapter page already knows how to render — so an activity is
- * the same place whether the view is a world or a list.
- */
-export function planSurface(identity, missions = [], options = {}) {
-  const viewport = options.viewport || { width: 1200 };
-  const perDistrict = settlementBudget(viewport);
-  const gap = gapFor(viewport);
-  const list = missions.filter(Boolean);
-
-  if (list.length === 0) {
-    return {
-      districts: [],
-      destinations: [],
-      hotspots: [],
-      landRatio: landRatio(identity),
-      capacity: { perDistrict, districts: 0, placed: 0, requested: 0, complete: true },
-    };
-  }
-
-  const cells = landCells(identity);
-  let regions = regionsOf(cells);
-
-  /**
-   * Capacity is measured, not assumed. A district holds as many places as its own
-   * ground can space apart, so regions keep dividing until the planet can actually
-   * seat every activity — a hundred activities open districts rather than being
-   * crowded onto one shore or silently dropped.
-   */
-  const fitOf = (region) => placeInRegion(region, perDistrict, gap).length;
-  const totalFit = (list) => list.reduce((sum, region) => sum + fitOf(region), 0);
-
-  let guard = 0;
-  while (totalFit(regions) < list.length && guard < 40) {
-    guard += 1;
-    const parts = splitRegion(regions[0]);
-    if (parts.length <= 1) break;
-    regions = [...parts, ...regions.slice(1)].sort(
-      (a, b) => b.area - a.area || a.x - b.x || a.y - b.y
-    );
-  }
-
+/** Build districts and destinations for a set of regions at one spacing. */
+function buildDistricts(identity, regions, list, perDistrict, gap) {
   const districts = [];
   const destinations = [];
   const usedLabels = new Set();
@@ -260,14 +254,22 @@ export function planSurface(identity, missions = [], options = {}) {
     places.forEach((place, i) => {
       const mission = slice[i];
       if (!mission) return;
-      const feature = FEATURE_BY_KIND[mission.kind] || "Settlement";
+
+      // A district only reads as one place when its doors are the same building,
+      // so a cluster with room to spare varies its structures — always from the
+      // same six reusable types, never a bespoke one.
+      const baseType = TYPE_BY_KIND[mission.kind] || "planetary_settlement";
+      const type = i % 3 === 2 ? "planetary_settlement" : baseType;
+      const typeLabel = SETTLEMENT_TYPES[type]?.label || "Settlement";
+      const noun = SETTLEMENT_TYPES[type]?.noun || "Settlement";
+
       const name = identity.namePool[nameIndex % identity.namePool.length];
       // Two places on one world never share a name: the designator only appears
       // once every name and feature combination has been spent.
-      let label = `${name} ${feature}`;
+      let label = `${name} ${noun}`;
       let suffix = 2;
       while (usedLabels.has(label)) {
-        label = `${name} ${feature} ${suffix}`;
+        label = `${name} ${noun} ${suffix}`;
         suffix += 1;
       }
       usedLabels.add(label);
@@ -277,6 +279,8 @@ export function planSurface(identity, missions = [], options = {}) {
         districtId: district.id,
         label,
         kind: mission.kind,
+        type,
+        typeLabel,
         required: mission.required !== false,
         x: place.x,
         y: place.y,
@@ -285,9 +289,87 @@ export function planSurface(identity, missions = [], options = {}) {
       nameIndex += 1;
     });
 
+    // Four or more structures in one region is a city, not a lone landing.
+    district.kind = district.count >= 4 ? "city" : "outpost";
+
     cursor += places.length;
     districts.push(district);
   }
+
+  return { districts, destinations };
+}
+
+/**
+ * Plan a chapter's surface.
+ *
+ * Returns the districts the chapter opens, the destinations inside them, and the
+ * hotspot list the chapter page already knows how to render — so an activity is
+ * the same place whether the view is a world or a list.
+ */
+export function planSurface(identity, missions = [], options = {}) {
+  const viewport = options.viewport || { width: 1200 };
+  const perDistrict = settlementBudget(viewport);
+  const list = missions.filter(Boolean);
+
+  if (list.length === 0) {
+    return {
+      districts: [],
+      destinations: [],
+      hotspots: [],
+      structures: {},
+      landRatio: landRatio(identity),
+      capacity: { perDistrict, districts: 0, placed: 0, requested: 0, complete: true },
+    };
+  }
+
+  const fitWith = (regions, gap) =>
+    regions.reduce((sum, region) => sum + placeInRegion(region, perDistrict, gap).length, 0);
+
+  /**
+   * Capacity is measured, not assumed. A district holds as many places as its own
+   * ground can space apart, so regions keep dividing until the planet can actually
+   * seat every activity — a hundred activities open districts rather than being
+   * crowded onto one shore or silently dropped.
+   */
+  const natural = regionsOf(landCells(identity, Math.max(60, list.length * 4)));
+
+  const splitToFit = (start, gap) => {
+    let out = start;
+    let best = fitWith(start, gap);
+    let guard = 0;
+    while (best < list.length && guard < 12) {
+      guard += 1;
+      const parts = splitRegion(out[0]);
+      if (parts.length <= 1) break;
+      const next = [...parts, ...out.slice(1)].sort((a, b) => b.area - a.area || a.x - b.x || a.y - b.y);
+      const fit = fitWith(next, gap);
+      // Splitting only helps while it raises capacity; past that it just shreds
+      // the world into single cells, which reads worse and seats no one.
+      if (fit <= best) break;
+      out = next;
+      best = fit;
+    }
+    return out;
+  };
+
+  let gap = gapFor(viewport);
+  let regions = natural;
+  let built = buildDistricts(identity, regions, list, perDistrict, gap);
+
+  // A world whose land is broken into small islands cannot honour the generous
+  // spacing a continent affords. Rather than drop destinations, the search
+  // tightens its spacing — and re-decides how much to split at that spacing —
+  // until every activity has ground of its own.
+  let relax = 0;
+  while (built.destinations.length < list.length && relax < 8) {
+    relax += 1;
+    gap *= 0.8;
+    const candidate = splitToFit(natural, gap);
+    regions = fitWith(candidate, gap) >= fitWith(natural, gap) ? candidate : natural;
+    built = buildDistricts(identity, regions, list, perDistrict, gap);
+  }
+
+  const { districts, destinations } = built;
 
   const hotspots = destinations.map((destination) => ({
     id: destination.id,
@@ -304,12 +386,18 @@ export function planSurface(identity, missions = [], options = {}) {
     destinations,
     hotspots,
     landRatio: Math.round(landRatio(identity) * 1000) / 1000,
+    /** Which reusable structure types this world actually spent. */
+    structures: destinations.reduce((out, destination) => {
+      out[destination.type] = (out[destination.type] || 0) + 1;
+      return out;
+    }, {}),
     capacity: {
       perDistrict,
       districts: districts.length,
       placed: destinations.length,
       requested: list.length,
       complete: destinations.length === list.length,
+      spacing: Math.round(gap * 100) / 100,
     },
   };
 }

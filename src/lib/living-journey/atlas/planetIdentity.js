@@ -3,91 +3,50 @@
  *
  * This module is the reason a planet and its surface map are the same place. A
  * chapter's stable key produces one seed; that seed produces one height field;
- * and that height field is what both the distant sphere and the close surface
- * read. Nothing here is randomised per render, so a world never changes between a
- * reload, a resize or a navigation.
+ * and that height field is what every level of detail reads — the distant
+ * sphere, the approach body and the geographic surface alike. Nothing here is
+ * randomised per render, so a world never changes between a reload, a resize or
+ * a navigation.
+ *
+ * The *look* is not authored per chapter: it is composed from a reusable biome
+ * profile (`biomes.js`) plus this chapter's seed. Two chapters in the same biome
+ * are still two different worlds, because their terrain — not their palette —
+ * differs.
  *
  * It carries no journey logic: status, eligibility and completion stay in
  * `progress.js`, and this module never asks about them.
  */
 
 import { clamp01, fbm3, hashString, lerp, mulberry32, smoothstep } from "./noise";
+import { BIOMES, BIOME_IDS, biomeFor } from "./biomes";
 
 /**
- * Terrain archetypes. Each is a whole look — sea colour, land ramp, ice, air —
- * so two chapters in the same profile still read as two different worlds because
- * their terrain, not their palette, differs.
+ * Palette profiles, derived from the biome library so there is exactly one place
+ * a colour is defined. `sea` is the biome's water level, `palette` the land ramp
+ * the surface colour function reads.
  */
-export const PROFILES = {
-  terran: {
-    label: "Terran",
-    sea: 0.47,
+export const PROFILES = BIOME_IDS.reduce((out, id) => {
+  const biome = BIOMES[id];
+  const m = biome.materials;
+  out[id] = {
+    label: biome.label,
+    sea: biome.water.level,
     palette: {
-      deep: "#0a2440", shallow: "#17587f", coast: "#3d8fa0",
-      low: "#4c7a3d", mid: "#6d8c46", high: "#8b7a55", peak: "#cdc6b8", ice: "#eaf3fa",
+      deep: m.deep,
+      shallow: m.shelf,
+      coast: m.shore,
+      low: m.plain,
+      mid: m.upland,
+      high: m.highland,
+      peak: m.peak,
+      ice: biome.ice.color,
     },
-    atmosphere: "#7fb6ff",
-    atmosphereStrength: 0.62,
-    cloud: 0.38,
-  },
-  oceanic: {
-    label: "Oceanic",
-    sea: 0.63,
-    palette: {
-      deep: "#061a33", shallow: "#12557d", coast: "#2f8b9c",
-      low: "#3f7a52", mid: "#5d8a58", high: "#8a8b64", peak: "#d6d2c4", ice: "#eaf4fb",
-    },
-    atmosphere: "#6fc3ff",
-    atmosphereStrength: 0.72,
-    cloud: 0.52,
-  },
-  arid: {
-    label: "Arid",
-    sea: 0.36,
-    palette: {
-      deep: "#2a1a12", shallow: "#6b4327", coast: "#9a6b3c",
-      low: "#b07f4a", mid: "#c39a63", high: "#8d6a45", peak: "#e2d3b6", ice: "#f0ece2",
-    },
-    atmosphere: "#f0b078",
-    atmosphereStrength: 0.42,
-    cloud: 0.14,
-  },
-  frozen: {
-    label: "Frozen",
-    sea: 0.44,
-    palette: {
-      deep: "#0d2a3a", shallow: "#2c6c86", coast: "#79b3c4",
-      low: "#c3d8e2", mid: "#d9e8ef", high: "#eef6fa", peak: "#ffffff", ice: "#f6fbff",
-    },
-    atmosphere: "#bfe6ff",
-    atmosphereStrength: 0.58,
-    cloud: 0.46,
-  },
-  verdant: {
-    label: "Verdant",
-    sea: 0.45,
-    palette: {
-      deep: "#07281f", shallow: "#14624a", coast: "#2f9c74",
-      low: "#2f6b39", mid: "#4b8b3d", high: "#7d9a4a", peak: "#d3d6b4", ice: "#e6f4ec",
-    },
-    atmosphere: "#8fe0b0",
-    atmosphereStrength: 0.55,
-    cloud: 0.44,
-  },
-  volcanic: {
-    label: "Volcanic",
-    sea: 0.42,
-    palette: {
-      deep: "#2a0f0c", shallow: "#6b2313", coast: "#9c3d1e",
-      low: "#4a3a36", mid: "#6b5148", high: "#8d6f60", peak: "#d8c2b0", ice: "#f0e6e0",
-    },
-    atmosphere: "#ff9a6a",
-    atmosphereStrength: 0.5,
-    cloud: 0.3,
-  },
-};
-
-const PROFILE_IDS = Object.keys(PROFILES);
+    atmosphere: biome.atmosphere.tint,
+    atmosphereStrength: biome.atmosphere.strength,
+    cloud: biome.clouds.coverage,
+  };
+  return out;
+}, {});
 
 /** Feature names, combined deterministically — a settlement never repeats a name. */
 const NAMES = [
@@ -113,18 +72,25 @@ export function identityFor(chapterKey, options = {}) {
   const seed = hashString(chapterKey);
   const rng = mulberry32(seed);
 
-  // The profile is chosen by the seed, with an optional hint so a caller can
+  // The biome is chosen by the seed, with an optional hint so a caller can
   // deliberately keep a family of worlds apart without hard-coding any chapter.
-  const profileId = options.profile && PROFILES[options.profile]
+  const biomeId = options.profile && BIOMES[options.profile]
     ? options.profile
-    : PROFILE_IDS[Math.floor(rng() * PROFILE_IDS.length)];
-  const profile = PROFILES[profileId];
+    : BIOME_IDS[Math.floor(rng() * BIOME_IDS.length)];
+  const biome = biomeFor(biomeId);
+  const profile = PROFILES[biomeId];
 
   const tilt = -0.42 + rng() * 0.84;
   const rotation = rng() * Math.PI * 2;
   const noiseScale = 2.1 + rng() * 1.9;
   const seaBias = -0.05 + rng() * 0.1;
   const ridge = 0.35 + rng() * 0.5;
+
+  // Per-world variation inside the biome, so two terrestrial worlds are not the
+  // same recipe: roughness, ice reach and cloud density all drift a little.
+  const roughness = clamp01(biome.roughness + (rng() * 0.18 - 0.09));
+  const iceExtent = clamp01(biome.ice.extent + (rng() * 0.1 - 0.05));
+  const cloudiness = clamp01(biome.clouds.coverage + (rng() * 0.16 - 0.08));
 
   // Names and features are each drawn without replacement, so a world with a
   // hundred activities still has 24 × 10 distinct settlement names to spend
@@ -145,9 +111,11 @@ export function identityFor(chapterKey, options = {}) {
     id: `atlas-world:${chapterKey}`,
     chapterKey,
     seed,
-    profileId,
+    biomeId,
+    biome,
+    profileId: biomeId,
     profile,
-    label: profile.label,
+    label: biome.label,
     tilt,
     rotation,
     noiseScale,
@@ -157,7 +125,14 @@ export function identityFor(chapterKey, options = {}) {
     palette: profile.palette,
     atmosphere: profile.atmosphere,
     atmosphereStrength: profile.atmosphereStrength,
-    cloudiness: profile.cloud,
+    cloudiness,
+    /** Render levers the visual system reads, all from the reusable biome. */
+    clouds: { ...biome.clouds, coverage: cloudiness },
+    lighting: biome.lighting,
+    roughness,
+    waterSpecular: biome.water.specular,
+    iceExtent,
+    detail: biome.detail,
     settlementNames: names,
     namePool,
     featurePool,
@@ -176,14 +151,15 @@ export function heightAt(identity, u, v) {
   const py = Math.sin(lat);
   const pz = cosLat * Math.sin(lon);
   const s = identity.noiseScale;
+  const continents = identity.detail?.continents || 1.7;
 
   // Continents first: a low-frequency field decides where land exists at all, so
   // a world has a few large masses rather than noise scattered everywhere. Relief
   // is layered on top, so a continent has structure instead of being a flat shape.
-  const continents = fbm3(identity.seed, px * 1.7, py * 1.7, pz * 1.7, 3, 0.5, 2);
+  const masses = fbm3(identity.seed, px * continents, py * continents, pz * continents, 3, 0.5, 2);
   const relief = fbm3(identity.seed + 7717, px * s, py * s, pz * s, 4, 0.5, 2.03);
 
-  let h = continents * 0.76 + relief * 0.24;
+  let h = masses * (1 - (identity.detail?.relief ?? 0.24)) + relief * (identity.detail?.relief ?? 0.24);
 
   // A gentle equator-to-pole fall keeps poles colder and seas wider at the top.
   const polar = smoothstep(0.3, 0.5, Math.abs(v - 0.5));
@@ -249,8 +225,23 @@ function rgbOf(hex) {
 const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
 /**
- * The surface colour at a point, given its height. Shared by the sphere table and
- * the surface map, which is what keeps the two visibly the same world.
+ * The fine surface grain of a biome. Deliberately a function of *world position*
+ * rather than of pixel index, so the sphere, the approach body and the close
+ * surface all carry the same texture at their own resolutions instead of each
+ * inventing its own noise.
+ */
+export function grainAt(identity, u, v) {
+  const amount = identity.detail?.grain || 0;
+  if (amount <= 0) return 0;
+  const s = identity.detail.grainScale || 1;
+  return (
+    Math.sin(u * 63.7 * s + v * 21.3) * Math.cos(v * 47.1 * s - u * 11.9) * amount
+  );
+}
+
+/**
+ * The surface colour at a point, given its height. Shared by every level of
+ * detail, which is what keeps them visibly the same world.
  */
 export function colorAt(identity, u, v, height) {
   const p = identity.palette;
@@ -272,10 +263,21 @@ export function colorAt(identity, u, v, height) {
   }
 
   // Ice caps are part of the world, not a lighting effect: they exist on the map.
-  const polar = smoothstep(0.36, 0.5, Math.abs(v - 0.5));
+  const extent = identity.iceExtent ?? 0.36;
+  const polar = smoothstep(0.5 - extent, 0.5, Math.abs(v - 0.5));
   if (polar > 0) color = mix(color, rgbOf(p.ice), clamp01(polar * 1.15));
 
-  return color;
+  const grain = grainAt(identity, u, v);
+  if (grain !== 0) {
+    const k = 1 + grain;
+    color = [color[0] * k, color[1] * k, color[2] * k];
+  }
+
+  return [
+    Math.max(0, Math.min(255, color[0])),
+    Math.max(0, Math.min(255, color[1])),
+    Math.max(0, Math.min(255, color[2])),
+  ];
 }
 
 /** How much of this world is land, for the report and for placement fallbacks. */
