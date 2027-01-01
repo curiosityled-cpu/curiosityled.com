@@ -139,7 +139,7 @@ export default function SettlementMark({
           bottom: -belowBase,
           opacity: locked ? 0.6 : 1,
           filter: locked
-            ? "grayscale(0.72) brightness(0.82)"
+            ? `grayscale(0.72) brightness(0.82) drop-shadow(0 0 1px ${rimTone})`
             : selected
               ? `drop-shadow(0 0 7px rgba(143,180,255,0.85)) drop-shadow(0 0 1px ${rimTone})`
               : `drop-shadow(0 2px 3px rgba(0,0,0,0.45)) drop-shadow(0 0 1px ${rimTone})`,

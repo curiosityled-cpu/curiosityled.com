@@ -80,11 +80,21 @@ export default function AtlasChapterWorld({
     (destination) => destination.districtId === district?.id
   );
 
+  // The Design Lab can hold the approach body on screen (`labView=approach`), so
+  // the level between orbit and surface can be inspected instead of racing an
+  // 820ms descent.
+  const holdApproach = useMemo(() => {
+    if (typeof window === "undefined") return false;
+    return new URLSearchParams(window.location.search).get("labView") === "approach";
+  }, []);
+
   // Descending: the approach body — a genuinely higher-resolution render of the
   // same world — grows and resolves into the surface beneath it. Reduced motion
   // skips straight to the map.
-  const [descending, setDescending] = useState(!reduceMotion);
-  const [descendStyle, setDescendStyle] = useState({ transform: "scale(0.55)", opacity: 1 });
+  const [descending, setDescending] = useState(!reduceMotion || holdApproach);
+  const [descendStyle, setDescendStyle] = useState(
+    holdApproach ? { transform: "scale(1)", opacity: 1 } : { transform: "scale(0.55)", opacity: 1 }
+  );
 
   useEffect(() => {
     if (!reduceMotion) {
@@ -104,6 +114,10 @@ export default function AtlasChapterWorld({
         canvas.getContext("2d").drawImage(source, 0, 0);
       }
     }
+    if (holdApproach) {
+      setDescendStyle({ transform: "scale(1)", opacity: 1 });
+      return undefined;
+    }
     const raf = window.requestAnimationFrame(() =>
       setDescendStyle({ transform: "scale(3.1)", opacity: 0 })
     );
@@ -112,7 +126,7 @@ export default function AtlasChapterWorld({
       window.cancelAnimationFrame(raf);
       window.clearTimeout(timer);
     };
-  }, [descending, plan.identity]);
+  }, [descending, holdApproach, plan.identity]);
 
   // The camera frames a district by scaling the map inside its own box, never by
   // moving a layer around: a background is always at least the size of the box, so

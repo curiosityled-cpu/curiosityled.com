@@ -7,15 +7,24 @@
  * fine grain a generated field cannot invent — mineral speckle on basalt, crystal
  * on ice, grit in sand.
  *
- * Two decisions matter here:
+ * Four decisions matter here:
  *
- *  1. `luma` is the material's own measured mean luminance, taken from the
- *     delivered files. It is the normalisation term: every tile is divided by its
- *     own brightness before it is blended, so a charcoal basalt world is not
- *     rendered darker than an ice world simply because its artwork is dark. This
- *     is what stops "subtle detail" from becoming "artificially dark terrain".
+ *  1. Each tile is high-passed once at load. A photograph of sand carries broad
+ *     soft patches; multiplied across a planet those patches read as blotches or
+ *     as a carpet, not as ground. Removing the low frequencies leaves the grain,
+ *     and hands large-scale variation back to the ramp where it belongs.
  *
- *  2. Sampling happens in *planetary* coordinates — the same longitude/latitude
+ *  2. `luma` is the material's own measured mean luminance, taken from the
+ *     delivered files. Every tile is divided by its own brightness before it is
+ *     blended, so a charcoal basalt world is not rendered darker than an ice
+ *     world simply because its artwork is dark. This is what stops "subtle
+ *     detail" from becoming "artificially dark terrain".
+ *
+ *  3. The high-passed amplitude is measured at load and the tile's contrast is
+ *     lifted to a shared target, so smooth ice is not silent next to gritty
+ *     basalt.
+ *
+ *  4. Sampling happens in *planetary* coordinates — the same longitude/latitude
  *     the terrain itself is generated from — so the grain on the sphere is the
  *     grain on the surface map at the same place. There is no screen-space
  *     overlay anywhere in this pipeline.
@@ -30,11 +39,7 @@ export const MATERIAL_SIZE = 512;
  * `luma` and `sigma` are measured from the delivered files, not assumed:
  *
  *   luma   mean luminance of the tile (the brightness normalisation term)
- *   sigma  standard deviation of its normalised detail (its actual contrast)
- *
- * The tiles differ fourfold in contrast — smooth ice against gritty basalt — so a
- * single blend strength would leave one world invisible and another noisy. `gain`
- * is derived from sigma to bring every tile to a comparable, modest amplitude.
+ *   sigma  standard deviation of its raw detail (its overall contrast)
  */
 export const MATERIALS = {
   terrestrial: {
@@ -81,9 +86,6 @@ export const MATERIALS = {
   },
 };
 
-/** Bring every tile to a comparable amplitude, without turning ice into gravel. */
-const gainFor = (sigma) => Math.min(1.7, Math.max(0.85, 0.1 / Math.max(0.01, sigma)));
-
 export const MATERIAL_IDS = Object.keys(MATERIALS);
 
 /**
@@ -96,12 +98,17 @@ export const MATERIAL_IDS = Object.keys(MATERIALS);
  * surface rather than fade in as a flat wash.
  */
 const LOD = {
-  sphere: { tiles: 5, alpha: 0.06 },
-  approach: { tiles: 9, alpha: 0.16 },
-  surface: { tiles: 24, alpha: 0.3 },
+  sphere: { tiles: 5, alpha: 0.1 },
+  approach: { tiles: 9, alpha: 0.3 },
+  surface: { tiles: 24, alpha: 0.62 },
 };
 
 export const materialLod = (tier) => LOD[tier] || LOD.surface;
+
+/** Target standard deviation for every tile's high-passed detail. */
+const TARGET_SIGMA = 0.085;
+/** The blur radius that separates grain from blotches, in tile pixels. */
+const HIGH_PASS_RADIUS = 20;
 
 const CACHE = new Map();
 const MAX_DECODED = 3;
@@ -135,6 +142,60 @@ function boundCache() {
 }
 
 /**
+ * Turn a tile into its own high-frequency detail, measured as it goes.
+ *
+ * Separable box blur, wrapped on both axes so the tile stays seamless, then the
+ * difference between the tile and its blur. What is left is grain; what is thrown
+ * away is the slow mottling that would have looked like weather on a desert and
+ * would have revealed the tiling.
+ */
+function buildDetail(data, width, height, radius = HIGH_PASS_RADIUS) {
+  const count = width * height;
+  const luma = new Float32Array(count);
+  for (let i = 0; i < count; i += 1) {
+    const o = i << 2;
+    luma[i] = (0.2126 * data[o] + 0.7152 * data[o + 1] + 0.0722 * data[o + 2]) / 255;
+  }
+
+  const span = radius * 2 + 1;
+  const horizontal = new Float32Array(count);
+  for (let y = 0; y < height; y += 1) {
+    const row = y * width;
+    let sum = 0;
+    for (let k = -radius; k <= radius; k += 1) sum += luma[row + ((k % width) + width) % width];
+    for (let x = 0; x < width; x += 1) {
+      horizontal[row + x] = sum / span;
+      sum += luma[row + ((x + radius + 1) % width)];
+      sum -= luma[row + (((x - radius) % width) + width) % width];
+    }
+  }
+
+  const blurred = new Float32Array(count);
+  for (let x = 0; x < width; x += 1) {
+    let sum = 0;
+    for (let k = -radius; k <= radius; k += 1) sum += horizontal[((k % height) + height) % height * width + x];
+    for (let y = 0; y < height; y += 1) {
+      blurred[y * width + x] = sum / span;
+      sum += horizontal[((y + radius + 1) % height) * width + x];
+      sum -= horizontal[((((y - radius) % height) + height) % height) * width + x];
+    }
+  }
+
+  const detail = new Float32Array(count);
+  let sum = 0;
+  let sum2 = 0;
+  for (let i = 0; i < count; i += 1) {
+    const value = luma[i] - blurred[i];
+    detail[i] = value;
+    sum += value;
+    sum2 += value * value;
+  }
+  const mean = sum / count;
+  const sigma = Math.sqrt(Math.max(0, sum2 / count - mean * mean));
+  return { detail, mean, sigma };
+}
+
+/**
  * Load one biome's tile.
  *
  * Storage serves `access-control-allow-origin: *`, so the image is drawn into a
@@ -153,13 +214,16 @@ export function loadMaterial(biomeId) {
 
   const entry = {
     status: "loading",
-    data: null,
+    detail: null,
     width: 0,
     height: 0,
+    mean: 0,
+    sigma: 0,
+    gain: 1,
     luma: MATERIALS[id].luma,
-    gain: gainFor(MATERIALS[id].sigma),
     used: Date.now(),
   };
+
   entry.promise = new Promise((resolve) => {
     if (typeof window === "undefined" || typeof Image === "undefined") {
       entry.status = "idle";
@@ -177,9 +241,13 @@ export function loadMaterial(biomeId) {
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
         ctx.drawImage(image, 0, 0);
         const shot = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        entry.data = shot.data;
+        const built = buildDetail(shot.data, shot.width, shot.height);
+        entry.detail = built.detail;
         entry.width = shot.width;
         entry.height = shot.height;
+        entry.mean = built.mean;
+        entry.sigma = built.sigma;
+        entry.gain = Math.min(2.2, Math.max(0.7, TARGET_SIGMA / Math.max(0.002, built.sigma)));
         entry.status = "ready";
       } catch (error) {
         entry.status = "error";
@@ -219,12 +287,11 @@ export function materialPixels(biomeId) {
  * opposite edge instead of clamping, so the tile is continuous across the
  * longitudinal seam — the same seam the height field itself wraps across.
  *
- * Returns roughly -1…1: 0 is the tile's own average, so a neutral blend leaves
+ * Returns roughly -1…1, centred on zero by construction: a neutral blend leaves
  * the terrain exactly as the ramp drew it.
  */
 export function sampleDetail(entry, u, v, tiles, phase = 0) {
-  const { width, height, data, luma } = entry;
-  const gain = entry.gain || 1;
+  const { width, height, detail, mean, gain } = entry;
   const rows = Math.max(1, Math.round(tiles / 2));
 
   let mu = u * tiles + phase;
@@ -241,30 +308,24 @@ export function sampleDetail(entry, u, v, tiles, phase = 0) {
   const ax = fx - x0;
   const ay = fy - y0;
 
-  const i00 = (y0 * width + x0) << 2;
-  const i10 = (y0 * width + x1) << 2;
-  const i01 = (y1 * width + x0) << 2;
-  const i11 = (y1 * width + x1) << 2;
+  const row0 = y0 * width;
+  const row1 = y1 * width;
+  const top = detail[row0 + x0] + (detail[row0 + x1] - detail[row0 + x0]) * ax;
+  const bottom = detail[row1 + x0] + (detail[row1 + x1] - detail[row1 + x0]) * ax;
+  const value = ((top + (bottom - top) * ay) - mean) * gain;
 
-  const l00 = 0.2126 * data[i00] + 0.7152 * data[i00 + 1] + 0.0722 * data[i00 + 2];
-  const l10 = 0.2126 * data[i10] + 0.7152 * data[i10 + 1] + 0.0722 * data[i10 + 2];
-  const l01 = 0.2126 * data[i01] + 0.7152 * data[i01 + 1] + 0.0722 * data[i01 + 2];
-  const l11 = 0.2126 * data[i11] + 0.7152 * data[i11 + 1] + 0.0722 * data[i11 + 2];
-
-  const top = l00 + (l10 - l00) * ax;
-  const bottom = l01 + (l11 - l01) * ax;
-  const raw = (top + (bottom - top) * ay) / 255;
-
-  // Divide by the tile's own mean so the result is centred on zero whatever the
-  // artwork's exposure happens to be, then lift its contrast to the shared target.
-  const detail = (raw / luma - 1) * gain;
-  return detail < -1 ? -1 : detail > 1 ? 1 : detail;
+  return value < -1 ? -1 : value > 1 ? 1 : value;
 }
 
 /** What the material cache is holding — reported by the blueprints and harness. */
 export function materialStats() {
   return {
-    cached: [...CACHE.entries()].map(([id, entry]) => ({ id, status: entry.status })),
+    cached: [...CACHE.entries()].map(([id, entry]) => ({
+      id,
+      status: entry.status,
+      sigma: Number(entry.sigma.toFixed(4)),
+      gain: Number(entry.gain.toFixed(2)),
+    })),
     limit: MAX_DECODED,
     tick,
   };
