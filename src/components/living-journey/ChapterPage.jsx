@@ -65,9 +65,25 @@ export default function ChapterPage({
 
   // Galactic Odyssey draws the chapter as a planetary surface generated from its
   // own key. The six other themes are untouched and keep their existing view.
+  //
+  // The Design Lab can pin a chapter to a biome with `labBiome=oceanic`, so any
+  // world — including one no fixture chapter lands in — can be inspected and
+  // captured. It changes which reusable profile the seed composes with, never the
+  // terrain generator or the chapter's activities.
+  const labBiome = useMemo(() => {
+    if (typeof window === "undefined") return null;
+    return new URLSearchParams(window.location.search).get("labBiome");
+  }, []);
+
   const atlas = useMemo(
-    () => (themeId === ATLAS_THEME_ID ? atlasChapterFor(row, { viewport: currentViewport() }) : null),
-    [row, themeId]
+    () =>
+      themeId === ATLAS_THEME_ID
+        ? atlasChapterFor(row, {
+            viewport: currentViewport(),
+            identity: labBiome ? { profile: labBiome } : undefined,
+          })
+        : null,
+    [row, themeId, labBiome]
   );
 
   const chapterWorld = useMemo(

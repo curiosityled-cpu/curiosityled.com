@@ -128,16 +128,45 @@ export default function AtlasChapterWorld({
     };
   }, [descending, holdApproach, plan.identity]);
 
-  // The camera frames a district by scaling the map inside its own box, never by
-  // moving a layer around: a background is always at least the size of the box, so
-  // framing can never leave a gap beside the world.
-  const zoom = Math.max(1, district?.zoom || 1);
+  /**
+   * The camera frames a district by scaling the map inside its own box, never by
+   * moving a layer around: a background is always at least the size of the box, so
+   * framing can never leave a gap beside the world.
+   *
+   * The zoom is capped by the structures actually being drawn. A camera zoomed to
+   * `z` shows exactly `1/z` of the surface, so a district whose outermost building
+   * sits `d` away from its centre needs `z` no greater than `1 / (2d)`. The plan
+   * already frames a district on its own buildings; this restates the guarantee
+   * against the positions being rendered, because a destination outside the frame
+   * is not a cosmetic defect — it is an activity the learner cannot reach.
+   */
+  const fitZoom = (() => {
+    if (!destinations.length) return 3;
+    let minX = 100;
+    let maxX = 0;
+    let minY = 100;
+    let maxY = 0;
+    destinations.forEach((destination) => {
+      if (destination.x < minX) minX = destination.x;
+      if (destination.x > maxX) maxX = destination.x;
+      if (destination.y < minY) minY = destination.y;
+      if (destination.y > maxY) maxY = destination.y;
+    });
+    const width = (maxX - minX) / 100 + 0.14;
+    const height = (maxY - minY) / 100 + 0.14;
+    return Math.min(3, Math.max(1, 1 / Math.max(width, height, 0.001)));
+  })();
+
+  const zoom = Math.min(Math.max(1, district?.zoom || 1), fitZoom);
 
   // Architecture grows with the camera: compact over a wide district, a
   // recognizable building at the closest supported zoom. Placement reserved
   // ground for exactly this size, and the contact shadow is tinted from the
-  // world's own terrain.
-  const structureSize = district?.structureSize || structureSizeForZoom(zoom);
+  // world's own terrain. Pulling the camera back can only shrink the buildings,
+  // so the reserved ground is never exceeded.
+  const structureSize = district
+    ? Math.min(district.structureSize, structureSizeForZoom(zoom))
+    : structureSizeForZoom(zoom);
   const shadowTone = shadowToneFor(plan.identity.biome);
   const rimTone = rimToneFor(plan.identity.biome);
   const lockedFilter = lockedFilterFor(plan.identity.biome);
@@ -167,7 +196,12 @@ export default function AtlasChapterWorld({
   );
 
   /** Where the map must sit so the district's centre lands in the middle. */
-  const anchor = (centre) => clamp(((0.5 - (centre / 100) * zoom) / (1 - zoom)) * 100, 0, 100);
+  const anchor = (centre) => {
+    // At 1:1 the whole surface is already in frame, so there is nothing to anchor
+    // and the formula below would divide by zero.
+    if (zoom <= 1.001) return 50;
+    return clamp(((0.5 - (centre / 100) * zoom) / (1 - zoom)) * 100, 0, 100);
+  };
   const posX = district ? anchor(district.x) : 50;
   const posY = district ? anchor(district.y) : 50;
 

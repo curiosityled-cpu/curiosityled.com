@@ -277,6 +277,33 @@ function boundsOf(places) {
 const FRAME_PAD = 0.07;
 
 /**
+ * The most ground one district should span, as a share of the surface.
+ *
+ * Placement spreads places as far apart as the ground allows, which is right for
+ * avoiding overlap and wrong at the limit: on a world with one huge continent and
+ * four activities, "as far apart as possible" puts four outposts in four corners
+ * of the planet. That is not a district, and framing it honestly would mean
+ * showing the whole world at 1:1 with four tiny buildings on it.
+ *
+ * A district is therefore a *region*: the places are taken from a window no wider
+ * than this, which reads as a settled area, lets the camera close in far enough
+ * for the architecture and the landforms to resolve, and still leaves every
+ * building well apart.
+ */
+const MAX_DISTRICT_EXTENT = 0.52;
+
+/** The cells of a region that fall inside a window centred on it. */
+function withinWindow(region, extent) {
+  const half = (extent / 2) * 100;
+  const cells = region.cells.filter(
+    (cell) => Math.abs(cell.x - region.x) <= half && Math.abs(cell.y - region.y) <= half
+  );
+  // Too little ground to seat the district: the region is already compact, or the
+  // land is a scatter of small islands, so its own extent is the honest answer.
+  return cells.length < 8 ? region.cells : cells;
+}
+
+/**
  * The closest camera that still holds a box of ground.
  *
  * A camera zoomed to `z` shows exactly `1/z` of the surface, so a box fits when
@@ -311,8 +338,19 @@ function buildDistricts(identity, regions, list, perDistrict, gap, sizeScale = 1
     // planned at whichever spacing is generous, so zooming in never crowds the
     // buildings together.
     const districtGap = Math.max(gap, structureGapForZoom(plannedZoom) * sizeScale);
-    const places = placeInRegion(region, slice.length, districtGap);
+    let places = placeInRegion(region, slice.length, districtGap);
     if (places.length === 0) continue;
+
+    // A district is a region, not a whole planet: if the places came out spread
+    // across more ground than one district should span, take them again from a
+    // window centred on the same region. The count is never allowed to drop — a
+    // tighter district that loses an activity is worse than a wide one.
+    const spread = boundsOf(places);
+    if (Math.max(spread.maxX - spread.minX, spread.maxY - spread.minY) / 100 > MAX_DISTRICT_EXTENT) {
+      const windowed = { ...region, cells: withinWindow(region, MAX_DISTRICT_EXTENT) };
+      const tightened = placeInRegion(windowed, slice.length, districtGap);
+      if (tightened.length === places.length) places = tightened;
+    }
 
     /**
      * Frame on the structures, not on the land they happen to sit in.

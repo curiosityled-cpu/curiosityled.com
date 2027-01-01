@@ -242,11 +242,16 @@ export function loadMaterial(biomeId) {
     image.decoding = "async";
     image.onload = () => {
       try {
+        // Decoded at one fixed size whatever the delivered file's dimensions: the
+        // sampler only ever reads a normalised detail channel, so a 1024 px source
+        // would cost 4 MB of texture memory per biome for detail the surface can
+        // never resolve. This bounds the resident cost at 1 MB per tile and leaves
+        // the choice of source resolution a pure transfer-size decision.
         const canvas = document.createElement("canvas");
-        canvas.width = image.naturalWidth || MATERIAL_SIZE;
-        canvas.height = image.naturalHeight || MATERIAL_SIZE;
+        canvas.width = MATERIAL_SIZE;
+        canvas.height = MATERIAL_SIZE;
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
-        ctx.drawImage(image, 0, 0);
+        ctx.drawImage(image, 0, 0, MATERIAL_SIZE, MATERIAL_SIZE);
         const shot = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const built = buildDetail(shot.data, shot.width, shot.height);
         entry.detail = built.detail;
