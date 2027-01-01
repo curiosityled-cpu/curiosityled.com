@@ -247,7 +247,43 @@ check(
   Math.abs(a.rot - b.rot) > 1e-3 || Math.abs(a.tilt - b.tilt) > 1e-3
 );
 
-console.log("\n5. Terrain normals — cached, and identical to the per-pixel gradient\n");
+console.log("\n5. District navigation — geography, never eligibility\n");
+
+/**
+ * A district is entered by selecting it, and that selection is unconditional. What
+ * the handler depends on is the plan: every district must carry its own structures
+ * and its own camera frame, or "travel to it" would have nowhere to go. Planning
+ * takes no activity status at all, so a district holding only locked work is
+ * planned exactly like any other — that invariant is what this asserts.
+ */
+const many = Array.from({ length: 24 }, (_, i) => ({
+  key: `d${i + 1}`,
+  title: `Activity ${i + 1}`,
+  kind: "course",
+  required: true,
+}));
+const dense = planSurface(identityFor("regress-districts", { profile: "desert" }), many);
+const denseDistricts = dense.districts || [];
+
+check("a 24-activity chapter opens more than one district", denseDistricts.length > 1, `${denseDistricts.length} districts`);
+check(
+  "every district carries at least one structure",
+  denseDistricts.every((d) => (dense.destinations || []).some((x) => x.districtId === d.id))
+);
+check(
+  "every district has its own camera frame, so travel has a destination",
+  denseDistricts.every((d) => Number.isFinite(d.x) && Number.isFinite(d.y) && d.zoom > 0)
+);
+check(
+  "no two districts share a frame",
+  new Set(denseDistricts.map((d) => `${d.x}:${d.y}`)).size === denseDistricts.length
+);
+check(
+  "every activity is reachable from some district",
+  many.every((m) => (dense.destinations || []).some((x) => x.missionKey === m.key))
+);
+
+console.log("\n6. Terrain normals — cached, and identical to the per-pixel gradient\n");
 
 const normId = identityFor("regress-desert", { profile: "desert" });
 const startCold = performance.now();

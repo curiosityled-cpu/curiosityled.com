@@ -278,6 +278,20 @@ export default function AtlasChapterWorld({
     Math.round(structureSize * Math.min(1, Math.max(0.78, boxWidth / 1120)))
   );
 
+  /**
+   * Moving between regions of the same world.
+   *
+   * District travel is geography, not eligibility: every district the planet opens
+   * is a place the learner can stand, whatever the state of the activities inside
+   * it. Locked activities are refused at the structure, never at the region, so
+   * this setter is deliberately unconditional — it is the only route into a
+   * district, and a condition here would strand every district that happens to
+   * hold only locked work. The camera travel that follows lives in the effect
+   * below, so a district reached from the rail and one restored from memory take
+   * exactly the same path.
+   */
+  const goToDistrict = (id) => setDistrictId(id);
+
   /** Where the map must sit so the district's centre lands in the middle. */
   const anchor = (centre, z) => {
     // At 1:1 the whole surface is already in frame, so there is nothing to anchor
@@ -306,6 +320,15 @@ export default function AtlasChapterWorld({
     if (status === "locked") {
       const hotspot = (plan.hotspots || []).find((item) => item.missionKey === destination.missionKey);
       if (hotspot) onSelectZone?.(hotspot);
+      // A locked structure is still a place on this world. Selecting it closes the
+      // camera on the building — the same geographic travel an open one gets — and
+      // stops there: its prerequisites are shown and nothing is launched. Before
+      // this, a locked structure answered a click with no movement at all, which is
+      // what made a district whose structures are all locked feel unreachable.
+      travelTo(
+        { u: destination.x, v: destination.y, zoom: Math.min(3.4, Math.max(zoom, 2.6)) },
+        "settlement"
+      );
       return;
     }
     // Approaching a destination before opening it, without becoming a screen of
@@ -360,7 +383,11 @@ export default function AtlasChapterWorld({
     activeDistrictRef.current?.focus({ preventScroll: true });
   }, [restoredCamera, district]);
 
-  if (!district || destinations.length === 0) {
+  // A region with no structures is still part of the planet, so the world keeps
+  // rendering instead of being replaced by an empty-state card: no district can
+  // dead-end the learner. Only a chapter with no activities at all has nowhere to
+  // land, and that is the one case this card describes.
+  if (!district || (plan.destinations || []).length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-border bg-card p-6">
         <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-600">No destinations</p>
@@ -474,7 +501,9 @@ export default function AtlasChapterWorld({
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/55 to-transparent" />
       </div>
 
-      {/* District rail: the way between regions of the same world. */}
+      {/* District rail: the way between regions of the same world. Every district
+          the planet opened is listed and enabled — a district holding only locked
+          work is a place to explore, not one to skip. */}
       {districts.length > 1 && (
         <div className="flex flex-wrap items-center gap-1.5">
           {districts.map((item) => {
@@ -484,7 +513,7 @@ export default function AtlasChapterWorld({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setDistrictId(item.id)}
+                onClick={() => goToDistrict(item.id)}
                 ref={item.id === district.id ? activeDistrictRef : null}
                 aria-pressed={item.id === district.id}
                 className={cn(
