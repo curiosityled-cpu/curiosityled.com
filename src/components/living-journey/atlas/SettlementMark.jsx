@@ -51,6 +51,7 @@ export default function SettlementMark({
   size = 34,
   shadowTone = "rgba(0,0,0,0.52)",
   rimTone = "rgba(226,240,255,0.34)",
+  lockedFilter = "grayscale(0.5) brightness(0.75) contrast(1.1) drop-shadow(0 0 1.4px rgba(0,0,0,0.55))",
   onActivate,
 }) {
   const tone = ACCENT[status] || ACCENT.available;
@@ -102,7 +103,7 @@ export default function SettlementMark({
           width: padWidth,
           height: padHeight,
           border: `${size > 60 ? 2 : 1.5}px solid ${tone}`,
-          opacity: locked ? 0.42 : status === "completed" ? 0.9 : 0.8,
+          opacity: locked ? 0.55 : status === "completed" ? 0.9 : 0.8,
           boxShadow: "0 0 0 1px rgba(0,0,0,0.32)",
         }}
       />
@@ -137,9 +138,9 @@ export default function SettlementMark({
           width: size,
           height: size,
           bottom: -belowBase,
-          opacity: locked ? 0.6 : 1,
+          opacity: locked ? 0.88 : 1,
           filter: locked
-            ? `grayscale(0.72) brightness(0.82) drop-shadow(0 0 1px ${rimTone})`
+            ? lockedFilter
             : selected
               ? `drop-shadow(0 0 7px rgba(143,180,255,0.85)) drop-shadow(0 0 1px ${rimTone})`
               : `drop-shadow(0 2px 3px rgba(0,0,0,0.45)) drop-shadow(0 0 1px ${rimTone})`,

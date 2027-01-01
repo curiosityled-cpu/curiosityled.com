@@ -91,6 +91,24 @@ export function rimToneFor(biome) {
   return "rgba(226,240,255,0.34)";
 }
 
+/**
+ * A locked building still has to be *findable*.
+ *
+ * These sprites are pale architecture. On sand or ice the walls dissolve into the
+ * ground and only a rim would survive, so the building is darkened into a readable
+ * silhouette; on basalt the opposite is true and it is lifted instead. This is the
+ * same terrain-aware idea as `rimToneFor`, applied to the whole structure rather
+ * than its hairline, because "locked" is the one state allowed to alter the sprite
+ * at all — the state itself has to be legible before it can be read as a state.
+ */
+export function lockedFilterFor(biome) {
+  const key = String(biome?.key || biome?.label || "").toLowerCase();
+  const lightGround = /glacial|ice|snow|desert|sand|terrestrial|olive/.test(key);
+  return lightGround
+    ? "grayscale(0.55) brightness(0.52) contrast(1.12) drop-shadow(0 0 1.4px rgba(255,255,255,0.5))"
+    : "grayscale(0.45) brightness(1.4) contrast(1.02) drop-shadow(0 0 1.4px rgba(0,0,0,0.6))";
+}
+
 /** Warm the six sprites once, so a district never paints before its buildings. */
 export function preloadSettlementArt() {
   if (preloaded || typeof window === "undefined") return;

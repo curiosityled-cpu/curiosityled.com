@@ -107,8 +107,15 @@ export const materialLod = (tier) => LOD[tier] || LOD.surface;
 
 /** Target standard deviation for every tile's high-passed detail. */
 const TARGET_SIGMA = 0.085;
-/** The blur radius that separates grain from blotches, in tile pixels. */
-const HIGH_PASS_RADIUS = 20;
+/**
+ * The blur radius that separates grain from blotches, in tile pixels.
+ *
+ * A tile is repeated 24 times across the surface, so one tile is only ~53 map
+ * pixels wide: the slow patches inside the photograph are 10–30 map pixels across
+ * and read as blotches once multiplied over a planet. Blurring at roughly a fifth
+ * of the tile removes exactly those and leaves the speckle.
+ */
+const HIGH_PASS_RADIUS = 96;
 
 const CACHE = new Map();
 const MAX_DECODED = 3;
@@ -247,7 +254,7 @@ export function loadMaterial(biomeId) {
         entry.height = shot.height;
         entry.mean = built.mean;
         entry.sigma = built.sigma;
-        entry.gain = Math.min(2.2, Math.max(0.7, TARGET_SIGMA / Math.max(0.002, built.sigma)));
+        entry.gain = Math.min(2.6, Math.max(0.7, TARGET_SIGMA / Math.max(0.002, built.sigma)));
         entry.status = "ready";
       } catch (error) {
         entry.status = "error";

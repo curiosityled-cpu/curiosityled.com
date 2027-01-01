@@ -6,7 +6,7 @@ import AtlasBreadcrumb from "./AtlasBreadcrumb";
 import SettlementMark from "./SettlementMark";
 import { approachCanvas, surfaceUrl } from "@/lib/living-journey/atlas/planetRender";
 import { structureSizeForZoom } from "@/lib/living-journey/atlas/settlements";
-import { preloadSettlementArt, rimToneFor, shadowToneFor } from "@/lib/living-journey/atlas/settlementAssets";
+import { lockedFilterFor, preloadSettlementArt, rimToneFor, shadowToneFor } from "@/lib/living-journey/atlas/settlementAssets";
 import useAtlasMaterials from "@/hooks/useAtlasMaterials";
 import { missionState, nextMission } from "@/lib/living-journey/progress";
 
@@ -140,6 +140,7 @@ export default function AtlasChapterWorld({
   const structureSize = district?.structureSize || structureSizeForZoom(zoom);
   const shadowTone = shadowToneFor(plan.identity.biome);
   const rimTone = rimToneFor(plan.identity.biome);
+  const lockedFilter = lockedFilterFor(plan.identity.biome);
 
   // A phone draws the same map in a third of the width, so the architecture is
   // measured against the box it is actually drawn in rather than a desktop one.
@@ -157,7 +158,13 @@ export default function AtlasChapterWorld({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const displaySize = Math.max(24, Math.round(structureSize * Math.min(1, boxWidth / 1120)));
+  // A building has to stay architecture at every width. Scaling straight off the
+  // box let a narrow map box shrink the same structure to ~30 px, where it stops
+  // reading as a building at all, so the shrink is bounded and floored.
+  const displaySize = Math.max(
+    40,
+    Math.round(structureSize * Math.min(1, Math.max(0.78, boxWidth / 1120)))
+  );
 
   /** Where the map must sit so the district's centre lands in the middle. */
   const anchor = (centre) => clamp(((0.5 - (centre / 100) * zoom) / (1 - zoom)) * 100, 0, 100);
@@ -262,6 +269,7 @@ export default function AtlasChapterWorld({
               size={displaySize}
               shadowTone={shadowTone}
               rimTone={rimTone}
+              lockedFilter={lockedFilter}
               onActivate={activate}
             />
           ))}
