@@ -134,8 +134,13 @@ export default function AtlasChapterWorld({
   useEffect(() => {
     if (!descending) return undefined;
     const canvas = sphereRef.current;
-    if (canvas) {
-      const source = approachCanvas(plan.identity, 460);
+    if (canvas && district) {
+      // The body is turned so the district being landed in is the face of the
+      // planet the learner actually sees. Before this, the approach showed
+      // whatever hemisphere the world's own rotation happened to put forward,
+      // which had no relationship to where the learner was going — the geography
+      // was continuous in the data and unrecognizable on the screen.
+      const source = approachCanvas(plan.identity, 460, { u: district.x, v: district.y });
       if (source) {
         canvas.width = source.width;
         canvas.height = source.height;
@@ -157,7 +162,7 @@ export default function AtlasChapterWorld({
       window.cancelAnimationFrame(raf);
       window.clearTimeout(timer);
     };
-  }, [descending, departing, holdApproach, plan.identity]);
+  }, [descending, departing, holdApproach, plan.identity, district?.id]);
 
   /**
    * The camera frames a district by scaling the map inside its own box, never by

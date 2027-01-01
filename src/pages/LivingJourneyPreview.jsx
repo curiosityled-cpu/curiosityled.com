@@ -9,6 +9,7 @@ import DecisionTheater from "@/components/living-journey/DecisionTheater";
 import { FIXTURES, fixtureById, primaryFixture } from "@/lib/living-journey/fixtures";
 import { loadMockState, saveMockState } from "@/lib/living-journey/sessionMock";
 import { DEFAULT_THEME_ID, THEME_OPTIONS } from "@/lib/living-journey/worldTemplates";
+import { labPath, missionPath } from "@/lib/living-journey/labRoutes";
 import {
   chapterProgress,
   deriveJourney,
@@ -124,24 +125,22 @@ export default function LivingJourneyPreview() {
   }, [row, labActivities, mock]);
 
   // The URL carries the fixture, the theme and any layout test, so refresh,
-  // back/forward and a pasted link all land in the same place.
-  const withParams = (path, overrides = {}) => {
-    const params = new URLSearchParams();
-    params.set("fixture", overrides.fixture ?? fixture.id);
-    params.set("theme", overrides.theme ?? themeId);
-    const layout = overrides.layout === undefined ? layoutCount : overrides.layout;
-    if (layout !== undefined && layout !== null) params.set("labLayout", String(layout));
-    const activities = overrides.activities === undefined ? labActivities : overrides.activities;
-    if (activities !== undefined && activities !== null) params.set("labActivities", String(activities));
-    const plate = overrides.plate === undefined ? chapterPlate : overrides.plate;
-    if (plate === "standin") params.set("labPlate", "standin");
-    return `${path}?${params.toString()}`;
-  };
+  // back/forward and a pasted link all land in the same place. Every link is
+  // built by the shared lab route contract, which is what keeps the theme on the
+  // URL across the whole cycle instead of each button deciding for itself.
+  const navContext = (overrides = {}) => ({
+    fixture: overrides.fixture ?? fixture.id,
+    theme: overrides.theme ?? themeId,
+    layout: overrides.layout === undefined ? layoutCount : overrides.layout,
+    activities: overrides.activities === undefined ? labActivities : overrides.activities,
+    plate: overrides.plate === undefined ? chapterPlate : overrides.plate,
+  });
+  const withParams = (path, overrides = {}) => labPath(navContext(overrides), path);
   const overviewUrl = withParams(BASE);
   const chapterUrl = (key) => withParams(`${BASE}/${key}`);
 
   const openChapter = (key) => navigate(chapterUrl(key));
-  const openMission = (key) => row && navigate(`${chapterUrl(row.chapter.key)}/${key}`);
+  const openMission = (key) => row && navigate(missionPath(row.chapter.key, key, navContext()));
   const goOverview = () => {
     setRecapKey(null);
     navigate(overviewUrl);
@@ -175,8 +174,11 @@ export default function LivingJourneyPreview() {
     setMock(nextMock);
     saveMockState(fixture, nextMock);
 
-    const nextRow = deriveJourney(fixture, nextMock).rowFor(row.chapter.key);
-    if (nextRow?.progress.complete) setRecapKey(row.chapter.key);
+    // Returning from an activity puts the learner back in the chapter they came
+    // from, in the theme they chose. The recap used to open itself the instant the
+    // chapter completed, replacing Galactic Odyssey with the recap sheet — which
+    // read as being thrown back into Continuum. It is still available, but only
+    // from the chapter's own "Chapter recap" button, never automatically.
     // Replace, so Back leaves the mission instead of reopening a finished one.
     navigate(chapterUrl(row.chapter.key), { replace: true });
   };
@@ -269,6 +271,7 @@ export default function LivingJourneyPreview() {
           chapter={row.chapter}
           mission={mission}
           status={missionStatus}
+          themeId={themeId}
           onBack={() => navigate(chapterUrl(row.chapter.key))}
           onComplete={finishMission}
         />

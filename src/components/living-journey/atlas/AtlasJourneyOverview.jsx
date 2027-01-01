@@ -140,6 +140,11 @@ export default function AtlasJourneyOverview({
    * Entering is one action. A locked chapter is selected instead, so its panel
    * states the gate and the click never bypasses eligibility.
    */
+  // A ref, not the `travel` state: two clicks in the same frame both read the
+  // state from before the first one was applied, and the second transition
+  // stacked on the first. The guard is what makes entry happen exactly once.
+  const travelGuard = useRef(false);
+
   const enter = (planet) => {
     if (!planet || isLayoutTest) return;
     select(planet);
@@ -148,7 +153,8 @@ export default function AtlasJourneyOverview({
       onOpenChapter(planet.chapterKey);
       return;
     }
-    if (travel) return;
+    if (travelGuard.current) return;
+    travelGuard.current = true;
     setTravel(planet.chapterKey);
     setView({
       z: 2.2,
@@ -156,6 +162,7 @@ export default function AtlasJourneyOverview({
       ty: -(planet.y - 50) * 2.2,
     });
     window.setTimeout(() => {
+      travelGuard.current = false;
       setTravel(null);
       onOpenChapter(planet.chapterKey);
     }, 440);
@@ -163,14 +170,34 @@ export default function AtlasJourneyOverview({
 
   const activate = (planet) => (planet.locked ? select(planet) : enter(planet));
 
+  /**
+   * Panning the system must not cost the learner their click.
+   *
+   * Capturing the pointer on pointerdown retargeted the release to the stage, so
+   * the click never reached the planet button underneath and choosing a world
+   * did nothing at all. A press only becomes a drag once it actually moves, and
+   * only then is the pointer captured.
+   */
   const onPointerDown = (event) => {
     if (event.button !== 0) return;
-    drag.current = { x: event.clientX, y: event.clientY, tx: view.tx, ty: view.ty };
-    event.currentTarget.setPointerCapture?.(event.pointerId);
+    drag.current = {
+      x: event.clientX,
+      y: event.clientY,
+      tx: view.tx,
+      ty: view.ty,
+      pointerId: event.pointerId,
+      dragging: false,
+    };
   };
   const onPointerMove = (event) => {
     const start = drag.current;
     if (!start || !stageRef.current) return;
+    if (!start.dragging) {
+      const moved = Math.abs(event.clientX - start.x) + Math.abs(event.clientY - start.y);
+      if (moved < 4) return;
+      start.dragging = true;
+      event.currentTarget.setPointerCapture?.(start.pointerId);
+    }
     const box = stageRef.current.getBoundingClientRect();
     setView((current) => ({
       ...current,

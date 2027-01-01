@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
@@ -14,6 +14,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import WorldArt from "@/components/living-journey/WorldArt";
+import { identityFor } from "@/lib/living-journey/atlas/planetIdentity";
+import { surfaceUrl } from "@/lib/living-journey/atlas/planetRender";
+import { ATLAS_THEME_ID } from "@/lib/living-journey/atlas/scene";
 import { KindBadge, RequiredBadge } from "@/components/living-journey/MissionBadges";
 import { worldFor } from "@/lib/living-journey/worlds";
 import TheaterApplyReading from "@/components/living-journey/theater/TheaterApplyReading";
@@ -42,8 +45,16 @@ const APPLY = {
  * Four movements, and the middle one is shaped by the activity type. Every action
  * is simulated: no player, submission, agent or progress record is involved.
  */
-export default function DecisionTheater({ chapter, mission, status, onBack, onComplete }) {
+export default function DecisionTheater({ chapter, mission, status, themeId, onBack, onComplete }) {
   const reduce = useReducedMotion();
+  // The theme travels with the activity. Galactic Odyssey frames the theater with
+  // the planet the settlement stands on, so opening an activity never swaps the
+  // learner into another theme's presentation.
+  const cosmic = themeId === ATLAS_THEME_ID;
+  const planetSurface = useMemo(
+    () => (cosmic ? surfaceUrl(identityFor(chapter.key), 900) : null),
+    [cosmic, chapter.key]
+  );
   const [stage, setStage] = useState(0);
   const [capture, setCapture] = useState("");
   const Apply = APPLY[mission.kind] || TheaterApplyReading;
@@ -56,6 +67,21 @@ export default function DecisionTheater({ chapter, mission, status, onBack, onCo
 
   const finish = () => (completed ? onBack() : onComplete());
 
+  const headerInner = (
+    <>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <KindBadge kind={mission.kind} />
+        <RequiredBadge required={mission.required} />
+        <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur">
+          Decision Theater · simulated
+        </span>
+      </div>
+      <h1 className="mt-2 text-xl font-extrabold leading-tight tracking-tight text-white sm:text-2xl">
+        {mission.title}
+      </h1>
+    </>
+  );
+
   return (
     <div className="mx-auto max-w-[1180px] px-4 py-5 sm:px-6">
       <button
@@ -67,21 +93,20 @@ export default function DecisionTheater({ chapter, mission, status, onBack, onCo
       </button>
 
       <div className="overflow-hidden rounded-2xl border border-border">
-        <WorldArt world={world} rounded="rounded-none" className="h-[150px] sm:h-[190px]">
-          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/20" />
-          <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <KindBadge kind={mission.kind} />
-              <RequiredBadge required={mission.required} />
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur">
-                Decision Theater · simulated
-              </span>
-            </div>
-            <h1 className="mt-2 text-xl font-extrabold leading-tight tracking-tight text-white sm:text-2xl">
-              {mission.title}
-            </h1>
+        {cosmic ? (
+          <div
+            className="relative h-[150px] bg-[#05070d] bg-cover bg-center sm:h-[190px]"
+            style={planetSurface ? { backgroundImage: `url(${planetSurface})` } : undefined}
+          >
+            <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/60 to-black/25" />
+            <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">{headerInner}</div>
           </div>
-        </WorldArt>
+        ) : (
+          <WorldArt world={world} rounded="rounded-none" className="h-[150px] sm:h-[190px]">
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/20" />
+            <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">{headerInner}</div>
+          </WorldArt>
+        )}
       </div>
 
       <div className="mt-4 flex flex-col gap-4 lg:grid lg:grid-cols-[1fr_290px] lg:items-start">

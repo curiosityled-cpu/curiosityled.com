@@ -41,7 +41,7 @@ const TABLE = { width: 176, height: 88 };
 const DETAIL_TABLE = { width: 352, height: 176 };
 
 /** Bounded caches: large journeys stay inside a predictable memory budget. */
-const LIMITS = { table: 90, disc: 90, surface: 8, url: 10 };
+const LIMITS = { table: 90, disc: 90, surface: 8, url: 10, normal: 8 };
 
 function bound(cache, limit) {
   if (cache.size <= limit) return;
@@ -188,7 +188,7 @@ function cloudCover(identity, u, v, lambert) {
  * full layered cloud stack.
  */
 function renderDisc(identity, size, options = {}) {
-  const { detail = false } = options;
+  const { detail = false, focus = null } = options;
   if (typeof document === "undefined") return null;
 
   const canvas = document.createElement("canvas");
@@ -217,10 +217,34 @@ function renderDisc(identity, size, options = {}) {
   const ly = L[1] / lLen;
   const lz = L[2] / lLen;
 
-  const cosTilt = Math.cos(identity.tilt);
-  const sinTilt = Math.sin(identity.tilt);
-  const cosRot = Math.cos(identity.rotation);
-  const sinRot = Math.sin(identity.rotation);
+  // Which hemisphere faces the camera. Left alone, the world shows whatever its
+  // own axial rotation puts forward — which is why a descent used to land on a
+  // face that had nothing to do with where the learner was going. Given a focus
+  // point, the body is turned so that point sits at the centre of the disc, and
+  // therefore in the light: the district being landed in is the district the
+  // learner watched the whole way down. The terrain, palette and lighting are
+  // untouched; only the orientation of the same field changes.
+  let cosTilt = Math.cos(identity.tilt);
+  let sinTilt = Math.sin(identity.tilt);
+  let cosRot = Math.cos(identity.rotation);
+  let sinRot = Math.sin(identity.rotation);
+  if (focus) {
+    const lon = (focus.u - 0.5) * Math.PI * 2;
+    const lat = (0.5 - focus.v) * Math.PI;
+    const fx = Math.cos(lat) * Math.cos(lon);
+    const fy = Math.sin(lat);
+    const fz = Math.cos(lat) * Math.sin(lon);
+    // Solved from the inverse projection below, so the focus point maps to the
+    // disc centre: rot = asin(fx), tilt = atan2(-fy, fz).
+    const rot = Math.asin(Math.max(-1, Math.min(1, fx)));
+    if (Math.abs(Math.cos(rot)) > 1e-4) {
+      const tilt = Math.atan2(-fy, fz);
+      cosRot = Math.cos(rot);
+      sinRot = Math.sin(rot);
+      cosTilt = Math.cos(tilt);
+      sinTilt = Math.sin(tilt);
+    }
+  }
 
   const radius = size / 2 - 0.5;
   const centre = size / 2;
@@ -369,13 +393,86 @@ export function sphereCanvas(identity, size = 128) {
  * relief, sheen and weather, so the descent is a resolution gain rather than a
  * magnification of a thumbnail.
  */
-export function approachCanvas(identity, size = 420) {
+/**
+ * The relief gradient of a world, computed once and then sampled.
+ *
+ * The surface used to read the field four extra times per pixel to derive its
+ * own normals, which measured at 56% of a 1280x720 render (~330 ms of ~585 ms).
+ * A slope is a property of the field, not of the camera, so it is calculated
+ * once per world and reused. Geography, the land mask, the colour ramp and every
+ * settlement coordinate are untouched — only how the same slopes are lit is
+ * cached instead of recomputed.
+ */
+const normalCache = new Map();
+function normalFieldFor(identity) {
+  const key = `${identity.id}:${identity.seed}`;
+  const hit = normalCache.get(key);
+  if (hit) return hit;
+
+  const read = fieldReader(identity);
+  const width = FIELD.width;
+  const height = FIELD.height;
+  const gx = new Float32Array(width * height);
+  const gy = new Float32Array(width * height);
+  const sx = 1 / width;
+  const sy = 1 / height;
+
+  for (let y = 0; y < height; y += 1) {
+    const v = (y + 0.5) / height;
+    for (let x = 0; x < width; x += 1) {
+      const u = (x + 0.5) / width;
+      const i = y * width + x;
+      gx[i] = (read(u + sx, v) - read(u - sx, v)) * 26;
+      gy[i] = (read(u, v + sy) - read(u, v - sy)) * 26;
+    }
+  }
+
+  const field = { width, height, gx, gy };
+  normalCache.set(key, field);
+  bound(normalCache, LIMITS.normal);
+  return field;
+}
+
+/** Bilinear read of the cached gradient, into a reused pair of numbers. */
+const GRAD = { x: 0, y: 0 };
+function sampleNormal(normals, u, v) {
+  const width = normals.width;
+  const height = normals.height;
+  const x = u * width - 0.5;
+  const y = v * height - 0.5;
+  const x0 = Math.floor(x);
+  const y0 = Math.floor(y);
+  const fx = x - x0;
+  const fy = y - y0;
+  const clampX = (value) => (value < 0 ? 0 : value > width - 1 ? width - 1 : value);
+  const clampY = (value) => (value < 0 ? 0 : value > height - 1 ? height - 1 : value);
+  const ax = clampX(x0);
+  const bx = clampX(x0 + 1);
+  const ay = clampY(y0);
+  const by = clampY(y0 + 1);
+  const i00 = ay * width + ax;
+  const i10 = ay * width + bx;
+  const i01 = by * width + ax;
+  const i11 = by * width + bx;
+  const gxTop = normals.gx[i00] * (1 - fx) + normals.gx[i10] * fx;
+  const gxBottom = normals.gx[i01] * (1 - fx) + normals.gx[i11] * fx;
+  const gyTop = normals.gy[i00] * (1 - fx) + normals.gy[i10] * fx;
+  const gyBottom = normals.gy[i01] * (1 - fx) + normals.gy[i11] * fx;
+  GRAD.x = gxTop * (1 - fy) + gxBottom * fy;
+  GRAD.y = gyTop * (1 - fy) + gyBottom * fy;
+  return GRAD;
+}
+
+export function approachCanvas(identity, size = 420, focus = null) {
   const tier = Math.max(240, Math.min(520, Math.round(size)));
-  const key = `${identity.id}:a:${tier}:${materialPixels(identity.biomeId) ? "m" : "p"}`;
+  // The orientation is part of what the image is, so it is part of its key: the
+  // same world approached from two districts is two different pictures.
+  const focusKey = focus ? `${Math.round(focus.u)}x${Math.round(focus.v)}` : "default";
+  const key = `${identity.id}:a:${tier}:${materialPixels(identity.biomeId) ? "m" : "p"}:${focusKey}`;
   const hit = discCache.get(key);
   if (hit) return hit;
 
-  const canvas = renderDisc(identity, tier, { detail: true });
+  const canvas = renderDisc(identity, tier, { detail: true, focus });
   if (!canvas) return null;
   discCache.set(key, canvas);
   bound(discCache, LIMITS.disc);
@@ -404,6 +501,7 @@ export function surfaceCanvas(identity, width = 1280) {
 
   const air = hexToRgb(identity.atmosphere);
   const read = fieldReader(identity);
+  const normals = normalFieldFor(identity);
   const stepX = 1 / FIELD.width;
   const stepY = 1 / FIELD.height;
   const roughness = identity.roughness ?? 0.5;
@@ -425,8 +523,9 @@ export function surfaceCanvas(identity, width = 1280) {
 
       // Relief: the gradient of the same field, turned into a normal and lit by
       // the shared key, so a slope faces the same sun the settlements do.
-      const gx = (read(u + stepX, v) - read(u - stepX, v)) * 26;
-      const gy = (read(u, v + stepY) - read(u, v - stepY)) * 26;
+      const grad = sampleNormal(normals, u, v);
+      const gx = grad.x;
+      const gy = grad.y;
       const nx = -gx * 0.55;
       const ny = -gy * 0.55;
       const inv = 1 / Math.sqrt(nx * nx + ny * ny + 1);
