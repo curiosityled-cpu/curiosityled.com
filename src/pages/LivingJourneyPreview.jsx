@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Compass } from "lucide-react";
+import { Activity, ArrowLeft, Compass } from "lucide-react";
 import DesignLabBar from "@/components/living-journey/DesignLabBar";
+import AtlasDiagnostics from "@/components/living-journey/atlas/AtlasDiagnostics";
 import JourneyOverview from "@/components/living-journey/JourneyOverview";
 import ChapterPage from "@/components/living-journey/ChapterPage";
 import ChapterRecap from "@/components/living-journey/ChapterRecap";
@@ -187,6 +188,8 @@ export default function LivingJourneyPreview() {
     if (row) setBriefed((prev) => [...prev, row.chapter.key]);
   };
 
+  const [showDiagnostics, setShowDiagnostics] = useState(false);
+
   const showBriefing =
     !!row && !row.locked && !!row.chapter.briefing && !briefed.includes(row.chapter.key);
 
@@ -208,6 +211,21 @@ export default function LivingJourneyPreview() {
         onPlateChange={changePlate}
       />
 
+      {/* Design Lab only. Nothing in the learner experience mounts this. */}
+      <div className="mx-auto flex max-w-[1400px] justify-end px-4 pt-2 sm:px-6">
+        <button
+          type="button"
+          onClick={() => setShowDiagnostics((value) => !value)}
+          aria-pressed={showDiagnostics}
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-border px-2.5 text-[11px] font-semibold text-muted-foreground transition hover:bg-muted/60 hover:text-foreground"
+        >
+          <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+          Performance
+        </button>
+      </div>
+
+      {showDiagnostics && <AtlasDiagnostics onClose={() => setShowDiagnostics(false)} />}
+
       {!chapterKey && (
         <JourneyOverview
           fixture={fixture}
@@ -215,6 +233,7 @@ export default function LivingJourneyPreview() {
           state={mock}
           themeId={themeId}
           layoutCount={layoutCount}
+          initialMode={mode}
           initialSelectedKey={overviewSelection}
           onSelectionChange={setOverviewSelection}
           onOpenChapter={openChapter}

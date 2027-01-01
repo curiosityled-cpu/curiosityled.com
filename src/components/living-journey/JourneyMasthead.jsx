@@ -16,7 +16,10 @@ export default function JourneyMasthead({ fixture, derived, mode, onModeChange, 
 
   return (
     <header className="mx-auto max-w-[1400px] px-4 pt-4 sm:px-6 sm:pt-5">
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+      {/* Stacked until there is room for two columns. At tablet widths the
+          title and the progress block used to share a row that was too narrow
+          for either, which broke the heading into one word per line. */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-start lg:justify-between lg:gap-x-6">
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
             <Compass className="h-3 w-3" /> Living Atlas

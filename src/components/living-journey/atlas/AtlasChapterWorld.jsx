@@ -6,6 +6,7 @@ import AtlasBreadcrumb from "./AtlasBreadcrumb";
 import SettlementMark from "./SettlementMark";
 import { approachCanvas } from "@/lib/living-journey/atlas/planetRender";
 import useSurfaceImage from "@/hooks/useSurfaceImage";
+import * as diagnostics from "@/lib/living-journey/atlas/diagnostics";
 import { structureSizeForZoom } from "@/lib/living-journey/atlas/settlements";
 import { recall, remember } from "@/lib/living-journey/atlas/travel";
 import useTravelController from "@/hooks/useTravelController";
@@ -88,6 +89,13 @@ export default function AtlasChapterWorld({
   }, [firstDistrict?.id, plan.chapterKey, districts]);
 
   const district = districts.find((item) => item.id === districtId) || firstDistrict;
+
+  // Design Lab only: a no-op unless the lab has enabled diagnostics. Travel
+  // between districts and back out to the planet are marked, not timed, so the
+  // marker never becomes the cost it is measuring.
+  useEffect(() => {
+    diagnostics.mark("district.travel", { districtId });
+  }, [districtId]);
 
   useEffect(() => {
     if (district?.id) remember(memoryKey, district.id);

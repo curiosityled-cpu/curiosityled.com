@@ -28,6 +28,9 @@ current adapter. A second theme can reuse them unchanged.
 | Camera and travel | `atlas/camera.js`, `atlas/travel.js`, `hooks/useTravelController.js` | One coordinate system across journey → planet → district → activity, with reverse travel and restored selection. |
 | Progress | `lib/living-journey/progress.js` | Unlocks, completion and the next eligible activity. Read-only to the engine: navigation never writes progression. |
 | Motion | `hooks/useLivingMotion.js` | A single reduced-motion decision, honoured by every animated surface. |
+| Capacity | `atlas/capacity.js` | `capacityFor(stage, size)` — how many destinations one system can hold at the minimum accessible target, measured from the stage the learner actually has. |
+| Sectors | `atlas/atlasWorld.js` | `buildAtlasWorld(rows, { stage })` — one system when the journey fits, contiguous geographic sectors when it does not. |
+| Diagnostics | `atlas/diagnostics.js` | Design Lab-only spans and cache readout. Every call is a no-op unless the lab enables it. |
 
 **Rule the engine enforces everywhere:** *exploration is not progression.*
 Entering a district, inspecting a locked settlement and travelling back change
@@ -66,6 +69,32 @@ A theme **may not**:
 A theme **may** replace any renderer, provided it keeps the identity contract:
 the same chapter key must always produce the same world, so a learner who
 returns finds the place they left.
+
+### Capacity and sectors in a theme
+
+Capacity is not a theme's decision, but the *name* of a sector is. A theme
+supplies its own vocabulary; the engine supplies the partition, the overview, the
+boundary links and the Wayfinder's route into a sector.
+
+| Theme | Sector grouping | Destination inside it |
+| --- | --- | --- |
+| Galactic Odyssey | Star System · stellar sector | planet |
+| Coastal Journey | archipelago · coastal region | island |
+| Alpine Expedition | mountain range · valley | summit |
+| Care Ecosystem | campus · medical facility | site |
+
+A theme adapter may therefore name its levels, and nothing else about them
+changes: the same capacity arithmetic decides when a second level appears, the
+same overview pattern presents it, and the same rule holds at every level —
+**opening a sector is navigation, never progress.**
+
+Two constraints keep sectors from becoming a second product:
+
+- **A sector is not an entity.** It has no record, no id in the database, and no
+  status of its own. Its status is the status of the chapters it holds.
+- **No level appears that capacity does not require.** A journey that fits one
+  system is presented as one system, at every viewport. The second level exists
+  because the targets would otherwise overlap, and for no other reason.
 
 ### Where the boundary is today
 

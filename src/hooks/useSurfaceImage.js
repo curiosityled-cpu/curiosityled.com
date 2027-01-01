@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { hasSurface, surfaceUrl } from "@/lib/living-journey/atlas/planetRender";
+import * as diagnostics from "@/lib/living-journey/atlas/diagnostics";
 
 /**
  * A world's surface, delivered coarse first and full-resolution when it is ready.
@@ -26,6 +27,11 @@ import { hasSurface, surfaceUrl } from "@/lib/living-journey/atlas/planetRender"
 export default function useSurfaceImage(identity, width = 1280, revision = 0) {
   const coarseWidth = Math.round(width * 0.55);
 
+  // Design Lab only: a no-op unless the lab has enabled diagnostics.
+  useEffect(() => {
+    if (identity && hasSurface(identity, width)) diagnostics.mark("surface.cached", { width });
+  }, [identity, width, revision]);
+
   const read = () => {
     if (!identity) return { url: null, quality: "none" };
     if (hasSurface(identity, width)) return { url: surfaceUrl(identity, width), quality: "full" };
@@ -46,7 +52,9 @@ export default function useSurfaceImage(identity, width = 1280, revision = 0) {
       return undefined;
     }
 
+    diagnostics.start("surface.coarse");
     setImage({ url: surfaceUrl(identity, coarseWidth), quality: "coarse" });
+    diagnostics.finish("surface.coarse", { width: coarseWidth });
 
     let cancelled = false;
     let handle = null;
@@ -54,7 +62,9 @@ export default function useSurfaceImage(identity, width = 1280, revision = 0) {
 
     const upgrade = () => {
       if (cancelled) return;
+      diagnostics.start("surface.full");
       setImage({ url: surfaceUrl(identity, width), quality: "full" });
+      diagnostics.finish("surface.full", { width });
     };
 
     if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {

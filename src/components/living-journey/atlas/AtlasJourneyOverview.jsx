@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
-import { Compass, Info, Minus, Plus, RotateCcw } from "lucide-react";
+import { ArrowLeft, Compass, Info, Minus, Plus, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { preloadMaterials } from "@/lib/living-journey/atlas/materials";
 import JourneyMasthead from "@/components/living-journey/JourneyMasthead";
 import DestinationPanel from "@/components/living-journey/DestinationPanel";
 import OverviewList from "@/components/living-journey/OverviewList";
 import PlanetSphere from "./PlanetSphere";
-import { systemScene } from "@/lib/living-journey/atlas/scene";
+import { buildAtlasWorld } from "@/lib/living-journey/atlas/atlasWorld";
+import SectorOverview from "./SectorOverview";
 import { syntheticRows } from "@/lib/living-journey/worldPlacement";
 import { worldTemplateFor } from "@/lib/living-journey/worldTemplates";
 import { recall, remember } from "@/lib/living-journey/atlas/travel";
@@ -86,31 +87,68 @@ export default function AtlasJourneyOverview({
     [derived.rows, layoutCount, isLayoutTest]
   );
 
-  const { system } = useMemo(() => systemScene(rows, { journeyKey: fixture?.journeyKey }), [rows, fixture]);
+  const stageRef = useRef(null);
+  const [stage, setStage] = useState(null);
+  const [activeSectorId, setActiveSectorId] = useState(null);
+
+  // The stage the learner actually has. Capacity is measured from it, so a
+  // narrow viewport opens the journey into sectors rather than shrinking the
+  // targets a thumb has to hit.
+  useEffect(() => {
+    const element = stageRef.current;
+    if (!element || typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver((entries) => {
+      const box = entries[0]?.contentRect;
+      if (box?.width) {
+        setStage({ width: Math.round(box.width), height: Math.round(box.height) });
+      }
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [mode]);
+
+  const world = useMemo(
+    () =>
+      buildAtlasWorld(rows, {
+        stage: stage || undefined,
+        recommendedKey: derived.recommendedKey,
+        journeyKey: fixture?.journeyKey,
+      }),
+    [rows, stage, derived.recommendedKey, fixture]
+  );
+
+  const activeSector =
+    world.mode === "sectored"
+      ? world.sectors.find((sector) => sector.id === activeSectorId) || null
+      : null;
+  const showingSectors = world.mode === "sectored" && !activeSector;
 
   // Orbits are normalised by the system generator, so the stage is filled by
   // opening rings rather than by scaling the whole scene: a marker stays one
   // comfortable hit area at every journey size, and no planet is ever clipped.
-  const placed = system.planets;
-  const planetSize = system.planetSize;
+  const system = activeSector ? activeSector.system : world.system;
+  const placed = system?.planets || [];
+  const planetSize = system?.planetSize || world.planetSize;
 
   const firstKey = rows[0]?.chapter.key || null;
   const [selectedKey, setSelectedKey] = useState(() => {
     const wanted = initialSelectedKey || derived.recommendedKey || firstKey;
     return rows.some((row) => row.chapter.key === wanted) ? wanted : firstKey;
   });
-  // Reverse travel: returning from a planet restores the system camera the learner
-  // left, so departure puts them back where they were rather than at the default
-  // framing. The memory is session-only, so a fresh visit still opens wide.
-  const viewKey = `system:${fixture?.journeyKey || "journey"}`;
+  // Reverse travel: returning from a planet restores the camera the learner left,
+  // and each sector keeps its own, so moving between sectors never loses their
+  // place. The memory is session-only, so a fresh visit still opens wide.
+  const viewKey = `system:${fixture?.journeyKey || "journey"}:${activeSectorId || "all"}`;
   const [view, setView] = useState(() => recall(viewKey) || { z: 1, tx: 0, ty: 0 });
+  useEffect(() => {
+    setView(recall(viewKey) || { z: 1, tx: 0, ty: 0 });
+  }, [viewKey]);
   useEffect(() => {
     remember(viewKey, view);
   }, [viewKey, view]);
   const [travel, setTravel] = useState(null);
   const drag = useRef(null);
-  const stageRef = useRef(null);
-  const { stars, bright } = useStarfield(system.planets.length + 3);
+  const { stars, bright } = useStarfield((system?.planets.length || 0) + 3);
 
   useEffect(() => {
     if (!rows.some((row) => row.chapter.key === selectedKey)) {
@@ -135,6 +173,21 @@ export default function AtlasJourneyOverview({
     setSelectedKey(planet.chapterKey);
     onSelectionChange?.(planet.chapterKey);
   };
+
+  /**
+   * Opening a sector selects where the learner should look inside it — the
+   * recommendation if it lives here, otherwise the sector's first chapter. It
+   * opens a view; it does not unlock, complete or gate anything.
+   */
+  const openSector = (sector) => {
+    const preferred = sector.chapterKeys.includes(derived.recommendedKey)
+      ? derived.recommendedKey
+      : sector.chapterKeys[0];
+    setActiveSectorId(sector.id);
+    setSelectedKey(preferred);
+    onSelectionChange?.(preferred);
+  };
+  const closeSector = () => setActiveSectorId(null);
 
   /**
    * Entering is one action. A locked chapter is selected instead, so its panel
@@ -266,8 +319,8 @@ export default function AtlasJourneyOverview({
             <div className="order-1 min-w-0">
               <div
                 ref={stageRef}
-                className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#04060f] shadow-[0_20px_60px_-30px_rgba(0,0,0,0.9)]"
-                style={{ aspectRatio: "16 / 9", touchAction: "pan-y" }}
+                className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-white/10 bg-[#04060f] shadow-[0_20px_60px_-30px_rgba(0,0,0,0.9)] sm:aspect-[16/9]"
+                style={{ touchAction: "pan-y" }}
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
@@ -405,7 +458,7 @@ export default function AtlasJourneyOverview({
                     </defs>
 
                     {/* Orbits: the journey's structure, not decoration. */}
-                    {system.bands.map((band) => (
+                    {(system?.bands || []).map((band) => (
                       <ellipse
                         key={band.index}
                         cx="800"
@@ -418,7 +471,7 @@ export default function AtlasJourneyOverview({
                       />
                     ))}
 
-                    {system.routes.map((route, index) => {
+                    {(system?.routes || []).map((route, index) => {
                       const d = routePath(route);
                       if (!d) return null;
                       const style =
@@ -479,6 +532,20 @@ export default function AtlasJourneyOverview({
                   ))}
                 </div>
 
+                {/* Level 0. Only when the journey cannot be one system at
+                    accessible sizes: the sectors, and the journey's own order
+                    continuing across their boundaries. */}
+                {showingSectors && (
+                  <SectorOverview
+                    sectors={world.sectors}
+                    links={world.links}
+                    recommendedSectorId={world.recommendedSectorId}
+                    capacity={world.capacity}
+                    reduceMotion={reduceMotion}
+                    onOpenSector={openSector}
+                  />
+                )}
+
                 {/* Camera controls: always reachable, never in the way. A thumb
                     needs a full touch target on a phone; the mouse can use the
                     compact size. */}
@@ -509,13 +576,17 @@ export default function AtlasJourneyOverview({
                   </button>
                 </div>
 
-                <div className="pointer-events-none absolute left-3 top-3">
+                {/* Hidden on a phone: the camera controls own that corner at
+                    that width, and the count is already in the breadcrumb. */}
+                <div className="pointer-events-none absolute left-3 top-3 hidden sm:block">
                   <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/45">
-                    {system.mode === "packed"
-                      ? `${placed.length} ${placed.length === 1 ? "world" : "worlds"} · packed field`
-                      : `${system.bands.length} ${system.bands.length === 1 ? "orbit" : "orbits"} · ${placed.length} ${
-                          placed.length === 1 ? "world" : "worlds"
-                        }`}
+                    {showingSectors
+                      ? `${world.sectors.length} sectors · ${rows.length} chapters`
+                      : system?.mode === "packed"
+                        ? `${placed.length} ${placed.length === 1 ? "world" : "worlds"} · packed field`
+                        : `${system?.bands.length || 0} ${
+                            system?.bands.length === 1 ? "orbit" : "orbits"
+                          } · ${placed.length} ${placed.length === 1 ? "world" : "worlds"}`}
                   </p>
                 </div>
               </div>
@@ -536,13 +607,31 @@ export default function AtlasJourneyOverview({
                 </span>
               </div>
 
+              {activeSector && (
+                <button
+                  type="button"
+                  onClick={closeSector}
+                  className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-[11.5px] font-semibold text-muted-foreground transition hover:bg-muted/50 hover:text-foreground sm:min-h-0 sm:py-1"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  All sectors
+                </button>
+              )}
+
               <div className="mt-2">
                 <AtlasBreadcrumbInline
                   systemLabel={template?.label || "Galactic Odyssey"}
                   planetLabel={selected?.label}
                   sectorLabel={
-                    selected ? system.bands[selected.band]?.label : undefined
+                    activeSector
+                      ? activeSector.label
+                      : showingSectors
+                        ? "Sectors"
+                        : selected
+                          ? system?.bands[selected.band]?.label
+                          : undefined
                   }
+                  onReturn={activeSector ? closeSector : undefined}
                 />
               </div>
             </div>
@@ -602,12 +691,22 @@ export default function AtlasJourneyOverview({
 }
 
 /** The location line, kept local because the system has no district segment. */
-function AtlasBreadcrumbInline({ systemLabel, planetLabel, sectorLabel }) {
+function AtlasBreadcrumbInline({ systemLabel, planetLabel, sectorLabel, onReturn }) {
   return (
     <nav aria-label="Atlas location" className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
       <span className="px-1 py-0.5">{systemLabel}</span>
       <span className="opacity-40">›</span>
-      <span className="px-1 py-0.5">{sectorLabel || "System"}</span>
+      {onReturn ? (
+        <button
+          type="button"
+          onClick={onReturn}
+          className="rounded px-1 py-0.5 underline decoration-dotted underline-offset-2 transition hover:text-foreground"
+        >
+          {sectorLabel}
+        </button>
+      ) : (
+        <span className="px-1 py-0.5">{sectorLabel || "System"}</span>
+      )}
       {planetLabel && (
         <>
           <span className="opacity-40">›</span>

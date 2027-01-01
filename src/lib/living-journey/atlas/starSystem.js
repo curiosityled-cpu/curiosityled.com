@@ -54,15 +54,36 @@ const SECTOR_LABELS = [
 export const planetSizeFor = (count) =>
   count > 50 ? 26 : count > 24 ? 32 : count > 10 ? 36 : 44;
 
-/** How many planets an orbit at this radius can space comfortably. */
-export function bandCapacity(rNorm, spacing) {
-  const arc = Math.PI * 2 * ATLAS_SYSTEM.arcPx * rNorm;
-  return Math.max(1, Math.floor(arc / spacing));
+/**
+ * Perimeter of an ellipse (Ramanujan's approximation), in the stage's own px.
+ *
+ * Orbits are laid out in percent so they scale with their container — which is
+ * exactly why their *capacity* cannot be a fixed number. A ring that spaces
+ * eight worlds comfortably on a desktop spaces the same eight into overlapping
+ * targets on a phone, because the whole ellipse shrank with the stage. Capacity
+ * is therefore measured on the ellipse the learner actually gets.
+ */
+function ellipseArc(a, b) {
+  const h = ((a - b) * (a - b)) / ((a + b) * (a + b));
+  return Math.PI * (a + b) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
 }
 
-const toPx = (x, y) => ({
-  x: (x / 100) * ATLAS_SYSTEM.stage.width,
-  y: (y / 100) * ATLAS_SYSTEM.stage.height,
+/** The orbit's ellipse at this radius, in the stage's own px. */
+const orbitEllipse = (rNorm, stage) => {
+  const a = (ATLAS_SYSTEM.stageRadius / 100) * stage.width * rNorm;
+  const b = (ATLAS_SYSTEM.stageRadius / 100) * stage.height * ATLAS_SYSTEM.squashY * rNorm;
+  return { a, b };
+};
+
+/** How many planets an orbit at this radius can space comfortably. */
+export function bandCapacity(rNorm, spacing, stage = ATLAS_SYSTEM.stage) {
+  const { a, b } = orbitEllipse(rNorm, stage);
+  return Math.max(1, Math.floor(ellipseArc(a, b) / spacing));
+}
+
+const toPx = (x, y, stage = ATLAS_SYSTEM.stage) => ({
+  x: (x / 100) * stage.width,
+  y: (y / 100) * stage.height,
 });
 
 /**
@@ -72,7 +93,7 @@ const toPx = (x, y) => ({
  * moves mostly sideways — which is exactly what made large systems collide. Equal
  * arc puts every neighbour the same distance apart, whatever the shape.
  */
-function arcAngles(count, rNorm) {
+function arcAngles(count, rNorm, stage = ATLAS_SYSTEM.stage) {
   const a = ATLAS_SYSTEM.stageRadius * rNorm;
   const b = a * ATLAS_SYSTEM.squashY;
   const STEPS = 240;
@@ -81,8 +102,8 @@ function arcAngles(count, rNorm) {
   for (let i = 1; i <= STEPS; i += 1) {
     const t0 = ((i - 1) / STEPS) * Math.PI * 2;
     const t1 = (i / STEPS) * Math.PI * 2;
-    const p0 = toPx(50 + a * Math.cos(t0), 50 + b * Math.sin(t0));
-    const p1 = toPx(50 + a * Math.cos(t1), 50 + b * Math.sin(t1));
+    const p0 = toPx(50 + a * Math.cos(t0), 50 + b * Math.sin(t0), stage);
+    const p1 = toPx(50 + a * Math.cos(t1), 50 + b * Math.sin(t1), stage);
     cumulative.push(cumulative[i - 1] + Math.hypot(p1.x - p0.x, p1.y - p0.y));
   }
 
@@ -101,7 +122,7 @@ function arcAngles(count, rNorm) {
  * Decide the orbits for a given chapter count, then rescale so the outermost
  * orbit lands at the frame's edge.
  */
-export function planBands(count, size = planetSizeFor(count)) {
+export function planBands(count, size = planetSizeFor(count), stage = ATLAS_SYSTEM.stage) {
   if (count <= 0) return [];
 
   // Spaced by the interactive target, never by the artwork: two worlds closer
@@ -112,7 +133,7 @@ export function planBands(count, size = planetSizeFor(count)) {
   let radius = ATLAS_SYSTEM.innerRadius;
 
   while (remaining > 0) {
-    const capacity = bandCapacity(radius, spacing);
+    const capacity = bandCapacity(radius, spacing, stage);
     const take = Math.min(remaining, capacity);
     draft.push({ radius, capacity, count: take });
     remaining -= take;
@@ -176,13 +197,17 @@ export function packField(count, size, stage = ATLAS_SYSTEM.stage) {
 export function buildStarSystem(rows = [], options = {}) {
   const count = rows.length;
   const size = planetSizeFor(count);
-  const orbits = planBands(count, size);
+  // The stage the learner actually has. Orbits and the packed field are both
+  // measured against it, so a phone gets fewer worlds per system — never
+  // smaller targets.
+  const stage = options.stage || ATLAS_SYSTEM.stage;
+  const orbits = planBands(count, size, stage);
 
   // A ring is only readable while its neighbours are clear of each other. Past
   // four rings, or when the radial gap closes, the system packs instead.
   const radialGapPx = orbits.length > 1
     ? (orbits[1].rNorm - orbits[0].rNorm) * ATLAS_SYSTEM.stageRadius *
-      (ATLAS_SYSTEM.stage.height / 100)
+      (stage.height / 100)
     : Infinity;
   const packed = orbits.length > ATLAS_SYSTEM.maxOrbits || radialGapPx < size;
 
@@ -191,7 +216,7 @@ export function buildStarSystem(rows = [], options = {}) {
   let index = 0;
 
   if (packed) {
-    const field = packField(count, size, options.stage || ATLAS_SYSTEM.stage);
+    const field = packField(count, size, stage);
     const rowCount = field.length ? Math.max(...field.map((p) => p.row)) + 1 : 0;
     const rowOf = new Map();
     field.forEach((p) => {
@@ -238,7 +263,7 @@ export function buildStarSystem(rows = [], options = {}) {
   } else {
     orbits.forEach((band) => {
       const take = rows.slice(index, index + band.count);
-      const angles = arcAngles(take.length, band.rNorm);
+      const angles = arcAngles(take.length, band.rNorm, stage);
       const a = ATLAS_SYSTEM.stageRadius * band.rNorm;
       const b = a * ATLAS_SYSTEM.squashY;
 

@@ -49,6 +49,7 @@ export default function JourneyOverview({
   themeId,
   layoutCount,
   initialSelectedKey,
+  initialMode,
   onSelectionChange,
   onOpenChapter,
 }) {
@@ -73,7 +74,15 @@ export default function JourneyOverview({
       ? wanted
       : derived.recommendedKey || firstKey;
   });
-  const [mode, setMode] = useState(() => (compactViewport() ? "list" : "world"));
+  // A caller may ask for the world explicitly — the Design Lab does, so the
+  // World view can be validated on a phone without depending on a tap.
+  const [mode, setMode] = useState(() =>
+    initialMode === "world" || initialMode === "list"
+      ? initialMode
+      : compactViewport()
+        ? "list"
+        : "world"
+  );
   const [artworkFailed, setArtworkFailed] = useState(false);
   const [portal, setPortal] = useState(null);
   // The camera push toward a chosen destination. Only the migrated theme travels;

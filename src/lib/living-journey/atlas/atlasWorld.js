@@ -52,11 +52,15 @@ function progressOf(chunk) {
 export function buildAtlasWorld(rows = [], options = {}) {
   const stage = options.stage;
   const size = planetSizeFor(rows.length);
-  const capacity = capacityFor(stage, size);
+  // An unmeasured stage never introduces a navigation level: the single system
+  // is shown until the container has actually been measured, so a phone never
+  // flashes through a sector screen on its way to one.
+  const measured = !!(stage && stage.width > 0 && stage.height > 0);
+  const capacity = measured ? capacityFor(stage, size) : Infinity;
   const recommendedKey = options.recommendedKey || null;
 
   // Fits: the presentation the learner already knows, unchanged.
-  if (rows.length <= capacity) {
+  if (!measured || rows.length <= capacity) {
     return {
       mode: "single",
       capacity,
