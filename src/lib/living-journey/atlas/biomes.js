@@ -64,6 +64,7 @@ export const BIOMES = {
     clouds: { coverage: 0.56, opacity: 0.54, scale: 1.15 },
     lighting: { azimuth: -0.44, elevation: 0.46, ambient: 0.11, key: 0.88 },
     roughness: 0.3,
+    grade: { contrast: 1.14 },
     detail: { relief: 0.2, grain: 0.04, grainScale: 1.1, continents: 1.55 },
   },
 
@@ -108,6 +109,9 @@ export const BIOMES = {
     clouds: { coverage: 0.5, opacity: 0.44, scale: 1.25 },
     lighting: { azimuth: -0.4, elevation: 0.36, ambient: 0.16, key: 0.78 },
     roughness: 0.22,
+    // Ice and open water sit within a few percent of each other in value; a
+    // contrast grade is what separates them at orbital distance.
+    grade: { contrast: 1.2 },
     detail: { relief: 0.26, grain: 0.05, grainScale: 1.2, continents: 1.8 },
   },
 

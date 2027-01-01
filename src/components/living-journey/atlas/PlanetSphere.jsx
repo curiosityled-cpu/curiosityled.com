@@ -78,6 +78,7 @@ export default function PlanetSphere({
 
   const status = planet.status || "available";
   const ring = STATUS_RING[status] || STATUS_RING.available;
+  const air = planet.identity?.atmosphere || "#8fb4ff";
   const description = `${planet.label}. ${STATUS_TEXT[status] || ""}${
     planet.missionCount ? `. ${planet.missionCount} activities.` : ". No activities."
   }${planet.locked ? " Locked: select to read the requirement." : ""}`;
@@ -110,6 +111,18 @@ export default function PlanetSphere({
         {flash && (
           <span aria-hidden="true" className="lj-flash absolute inset-0 rounded-full bg-white/30" />
         )}
+        {/* The world's own atmosphere, seen edge-on: a rim of scattered light
+            that gives the body depth without touching its terrain. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute rounded-full"
+          style={{
+            width: size * 1.46,
+            height: size * 1.46,
+            background: `radial-gradient(circle, ${air}00 40%, ${air}4d 54%, transparent 74%)`,
+            filter: "blur(2px)",
+          }}
+        />
         <span
           className={cn(
             "relative block rounded-full ring-1 ring-inset transition-transform duration-300",
@@ -124,6 +137,17 @@ export default function PlanetSphere({
             height={size * 2}
             className="block h-full w-full rounded-full"
             aria-hidden="true"
+          />
+          {/* Key from the upper left, shadow falling to the lower right — the
+              same light every settlement on the surface stands in. */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-full"
+            style={{
+              background:
+                "radial-gradient(circle at 31% 27%, rgba(255,255,255,0.18), transparent 54%)," +
+                "radial-gradient(circle at 72% 80%, rgba(0,0,0,0.24), transparent 62%)",
+            }}
           />
         </span>
 

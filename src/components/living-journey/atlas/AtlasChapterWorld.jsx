@@ -6,7 +6,8 @@ import AtlasBreadcrumb from "./AtlasBreadcrumb";
 import SettlementMark from "./SettlementMark";
 import { approachCanvas, surfaceUrl } from "@/lib/living-journey/atlas/planetRender";
 import { structureSizeForZoom } from "@/lib/living-journey/atlas/settlements";
-import { preloadSettlementArt, shadowToneFor } from "@/lib/living-journey/atlas/settlementAssets";
+import { preloadSettlementArt, rimToneFor, shadowToneFor } from "@/lib/living-journey/atlas/settlementAssets";
+import useAtlasMaterials from "@/hooks/useAtlasMaterials";
 import { missionState, nextMission } from "@/lib/living-journey/progress";
 
 /**
@@ -35,8 +36,14 @@ export default function AtlasChapterWorld({
   const reduceMotion = useReducedMotion();
   const sphereRef = useRef(null);
   // The map is drawn once per world and cached; it is the same terrain the
-  // distant sphere and the approach body were projected from.
-  const surfaceImage = useMemo(() => surfaceUrl(plan.identity, 1120), [plan.identity]);
+  // distant sphere and the approach body were projected from. The material tick
+  // re-draws it the moment the world's albedo finishes decoding — procedurally
+  // first, never waiting on a texture.
+  const materialTick = useAtlasMaterials([plan.identity.biomeId]);
+  const surfaceImage = useMemo(
+    () => surfaceUrl(plan.identity, 1280),
+    [plan.identity, materialTick]
+  );
 
   // Six sprites, warmed once, so a district never paints before its buildings.
   useEffect(() => {
@@ -118,6 +125,7 @@ export default function AtlasChapterWorld({
   // world's own terrain.
   const structureSize = district?.structureSize || structureSizeForZoom(zoom);
   const shadowTone = shadowToneFor(plan.identity.biome);
+  const rimTone = rimToneFor(plan.identity.biome);
 
   // A phone draws the same map in a third of the width, so the architecture is
   // measured against the box it is actually drawn in rather than a desktop one.
@@ -239,6 +247,7 @@ export default function AtlasChapterWorld({
               selected={selectedZoneId === destination.id}
               size={displaySize}
               shadowTone={shadowTone}
+              rimTone={rimTone}
               onActivate={activate}
             />
           ))}
@@ -246,6 +255,19 @@ export default function AtlasChapterWorld({
 
         {descending && (
           <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+            {/* The body's own atmosphere, spilling past its edge. */}
+            <span
+              aria-hidden="true"
+              className="absolute rounded-full"
+              style={{
+                width: 600,
+                height: 600,
+                background: `radial-gradient(circle, ${plan.identity.atmosphere}55 0%, ${plan.identity.atmosphere}22 46%, transparent 70%)`,
+                filter: "blur(14px)",
+                opacity: descendStyle.opacity,
+                transition: "opacity 820ms ease-out",
+              }}
+            />
             <canvas
               ref={sphereRef}
               aria-hidden="true"

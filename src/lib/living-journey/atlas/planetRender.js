@@ -8,11 +8,20 @@
  *   sphere    96–160   lit disc, cloud bands, atmospheric rim
  *   approach  320–480  the same projection at four times the samples, with relief
  *                      shading, a specular sheen and a real cloud layer
- *   surface   1120     the geographic map, relief-shaded with coastlines
+ *   surface   1280     the geographic map, relief-shaded with coastlines
  *
  * The approach body is therefore not a magnified thumbnail: it is a genuinely
  * higher-resolution render of the same world, so coastlines and mountain ranges
  * survive the transition instead of being replaced by an unrelated picture.
+ *
+ * Surface detail comes from three things, in this order of importance:
+ *
+ *   1. the height field — it decides where land is, how high it stands and which
+ *      way every slope faces;
+ *   2. the biome ramp — it decides what colour that geography is;
+ *   3. the hosted albedo tile — it adds the fine grain neither of the first two
+ *      can invent, sampled in planetary coordinates and normalised by the tile's
+ *      own measured brightness so no world is darkened by its artwork.
  *
  * Everything is cached per world and per tier, and every cache is bounded, so a
  * hundred-chapter journey never holds a hundred full-resolution surfaces.
@@ -20,6 +29,8 @@
 
 import { clamp01, lerp, smoothstep } from "./noise";
 import { colorAt, fieldAt, FIELD, fieldFor } from "./planetIdentity";
+import { materialLod, materialPixels, sampleDetail } from "./materials";
+import { KEY_LIGHT, specular } from "./lighting";
 
 const tableCache = new Map();
 const discCache = new Map();
@@ -30,7 +41,7 @@ const TABLE = { width: 176, height: 88 };
 const DETAIL_TABLE = { width: 352, height: 176 };
 
 /** Bounded caches: large journeys stay inside a predictable memory budget. */
-const LIMITS = { table: 120, disc: 120, surface: 24, url: 24 };
+const LIMITS = { table: 90, disc: 90, surface: 8, url: 10 };
 
 function bound(cache, limit) {
   if (cache.size <= limit) return;
@@ -41,6 +52,38 @@ function bound(cache, limit) {
     removed += 1;
     if (removed >= excess) break;
   }
+}
+
+/**
+ * A fast bilinear reader over a world's cached field.
+ *
+ * `fieldAt` is the shared accessor and stays that way, but it looks its record up
+ * by key on every call — which a million-pixel render cannot afford. This binds
+ * the record once and reads the typed array directly. Longitude wraps, because
+ * the field is generated from periodic noise and the map's seam must be as
+ * continuous as the sphere's.
+ */
+function fieldReader(identity) {
+  const { width: fw, height: fh, field } = fieldFor(identity);
+  const fw1 = fw - 1;
+  const fh1 = fh - 1;
+  return (u, v) => {
+    const fu = u - Math.floor(u);
+    const fv = v < 0 ? 0 : v > 1 ? 1 : v;
+    const fx = fu * fw1;
+    const fy = fv * fh1;
+    const x0 = fx | 0;
+    const y0 = fy | 0;
+    const x1 = x0 < fw1 ? x0 + 1 : 0;
+    const y1 = y0 < fh1 ? y0 + 1 : fh1;
+    const ax = fx - x0;
+    const ay = fy - y0;
+    const a = field[y0 * fw + x0];
+    const b = field[y0 * fw + x1];
+    const c = field[y1 * fw + x0];
+    const d = field[y1 * fw + x1];
+    return a + (b - a) * ax + (c - a) * ay + (a - b - c + d) * ax * ay;
+  };
 }
 
 /** An equirectangular colour table, sampled by the disc projections. */
@@ -105,11 +148,44 @@ const hexToRgb = (hex) => {
 };
 
 /**
+ * Layered weather, as a coverage value.
+ *
+ * Three bands at different frequencies, each with its own threshold, so a world
+ * has broad systems with wisps over them rather than one sine pattern stretched
+ * across the globe. The result is lit by the same terminator as the ground, which
+ * is what makes a cloud read as being *above* the surface rather than painted on.
+ */
+function cloudCover(identity, u, v, lambert) {
+  const clouds = identity.clouds || { coverage: 0.4, opacity: 0.5, scale: 1 };
+  const s = clouds.scale || 1;
+  const rot = identity.rotation;
+
+  const systems =
+    Math.sin(u * Math.PI * 2 * 2.4 * s + rot) * 0.5 +
+    Math.sin(v * Math.PI * 4.1 * s - rot * 0.6) * 0.3 +
+    Math.sin((u + v) * Math.PI * 6.2 * s) * 0.2;
+
+  const wisps =
+    Math.sin(u * Math.PI * 2 * 6.1 * s - rot * 1.7) * 0.34 +
+    Math.sin(v * Math.PI * 9.4 * s + rot * 0.9) * 0.26 +
+    Math.sin((u * 1.4 + v * 2.6) * Math.PI * 7.7 * s) * 0.18;
+
+  const cut = 1 - clouds.coverage;
+  const broad = smoothstep(cut, 1, systems * 0.5 + 0.5);
+  const fine = smoothstep(cut + 0.16, 1, wisps * 0.5 + 0.5);
+
+  // A drifting offset in latitude gives the two layers parallax, so they read as
+  // separate altitudes instead of one texture.
+  const stack = broad * 0.78 + fine * 0.34;
+  return clamp01(stack) * (0.45 + 0.55 * lambert);
+}
+
+/**
  * One disc projection, shared by the sphere and the approach body.
  *
  * `detail` turns on the extra work only the approach level can afford: relief
- * shading from the field gradient, a specular sheen on water and ice, and a
- * cloud layer with real coverage.
+ * shading from the field gradient, a specular sheen on water and ice, and the
+ * full layered cloud stack.
  */
 function renderDisc(identity, size, options = {}) {
   const { detail = false } = options;
@@ -126,8 +202,13 @@ function renderDisc(identity, size, options = {}) {
   const lighting = identity.lighting || { azimuth: -0.46, elevation: 0.4, ambient: 0.1, key: 0.86 };
   const clouds = identity.clouds || { coverage: 0.4, opacity: 0.5, scale: 1 };
   const roughness = identity.roughness ?? 0.5;
-  const specular = identity.waterSpecular ?? 0.3;
+  const waterSpecular = identity.waterSpecular ?? 0.3;
   const seaLevel = identity.seaLevel;
+  const contrast = identity.biome?.grade?.contrast ?? 1;
+
+  const material = materialPixels(identity.biomeId);
+  const lod = materialLod(detail ? "approach" : "sphere");
+  const phase = (identity.rotation / (Math.PI * 2)) % 1;
 
   // Light from the biome's own key direction, slightly in front of the planet.
   const L = [lighting.azimuth, lighting.elevation, 0.8];
@@ -144,10 +225,8 @@ function renderDisc(identity, size, options = {}) {
   const radius = size / 2 - 0.5;
   const centre = size / 2;
   const fieldStep = 1 / FIELD.width;
-  // Cloud bands: a slow lattice in world space, so the same weather appears on
-  // the sphere and again on the surface map.
-  const cloudScale = clouds.scale || 1;
-  const cloudCut = 1 - clouds.coverage;
+  const read = fieldReader(identity);
+  const cloudStrength = detail ? clouds.opacity : clouds.opacity * 0.6;
 
   for (let py = 0; py < size; py += 1) {
     const dy = (py + 0.5 - centre) / radius;
@@ -160,6 +239,7 @@ function renderDisc(identity, size, options = {}) {
         continue;
       }
 
+      const radial = Math.sqrt(d2);
       const nz = Math.sqrt(Math.max(0, 1 - d2));
       const cx = dx;
       const cy = -dy;
@@ -176,19 +256,29 @@ function renderDisc(identity, size, options = {}) {
       const u = lon / (Math.PI * 2) + 0.5;
       const v = 0.5 - lat / Math.PI;
 
+      const height = read(u, v);
       const base = sampleTable(table, u, v);
       const lambert = Math.max(0, cx * lx + cy * ly + cz * lz);
 
       let shade = lighting.ambient + lighting.key * Math.pow(lambert, 0.85);
 
+      // The same albedo the surface will show, at this level's own grain.
+      let matDetail = 0;
+      if (material) {
+        const land = smoothstep(seaLevel, seaLevel + 0.03, height);
+        if (land > 0) {
+          const polar = smoothstep(0.34, 0.5, Math.abs(v - 0.5));
+          matDetail = sampleDetail(material, u, v, lod.tiles, phase) * land * (1 - polar * 0.55);
+        }
+      }
+
       if (detail) {
         // Relief: the gradient of the same field, in world space, lit from the
         // key direction. This is what makes ranges read on the approach body.
-        const height = fieldAt(identity, u, v);
-        const left = fieldAt(identity, u - fieldStep, v);
-        const right = fieldAt(identity, u + fieldStep, v);
-        const up = fieldAt(identity, u, v - fieldStep);
-        const down = fieldAt(identity, u, v + fieldStep);
+        const left = read(u - fieldStep, v);
+        const right = read(u + fieldStep, v);
+        const up = read(u, v - fieldStep);
+        const down = read(u, v + fieldStep);
         const slopeX = (right - left) * 9;
         const slopeY = (down - up) * 9;
         const relief = 1 - slopeX * 0.34 + slopeY * 0.34;
@@ -197,7 +287,7 @@ function renderDisc(identity, size, options = {}) {
         // Specular sheen on open water and ice: roughness decides how tight.
         if (height < seaLevel) {
           const glint = Math.pow(Math.max(0, lambert), 8 + roughness * 26);
-          shade += glint * specular * (1 - roughness) * 1.6;
+          shade += glint * waterSpecular * (1 - roughness) * 1.6;
         }
       }
 
@@ -207,27 +297,43 @@ function renderDisc(identity, size, options = {}) {
       let g = base[1] * shade * limb;
       let b = base[2] * shade * limb;
 
-      // Cloud layer: latitude bands drifting with the planet's own rotation.
-      const cloudStrength = detail ? clouds.opacity : clouds.opacity * 0.6;
+      if (matDetail !== 0) {
+        const k = 1 + matDetail * lod.alpha;
+        r *= k;
+        g *= k;
+        b *= k;
+      }
+
+      // Weather: layered, lit by the same terminator, thicker toward the limb
+      // where the line of sight passes through more of it.
       if (cloudStrength > 0) {
-        const cl =
-          Math.sin(u * Math.PI * 2 * 2.4 * cloudScale + identity.rotation) * 0.5 +
-          Math.sin(v * Math.PI * 4.1 * cloudScale - identity.rotation * 0.6) * 0.34 +
-          Math.sin((u + v) * Math.PI * 6.2 * cloudScale) * 0.16;
-        const cover = smoothstep(cloudCut, 1, cl * 0.5 + 0.5);
-        const lit = cover * cloudStrength * (0.4 + 0.6 * lambert);
+        const depth = 0.78 + 0.34 * radial;
+        const lit = clamp01(cloudCover(identity, u, v, lambert)) * cloudStrength * depth;
         r = lerp(r, 246, lit);
         g = lerp(g, 248, lit);
         b = lerp(b, 252, lit);
       }
 
-      // Atmosphere: a rim glow that also softens the lit edge.
-      const rim = smoothstep(0.72, 1, Math.sqrt(d2));
+      // Atmosphere: haze that deepens toward the limb, then a limb glow — the
+      // band of scattered light at the very edge of the disc.
+      const haze = smoothstep(0.74, 1, radial) * identity.atmosphereStrength * 0.3;
+      if (haze > 0) {
+        r = lerp(r, air[0], haze);
+        g = lerp(g, air[1], haze);
+        b = lerp(b, air[2], haze);
+      }
+      const rim = smoothstep(0.94, 1, radial);
       if (rim > 0) {
-        const strength = rim * identity.atmosphereStrength * (0.45 + 0.55 * lambert);
-        r = lerp(r, air[0], strength * 0.8);
-        g = lerp(g, air[1], strength * 0.8);
-        b = lerp(b, air[2], strength * 0.8);
+        const strength = rim * identity.atmosphereStrength * (0.4 + 0.6 * lambert);
+        r = lerp(r, lerp(air[0], 255, 0.45), strength);
+        g = lerp(g, lerp(air[1], 255, 0.45), strength);
+        b = lerp(b, lerp(air[2], 255, 0.45), strength);
+      }
+
+      if (contrast !== 1) {
+        r = (r - 128) * contrast + 128;
+        g = (g - 128) * contrast + 128;
+        b = (b - 128) * contrast + 128;
       }
 
       image.data[index] = r;
@@ -247,7 +353,7 @@ function renderDisc(identity, size, options = {}) {
  */
 export function sphereCanvas(identity, size = 128) {
   const tier = Math.max(72, Math.min(176, Math.round(size)));
-  const key = `${identity.id}:s:${tier}`;
+  const key = `${identity.id}:s:${tier}:${materialPixels(identity.biomeId) ? "m" : "p"}`;
   const hit = discCache.get(key);
   if (hit) return hit;
 
@@ -265,7 +371,7 @@ export function sphereCanvas(identity, size = 128) {
  */
 export function approachCanvas(identity, size = 420) {
   const tier = Math.max(240, Math.min(520, Math.round(size)));
-  const key = `${identity.id}:a:${tier}`;
+  const key = `${identity.id}:a:${tier}:${materialPixels(identity.biomeId) ? "m" : "p"}`;
   const hit = discCache.get(key);
   if (hit) return hit;
 
@@ -280,9 +386,10 @@ export function approachCanvas(identity, size = 420) {
  * Level 3 — the geographic surface: the same field, shaded by relief, with
  * coastlines and the biome's own water sheen.
  */
-export function surfaceCanvas(identity, width = 1120) {
+export function surfaceCanvas(identity, width = 1280) {
   const w = Math.min(1280, Math.max(480, Math.round(width)));
-  const key = `${identity.id}:surface:${w}`;
+  const material = materialPixels(identity.biomeId);
+  const key = `${identity.id}:surface:${w}:${material ? "m" : "p"}`;
   const hit = surfaceCache.get(key);
   if (hit) return hit;
   if (typeof document === "undefined") return null;
@@ -296,49 +403,71 @@ export function surfaceCanvas(identity, width = 1120) {
   const image = ctx.createImageData(w, h);
 
   const air = hexToRgb(identity.atmosphere);
-  const { width: fw, height: fh } = fieldFor(identity);
-  const stepX = 1 / fw;
-  const stepY = 1 / fh;
+  const read = fieldReader(identity);
+  const stepX = 1 / FIELD.width;
+  const stepY = 1 / FIELD.height;
   const roughness = identity.roughness ?? 0.5;
-  const specular = identity.waterSpecular ?? 0.3;
+  const waterSpecular = identity.waterSpecular ?? 0.3;
   const lighting = identity.lighting || { ambient: 0.1 };
+  const contrast = identity.biome?.grade?.contrast ?? 1;
+  const cloudiness = identity.cloudiness ?? 0.4;
+  const lod = materialLod("surface");
+  const phase = (identity.rotation / (Math.PI * 2)) % 1;
 
   for (let py = 0; py < h; py += 1) {
     const v = (py + 0.5) / h;
     for (let px = 0; px < w; px += 1) {
       const u = (px + 0.5) / w;
-      const height = fieldAt(identity, u, v);
+      const height = read(u, v);
+      // Evaluated per pixel rather than read from the table: the ramp is what
+      // draws the coastline, and an upscaled table rounds that edge off.
       const base = colorAt(identity, u, v, height);
 
-      // Relief: the gradient of the same field, lit from the north west.
-      const left = fieldAt(identity, u - stepX, v);
-      const right = fieldAt(identity, u + stepX, v);
-      const up = fieldAt(identity, u, v - stepY);
-      const down = fieldAt(identity, u, v + stepY);
-      const slopeX = (right - left) * 6;
-      const slopeY = (down - up) * 6;
-      let shade = Math.max(0.72, Math.min(1.3, 1 - slopeX * 0.5 + slopeY * 0.5));
+      // Relief: the gradient of the same field, turned into a normal and lit by
+      // the shared key, so a slope faces the same sun the settlements do.
+      const gx = (read(u + stepX, v) - read(u - stepX, v)) * 26;
+      const gy = (read(u, v + stepY) - read(u, v - stepY)) * 26;
+      const nx = -gx * 0.55;
+      const ny = -gy * 0.55;
+      const inv = 1 / Math.sqrt(nx * nx + ny * ny + 1);
+      const facing = (nx * KEY_LIGHT.x + ny * KEY_LIGHT.y + KEY_LIGHT.z) * inv;
+      let shade = 0.72 + 0.46 * (0.06 + 0.94 * Math.max(0, facing));
 
-      // Water sheen: a broad highlight that follows the same slope, so seas read
-      // as surfaces rather than as flat paint.
-      if (height < identity.seaLevel) {
-        const sheen = Math.max(0, 1 - Math.abs(slopeX) * 3) * specular * (1 - roughness);
-        shade += sheen * 0.5;
+      const isWater = height < identity.seaLevel;
+      if (isWater) {
+        // Seas are flat: their normal is the surface itself, so the highlight is
+        // a single broad glint rather than a per-slope sparkle.
+        const flat = { x: 0, y: 0, z: 1 };
+        shade += specular(flat, roughness, waterSpecular) * 1.15;
       }
 
       // Coastline: a thin darker line right at the water's edge.
       const coast = smoothstep(0.02, 0, Math.abs(height - identity.seaLevel));
 
-      // A light veil of cloud, kept low so the geography stays legible.
-      const cloud =
-        Math.sin(u * 9.1 + identity.rotation) * 0.5 +
-        Math.sin(v * 7.3 + (identity.seed % 7)) * 0.5;
-      const veil = Math.max(0, cloud) * identity.cloudiness * 0.14;
+      // The hosted albedo, sampled in planetary coordinates and confined to land.
+      let matDetail = 0;
+      if (material && !isWater) {
+        const land = smoothstep(identity.seaLevel, identity.seaLevel + 0.02, height);
+        // Detail thins toward the poles, where an equirectangular tile is
+        // stretched and would otherwise smear into streaks.
+        const polar = smoothstep(0.36, 0.5, Math.abs(v - 0.5));
+        matDetail = sampleDetail(material, u, v, lod.tiles, phase) * land * (1 - polar * 0.5);
+      }
+
+      // A light veil of weather, kept low so the geography stays legible.
+      const veil = Math.max(0, Math.sin(u * 9.1 + v * 5.3 + identity.rotation)) * cloudiness * 0.11;
 
       const index = (py * w + px) * 4;
       let r = base[0] * shade;
       let g = base[1] * shade;
       let b = base[2] * shade;
+
+      if (matDetail !== 0) {
+        const k = 1 + matDetail * lod.alpha;
+        r *= k;
+        g *= k;
+        b *= k;
+      }
 
       r = lerp(r, 12, coast * 0.35);
       g = lerp(g, 22, coast * 0.35);
@@ -353,6 +482,12 @@ export function surfaceCanvas(identity, width = 1120) {
       r = lerp(r, air[0], top);
       g = lerp(g, air[1], top);
       b = lerp(b, air[2], top);
+
+      if (contrast !== 1) {
+        r = (r - 128) * contrast + 128;
+        g = (g - 128) * contrast + 128;
+        b = (b - 128) * contrast + 128;
+      }
 
       // Ambient floor keeps the darkest biome readable under the UI chrome.
       const floor = lighting.ambient || 0.08;
@@ -376,12 +511,12 @@ export function surfaceCanvas(identity, width = 1120) {
  * its frame exactly: `cover` cannot be defeated by a canvas's intrinsic size, and
  * the camera can scale the whole layer without the picture drifting off it.
  */
-export function surfaceUrl(identity, width = 1120) {
+export function surfaceUrl(identity, width = 1280) {
   const w = Math.min(1280, Math.max(480, Math.round(width)));
-  const key = `${identity.id}:url:${w}`;
+  const key = `${identity.id}:url:${w}:${materialPixels(identity.biomeId) ? "m" : "p"}`;
   if (urlCache.has(key)) return urlCache.get(key);
   const canvas = surfaceCanvas(identity, w);
-  const url = canvas ? canvas.toDataURL("image/jpeg", 0.9) : null;
+  const url = canvas ? canvas.toDataURL("image/jpeg", 0.92) : null;
   urlCache.set(key, url);
   bound(urlCache, LIMITS.url);
   return url;

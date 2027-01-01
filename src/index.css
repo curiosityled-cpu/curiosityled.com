@@ -953,10 +953,21 @@ h4.text-xs {
   animation: lj-flash 1.1s ease-out 1;
 }
 
+/* The primary star breathes very slowly: light that is alive, never a pulse that
+   competes with a destination marker. */
+@keyframes lj-star-breathe {
+  0%, 100% { opacity: 0.82; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.07); }
+}
+.lj-star-breathe {
+  animation: lj-star-breathe 7s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lj-flow,
   .lj-halo,
-  .lj-flash {
+  .lj-flash,
+  .lj-star-breathe {
     animation: none;
   }
 }

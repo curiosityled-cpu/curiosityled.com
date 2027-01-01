@@ -2,6 +2,7 @@ import React from "react";
 import { Check, Lock, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { artFor } from "@/lib/living-journey/atlas/settlementAssets";
+import { SHADOW_OFFSET } from "@/lib/living-journey/atlas/lighting";
 
 /**
  * A settlement, standing on the ground rather than pinned above it.
@@ -49,6 +50,7 @@ export default function SettlementMark({
   selected = false,
   size = 34,
   shadowTone = "rgba(0,0,0,0.52)",
+  rimTone = "rgba(226,240,255,0.34)",
   onActivate,
 }) {
   const tone = ACCENT[status] || ACCENT.available;
@@ -77,12 +79,14 @@ export default function SettlementMark({
       className="group absolute -translate-x-1/2 -translate-y-full rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white/85 focus-visible:ring-offset-2 focus-visible:ring-offset-black/50"
       style={{ left: `${destination.px}%`, top: `${destination.py}%`, width: hit, height: hit }}
     >
-      {/* Contact shadow — the building's own shadow on its own ground. */}
+      {/* Contact shadow — the building's own shadow, thrown to the lower right by
+          the same key light the terrain is shaded with. */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 -translate-x-1/2 translate-y-1/2 rounded-[50%]"
+        className="pointer-events-none absolute -translate-x-1/2 translate-y-1/2 rounded-[50%]"
         style={{
-          bottom: -padHeight / 2,
+          left: `calc(50% + ${Math.round(size * SHADOW_OFFSET.x)}px)`,
+          bottom: -padHeight / 2 - Math.round(size * SHADOW_OFFSET.y * 0.12),
           width: Math.round(padWidth * 1.25),
           height: Math.round(padHeight * 1.9),
           background: `radial-gradient(ellipse at center, ${shadowTone} 0%, transparent 72%)`,
@@ -137,8 +141,8 @@ export default function SettlementMark({
           filter: locked
             ? "grayscale(0.72) brightness(0.82)"
             : selected
-              ? "drop-shadow(0 0 7px rgba(143,180,255,0.85))"
-              : "drop-shadow(0 2px 3px rgba(0,0,0,0.45))",
+              ? `drop-shadow(0 0 7px rgba(143,180,255,0.85)) drop-shadow(0 0 1px ${rimTone})`
+              : `drop-shadow(0 2px 3px rgba(0,0,0,0.45)) drop-shadow(0 0 1px ${rimTone})`,
         }}
       />
 

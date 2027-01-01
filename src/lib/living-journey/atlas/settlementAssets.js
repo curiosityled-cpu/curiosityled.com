@@ -76,6 +76,21 @@ export function shadowToneFor(biome) {
 
 let preloaded = false;
 
+/**
+ * Terrain-aware contrast, so a structure never dissolves into its ground.
+ *
+ * A pale building on ice and the same building on basalt need opposite
+ * separation: a dark rim holds it against snow, a light rim against rock. The
+ * sprite itself is never altered — only the hairline drawn around it.
+ */
+export function rimToneFor(biome) {
+  const key = String(biome?.key || biome?.label || "").toLowerCase();
+  if (key.includes("glacial") || key.includes("ice") || key.includes("snow")) return "rgba(12,32,52,0.42)";
+  if (key.includes("desert") || key.includes("sand")) return "rgba(46,28,8,0.34)";
+  if (key.includes("terrestrial") || key.includes("olive")) return "rgba(10,26,16,0.34)";
+  return "rgba(226,240,255,0.34)";
+}
+
 /** Warm the six sprites once, so a district never paints before its buildings. */
 export function preloadSettlementArt() {
   if (preloaded || typeof window === "undefined") return;

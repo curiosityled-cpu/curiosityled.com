@@ -60,6 +60,8 @@ const FEATURES = [
 ];
 
 const fieldCache = new Map();
+let lastFieldKey = null;
+let lastField = null;
 
 /** The resolution the terrain is generated at, then sampled from. */
 export const FIELD = { width: 240, height: 135 };
@@ -189,7 +191,14 @@ export function fieldFor(identity) {
 
 /** Bilinear read of the cached field, in 0…1 surface coordinates. */
 export function fieldAt(identity, u, v) {
-  const { width, height, field } = fieldFor(identity);
+  // The record is looked up by key; a render calls this per pixel, so the last
+  // world is remembered rather than re-keyed on every read.
+  const key = `${identity.id}:${identity.seed}`;
+  if (key !== lastFieldKey) {
+    lastFieldKey = key;
+    lastField = fieldFor(identity);
+  }
+  const { width, height, field } = lastField;
   const fx = clamp01(u) * (width - 1);
   const fy = clamp01(v) * (height - 1);
   const x0 = Math.floor(fx);

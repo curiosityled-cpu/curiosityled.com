@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { Compass, Info, Minus, Plus, RotateCcw } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { preloadMaterials } from "@/lib/living-journey/atlas/materials";
 import JourneyMasthead from "@/components/living-journey/JourneyMasthead";
 import DestinationPanel from "@/components/living-journey/DestinationPanel";
 import OverviewList from "@/components/living-journey/OverviewList";
@@ -31,7 +33,13 @@ const LEGEND = [
   { status: "empty", label: "No activities", dot: "bg-amber-300" },
 ];
 
-/** A stable, sparse star field — decoration only, never a destination. */
+/**
+ * A stable, sparse star field — decoration only, never a destination.
+ *
+ * Two layers: a dense field of pinpricks and a handful of brighter stars with
+ * their own glow. Depth in a star field comes from that difference in scale, not
+ * from more dots.
+ */
 function useStarfield(seed = 7) {
   return useMemo(() => {
     let s = seed * 9301 + 49297;
@@ -39,12 +47,20 @@ function useStarfield(seed = 7) {
       s = (s * 9301 + 49297) % 233280;
       return s / 233280;
     };
-    return Array.from({ length: 110 }, () => ({
+    const stars = Array.from({ length: 150 }, () => ({
       x: next() * 100,
       y: next() * 100,
-      r: 0.5 + next() * 1.4,
-      o: 0.18 + next() * 0.62,
+      r: 0.4 + next() * 1.1,
+      o: 0.14 + next() * 0.5,
     }));
+    const bright = Array.from({ length: 26 }, () => ({
+      x: next() * 100,
+      y: next() * 100,
+      r: 1.2 + next() * 1.6,
+      o: 0.5 + next() * 0.45,
+      tint: next() > 0.72 ? "rgba(196,214,255," : next() > 0.4 ? "rgba(255,242,222," : "rgba(255,255,255,",
+    }));
+    return { stars, bright };
   }, [seed]);
 }
 
@@ -86,7 +102,7 @@ export default function AtlasJourneyOverview({
   const [travel, setTravel] = useState(null);
   const drag = useRef(null);
   const stageRef = useRef(null);
-  const stars = useStarfield(system.planets.length + 3);
+  const { stars, bright } = useStarfield(system.planets.length + 3);
 
   useEffect(() => {
     if (!rows.some((row) => row.chapter.key === selectedKey)) {
@@ -94,6 +110,15 @@ export default function AtlasJourneyOverview({
     }
   }, [rows, selectedKey, derived.recommendedKey, firstKey]);
 
+  // The likely next destination is warmed here, so descending into it never
+  // waits on a texture.
+  useEffect(() => {
+    const next = placed.find((planet) => planet.chapterKey === derived.recommendedKey);
+    if (next?.identity?.biomeId) preloadMaterials([next.identity.biomeId]);
+  }, [placed, derived.recommendedKey]);
+
+  const recommendedPlanet =
+    placed.find((planet) => planet.chapterKey === derived.recommendedKey) || null;
   const selected = placed.find((planet) => planet.chapterKey === selectedKey) || null;
   const selectedRow = selected?.row || rows.find((row) => row.chapter.key === selectedKey) || null;
   const isCurrent = !!selectedRow && selectedRow.chapter.key === derived.recommendedKey;
@@ -213,15 +238,18 @@ export default function AtlasJourneyOverview({
                 onPointerUp={onPointerUp}
                 onPointerCancel={onPointerUp}
               >
-                {/* Stellar background: a deterministic field, no animation loop. */}
+                {/* Stellar background: a deterministic field, no animation loop.
+                    Depth is built from scale — a galactic band, two nebulae and
+                    two star layers — rather than from more dots. */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0"
                   style={{
                     background:
-                      "radial-gradient(60% 55% at 22% 28%, rgba(58,86,168,0.20), transparent 70%)," +
-                      "radial-gradient(50% 50% at 78% 72%, rgba(120,64,150,0.16), transparent 70%)," +
-                      "radial-gradient(40% 40% at 50% 50%, rgba(255,238,206,0.06), transparent 70%)",
+                      "radial-gradient(76% 66% at 50% 50%, rgba(72,98,182,0.17), transparent 72%)," +
+                      "radial-gradient(52% 58% at 16% 20%, rgba(94,62,170,0.20), transparent 68%)," +
+                      "radial-gradient(58% 54% at 86% 80%, rgba(28,88,152,0.19), transparent 70%)," +
+                      "linear-gradient(116deg, transparent 32%, rgba(150,178,255,0.06) 46%, rgba(214,196,255,0.05) 53%, transparent 68%)",
                   }}
                 />
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0">
@@ -238,6 +266,21 @@ export default function AtlasJourneyOverview({
                       }}
                     />
                   ))}
+                  {bright.map((star, index) => (
+                    <span
+                      key={`b${index}`}
+                      className="absolute rounded-full"
+                      style={{
+                        left: `${star.x}%`,
+                        top: `${star.y}%`,
+                        width: star.r,
+                        height: star.r,
+                        opacity: star.o,
+                        background: `${star.tint}0.95)`,
+                        boxShadow: `0 0 ${star.r * 4}px ${star.tint}0.55)`,
+                      }}
+                    />
+                  ))}
                 </div>
 
                 <div
@@ -248,12 +291,84 @@ export default function AtlasJourneyOverview({
                     transition: reduceMotion ? "none" : "transform 440ms cubic-bezier(0.2,0.7,0.2,1)",
                   }}
                 >
+                  {/* The primary star. It is light, not a place: no ring, no
+                      glyph, no label and no pointer — nothing a learner could
+                      mistake for a destination, and it sits inside the closest
+                      orbit where no chapter is ever placed. */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-1/2 top-1/2"
+                  >
+                    <span
+                      className={cn(
+                        "absolute rounded-full",
+                        !reduceMotion && "lj-star-breathe"
+                      )}
+                      style={{
+                        left: -110,
+                        top: -110,
+                        width: 220,
+                        height: 220,
+                        background:
+                          "radial-gradient(circle, rgba(255,247,228,0.52) 0%, rgba(255,214,152,0.20) 26%, rgba(126,158,255,0.10) 50%, transparent 72%)",
+                        filter: "blur(5px)",
+                      }}
+                    />
+                    <span
+                      className="absolute rounded-full"
+                      style={{
+                        left: -17,
+                        top: -17,
+                        width: 34,
+                        height: 34,
+                        background:
+                          "radial-gradient(circle, #ffffff 0%, #fff6e0 38%, #ffd79a 68%, rgba(255,196,120,0.35) 100%)",
+                        boxShadow:
+                          "0 0 18px rgba(255,236,198,0.95), 0 0 42px rgba(255,208,140,0.55)",
+                      }}
+                    />
+                    <span
+                      className="absolute"
+                      style={{
+                        left: -104,
+                        top: -0.5,
+                        width: 208,
+                        height: 1.5,
+                        background:
+                          "linear-gradient(90deg, transparent, rgba(255,240,214,0.55), transparent)",
+                        filter: "blur(0.6px)",
+                      }}
+                    />
+                    <span
+                      className="absolute"
+                      style={{
+                        left: -0.5,
+                        top: -62,
+                        width: 1.5,
+                        height: 124,
+                        background:
+                          "linear-gradient(180deg, transparent, rgba(255,240,214,0.42), transparent)",
+                        filter: "blur(0.6px)",
+                      }}
+                    />
+                  </div>
+
                   <svg
                     viewBox="0 0 1600 900"
                     preserveAspectRatio="xMidYMid meet"
                     className="absolute inset-0 h-full w-full"
                     aria-hidden="true"
                   >
+                    <defs>
+                      <filter id="lj-route-glow" x="-40%" y="-40%" width="180%" height="180%">
+                        <feGaussianBlur stdDeviation="4" result="blur" />
+                        <feMerge>
+                          <feMergeNode in="blur" />
+                          <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                      </filter>
+                    </defs>
+
                     {/* Orbits: the journey's structure, not decoration. */}
                     {system.bands.map((band) => (
                       <ellipse
@@ -279,16 +394,29 @@ export default function AtlasJourneyOverview({
                             : route.kind === "transfer"
                               ? { stroke: "rgba(255,255,255,0.22)", dash: "7 6", width: 1.2 }
                               : { stroke: "rgba(255,255,255,0.3)", dash: null, width: 1.4 };
+                      // The leg the learner is actually on is the one lit leg.
+                      const isNextLeg = recommendedPlanet && route.to === recommendedPlanet.id;
                       return (
-                        <path
-                          key={`${route.from}-${route.to}-${index}`}
-                          d={d}
-                          fill="none"
-                          stroke={style.stroke}
-                          strokeWidth={style.width}
-                          strokeDasharray={style.dash || undefined}
-                          strokeLinecap="round"
-                        />
+                        <g key={`${route.from}-${route.to}-${index}`}>
+                          {isNextLeg && (
+                            <path
+                              d={d}
+                              fill="none"
+                              stroke="rgba(143,180,255,0.55)"
+                              strokeWidth={2.6}
+                              strokeLinecap="round"
+                              filter="url(#lj-route-glow)"
+                            />
+                          )}
+                          <path
+                            d={d}
+                            fill="none"
+                            stroke={style.stroke}
+                            strokeWidth={style.width}
+                            strokeDasharray={style.dash || undefined}
+                            strokeLinecap="round"
+                          />
+                        </g>
                       );
                     })}
                   </svg>
