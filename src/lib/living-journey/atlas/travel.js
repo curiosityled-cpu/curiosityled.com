@@ -52,6 +52,33 @@
  */
 export const SPATIAL_VERSION = 3;
 
+/**
+ * Global version vs. per-journey pinning — the distinction that has to be settled
+ * before any of this reaches production.
+ *
+ * `SPATIAL_VERSION` is a **global** constant: it names the generator the app is
+ * currently running. That is the right tool for the Design Lab, where every world is
+ * synthetic and regenerating one costs nothing.
+ *
+ * It is not sufficient in production. A learner's planet is a place they have
+ * learned to navigate, and a global bump would silently redraw every existing world
+ * the moment the generator changes — moving settlements out from under them and
+ * invalidating whatever spatial memory they hold.
+ *
+ * Production therefore needs a **per-journey pin**: the version a journey was first
+ * materialised at, recorded on the journey and used to generate its world from then
+ * on, independent of the global constant. New journeys take the current global
+ * version; existing journeys keep theirs until deliberately migrated, and a migration
+ * becomes a visible, announced event rather than a side effect of a deploy.
+ * Settlement coordinates follow the pin; progression and eligibility are keyed on
+ * activity identity, never on position, so they are unaffected either way.
+ *
+ * G3R does **not** implement pinning. It is a documentation obligation carried
+ * forward: adding the field would be a production schema change, which this stage is
+ * not authorised to make. `SPATIAL_VERSION` stays at 3 and the geography it produces
+ * is unchanged from G3.
+ */
+
 /** The seven scales the Atlas can occupy, outermost first. */
 export const TRAVEL_STAGES = [
   "star",
@@ -75,7 +102,10 @@ export const TRAVEL_MS = {
   planet: 900,
   district: 420,
   settlement: 220,
-  reverse: 700,
+  // Departure is deliberately shorter than arrival. Going in, the eye is following
+  // a body it chose and the time buys the sense of arrival; coming out, the learner
+  // has already decided to leave and any extra beat is simply waiting.
+  reverse: 380,
   reduced: 0,
 };
 

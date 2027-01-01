@@ -103,20 +103,33 @@ export default function AtlasChapterWorld({
     return new URLSearchParams(window.location.search).get("labView") === "approach";
   }, []);
 
+  /**
+   * A planet the learner has already stood on is a place to come back to, not a
+   * place to fall into again. Its frame is remembered, so returning from an
+   * activity or from the Star System restores the exact camera instead of replaying
+   * a 900ms descent the learner has already watched.
+   */
+  const cameraKey = `camera:${plan.chapterKey}`;
+  const restoredCamera = useMemo(() => recall(cameraKey), [cameraKey]);
+  const [departing, setDeparting] = useState(false);
+  // Departure is a shorter beat than arrival, so the overlay runs at its own tempo.
+  const overlayMs = departing ? 380 : 820;
+
   // Descending: the approach body — a genuinely higher-resolution render of the
   // same world — grows and resolves into the surface beneath it. Reduced motion
-  // skips straight to the map.
-  const [descending, setDescending] = useState(!reduceMotion || holdApproach);
+  // skips straight to the map, and a restored visit has nothing to descend into.
+  const [descending, setDescending] = useState(
+    holdApproach || (!reduceMotion && !restoredCamera)
+  );
   const [descendStyle, setDescendStyle] = useState(
     holdApproach ? { transform: "scale(1)", opacity: 1 } : { transform: "scale(0.55)", opacity: 1 }
   );
 
   useEffect(() => {
-    if (!reduceMotion) {
-      setDescending(true);
-      setDescendStyle({ transform: "scale(0.55)", opacity: 1 });
-    }
-  }, [plan.chapterKey, reduceMotion]);
+    if (reduceMotion || restoredCamera) return;
+    setDescending(true);
+    setDescendStyle({ transform: "scale(0.55)", opacity: 1 });
+  }, [plan.chapterKey, reduceMotion, restoredCamera]);
 
   useEffect(() => {
     if (!descending) return undefined;
@@ -133,6 +146,9 @@ export default function AtlasChapterWorld({
       setDescendStyle({ transform: "scale(1)", opacity: 1 });
       return undefined;
     }
+    // Departure drives the same overlay backwards and owns its own timing, so it
+    // must never be auto-hidden by the arrival timer.
+    if (departing) return undefined;
     const raf = window.requestAnimationFrame(() =>
       setDescendStyle({ transform: "scale(3.1)", opacity: 0 })
     );
@@ -141,7 +157,7 @@ export default function AtlasChapterWorld({
       window.cancelAnimationFrame(raf);
       window.clearTimeout(timer);
     };
-  }, [descending, holdApproach, plan.identity]);
+  }, [descending, departing, holdApproach, plan.identity]);
 
   /**
    * The camera frames a district by scaling the map inside its own box, never by
@@ -182,8 +198,18 @@ export default function AtlasChapterWorld({
    * swapping pictures, so the geography under the camera is continuous by
    * construction: there is one field, and the camera slides across it.
    */
-  const { camera, travelTo, settle } = useTravelController({ reducedMotion: reduceMotion });
+  const { camera, travelling, travelTo, settle } = useTravelController({ reducedMotion: reduceMotion });
   const zoom = camera.zoom;
+
+  /**
+   * The material tick swaps the map for its textured version the moment the biome's
+   * albedo finishes decoding. Freezing that swap while the camera is moving keeps a
+   * texture arriving late from reading as the world changing underneath the learner
+   * mid-flight; it lands the instant travel settles.
+   */
+  const heldImage = useRef(surfaceImage);
+  if (!travelling) heldImage.current = surfaceImage;
+  const mapImage = travelling ? heldImage.current : surfaceImage;
 
   /**
    * First entry descends from the whole world into the landing region; every later
@@ -194,13 +220,20 @@ export default function AtlasChapterWorld({
   useEffect(() => {
     if (!district) return;
     const target = { u: district.x, v: district.y, zoom: districtZoom };
+    // Only a settled frame is worth remembering: restoring a mid-flight one would
+    // drop the learner somewhere they never chose to be.
+    const settleHere = () => remember(cameraKey, target);
     if (!entered.current) {
       entered.current = true;
+      if (restoredCamera) {
+        settle(restoredCamera);
+        return;
+      }
       settle({ u: district.x, v: district.y, zoom: 1 });
-      travelTo(target, "planet");
+      travelTo(target, "planet", settleHere);
       return;
     }
-    travelTo(target, "district");
+    travelTo(target, "district", settleHere);
     // District identity is the trigger; the frame is recomputed for it.
   }, [district?.id, plan.chapterKey, districtZoom]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -281,6 +314,47 @@ export default function AtlasChapterWorld({
     );
   };
 
+  /**
+   * Leaving the planet.
+   *
+   * The surface recedes and the approach body returns: the same two renders that
+   * carried the learner in, played the other way over a shorter beat. The Star
+   * System is entered only once the camera has arrived, so the swap is covered
+   * rather than cut. Reduced motion leaves immediately.
+   */
+  const depart = () => {
+    if (!onOverview) return;
+    if (reduceMotion || departing) {
+      onOverview();
+      return;
+    }
+    setDeparting(true);
+    setDescending(true);
+    setDescendStyle({ transform: "scale(3.1)", opacity: 0 });
+    travelTo({ u: camera.u, v: camera.v, zoom: 1 }, "reverse", () => onOverview());
+  };
+
+  useEffect(() => {
+    if (!departing) return undefined;
+    const raf = window.requestAnimationFrame(() =>
+      setDescendStyle({ transform: "scale(1)", opacity: 1 })
+    );
+    return () => window.cancelAnimationFrame(raf);
+  }, [departing]);
+
+  /**
+   * Returning to a planet puts keyboard focus back on the region control the learner
+   * was using, so the next Tab continues from where they left off instead of from the
+   * top of the page. A first visit deliberately does not steal focus.
+   */
+  const activeDistrictRef = useRef(null);
+  const focusRestored = useRef(false);
+  useEffect(() => {
+    if (focusRestored.current || !restoredCamera || !district) return;
+    focusRestored.current = true;
+    activeDistrictRef.current?.focus({ preventScroll: true });
+  }, [restoredCamera, district]);
+
   if (!district || destinations.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-border bg-card p-6">
@@ -298,7 +372,7 @@ export default function AtlasChapterWorld({
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <AtlasBreadcrumb
-          onRoot={onOverview}
+          onRoot={depart}
           segments={[
             { label: row.chapter.label },
             { label: district.label },
@@ -320,7 +394,7 @@ export default function AtlasChapterWorld({
           aria-hidden="true"
           className="absolute inset-0"
           style={{
-            backgroundImage: `url(${surfaceImage})`,
+            backgroundImage: `url(${mapImage})`,
             backgroundSize: `${zoom * 100}% ${zoom * 100}%`,
             backgroundPosition: `${posX}% ${posY}%`,
             backgroundRepeat: "no-repeat",
@@ -376,7 +450,7 @@ export default function AtlasChapterWorld({
                 background: `radial-gradient(circle, ${plan.identity.atmosphere}55 0%, ${plan.identity.atmosphere}22 46%, transparent 70%)`,
                 filter: "blur(14px)",
                 opacity: descendStyle.opacity,
-                transition: "opacity 820ms ease-out",
+                transition: `opacity ${overlayMs}ms ease-out`,
               }}
             />
             <canvas
@@ -386,7 +460,7 @@ export default function AtlasChapterWorld({
                 width: 460,
                 height: 460,
                 ...descendStyle,
-                transition: "transform 820ms cubic-bezier(0.2,0.7,0.2,1), opacity 820ms ease-out",
+                transition: `transform ${overlayMs}ms cubic-bezier(0.2,0.7,0.2,1), opacity ${overlayMs}ms ease-out`,
               }}
             />
           </div>
@@ -406,6 +480,7 @@ export default function AtlasChapterWorld({
                 key={item.id}
                 type="button"
                 onClick={() => setDistrictId(item.id)}
+                ref={item.id === district.id ? activeDistrictRef : null}
                 aria-pressed={item.id === district.id}
                 className={cn(
                   "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors",

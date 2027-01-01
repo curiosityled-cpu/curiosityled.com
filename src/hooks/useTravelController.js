@@ -28,6 +28,10 @@ export default function useTravelController({ reducedMotion = false } = {}) {
   // down every effect that depends on it.
   const cameraRef = useRef(camera);
   const frame = useRef(0);
+  // Every travel gets an identity. A frame or completion callback that no longer
+  // matches the current one is stale and must do nothing — this is what stops a
+  // superseded approach from opening the activity it was travelling toward.
+  const runId = useRef(0);
 
   const apply = useCallback((next) => {
     cameraRef.current = next;
@@ -35,6 +39,7 @@ export default function useTravelController({ reducedMotion = false } = {}) {
   }, []);
 
   const cancel = useCallback(() => {
+    runId.current += 1;
     if (frame.current) window.cancelAnimationFrame(frame.current);
     frame.current = 0;
     setTravelling(false);
@@ -73,9 +78,12 @@ export default function useTravelController({ reducedMotion = false } = {}) {
 
       const from = { ...cameraRef.current };
       const started = performance.now();
+      const id = runId.current;
       setTravelling(true);
 
       const tick = (now) => {
+        // Cancelled or superseded: drop this frame and never fire its callback.
+        if (id !== runId.current) return;
         const t = Math.min(1, (now - started) / ms);
         apply(cameraAt(from, to, t));
         if (t < 1) {
