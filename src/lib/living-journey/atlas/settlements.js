@@ -258,6 +258,39 @@ function zoomForRegion(region) {
   return clamp(0.56 / Math.max(width, height), 1.25, 3);
 }
 
+/** The box the placed structures occupy, in % of the surface. */
+function boundsOf(places) {
+  let minX = 100;
+  let maxX = 0;
+  let minY = 100;
+  let maxY = 0;
+  places.forEach((place) => {
+    if (place.x < minX) minX = place.x;
+    if (place.x > maxX) maxX = place.x;
+    if (place.y < minY) minY = place.y;
+    if (place.y > maxY) maxY = place.y;
+  });
+  return { minX, maxX, minY, maxY };
+}
+
+/** Breathing room left around the outermost structure, as a share of the surface. */
+const FRAME_PAD = 0.07;
+
+/**
+ * The closest camera that still holds a box of ground.
+ *
+ * A camera zoomed to `z` shows exactly `1/z` of the surface, so a box fits when
+ * `1/z` is at least its larger side. This is the rule that keeps every structure
+ * of a district on screen: framing on the *region's* extent let a camera close in
+ * on a district whose buildings sat at its edges, and a structure outside the
+ * frame is not a placement bug — it is an unreachable destination.
+ */
+function zoomForBounds(bounds) {
+  const width = Math.max(0.06, (bounds.maxX - bounds.minX) / 100) + FRAME_PAD * 2;
+  const height = Math.max(0.06, (bounds.maxY - bounds.minY) / 100) + FRAME_PAD * 2;
+  return clamp(1 / Math.max(width, height), 1, 3);
+}
+
 /** Build districts and destinations for a set of regions at one spacing. */
 function buildDistricts(identity, regions, list, perDistrict, gap, sizeScale = 1) {
   const districts = [];
@@ -270,16 +303,32 @@ function buildDistricts(identity, regions, list, perDistrict, gap, sizeScale = 1
     const region = regions[d];
     const slice = list.slice(cursor, cursor + perDistrict);
 
-    // The district's camera framing depends only on its own ground, so the size of
+    // The district is *planned* at the zoom its own ground affords, so the size of
     // the buildings it will draw is known before anything is placed in it.
-    const zoom = zoomForRegion(region);
+    const plannedZoom = zoomForRegion(region);
 
     // Large architecture needs more ground than small markers did. The district is
     // planned at whichever spacing is generous, so zooming in never crowds the
     // buildings together.
-    const districtGap = Math.max(gap, structureGapForZoom(zoom) * sizeScale);
+    const districtGap = Math.max(gap, structureGapForZoom(plannedZoom) * sizeScale);
     const places = placeInRegion(region, slice.length, districtGap);
     if (places.length === 0) continue;
+
+    /**
+     * Frame on the structures, not on the land they happen to sit in.
+     *
+     * A region can be far wider than the handful of places taken from it — a whole
+     * continent can hold four outposts in its corners — and a camera framed on the
+     * region's centre would then crop those outposts away. Framing on the places
+     * themselves puts the district's centre between its buildings and pulls back
+     * just far enough to hold them all.
+     *
+     * The zoom never exceeds the planning zoom, so the ground reserved for each
+     * building is always at least as large as the building drawn in it: pulling
+     * back can only ever shrink the architecture, never crowd it.
+     */
+    const frame = boundsOf(places);
+    const zoom = Math.min(plannedZoom, zoomForBounds(frame));
 
     const district = {
       id: `atlas-district:${identity.chapterKey}:${d}`,
@@ -287,8 +336,8 @@ function buildDistricts(identity, regions, list, perDistrict, gap, sizeScale = 1
         d >= identity.settlementNames.length ? ` ${Math.floor(d / identity.settlementNames.length) + 1}` : ""
       }`,
       index: d,
-      x: region.x,
-      y: region.y,
+      x: Math.round(((frame.minX + frame.maxX) / 2) * 10) / 10,
+      y: Math.round(((frame.minY + frame.maxY) / 2) * 10) / 10,
       zoom: Math.round(zoom * 100) / 100,
       /** The architecture this district draws, and the ground it was planned for. */
       structureSize: Math.round(structureSizeForZoom(zoom) * sizeScale),

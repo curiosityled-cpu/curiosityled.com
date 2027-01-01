@@ -19,6 +19,7 @@
 
 import { clamp01, fbm3, hashString, lerp, mulberry32, smoothstep } from "./noise";
 import { BIOMES, BIOME_IDS, biomeFor } from "./biomes";
+import { formationAt } from "./formations";
 
 /**
  * Palette profiles, derived from the biome library so there is exactly one place
@@ -63,8 +64,27 @@ const fieldCache = new Map();
 let lastFieldKey = null;
 let lastField = null;
 
-/** The resolution the terrain is generated at, then sampled from. */
-export const FIELD = { width: 240, height: 135 };
+/**
+ * The resolution the terrain is generated at, then sampled from.
+ *
+ * This number is the ceiling on how much geography a district close-up can show:
+ * the surface map is drawn by sampling this field, so a camera magnified three
+ * times sees each cell three times larger. At 240 × 135 a district read as a soft
+ * wash, because one cell covered roughly eleven screen pixels — the landforms
+ * were there, but coarser than the eye could resolve. 400 × 225 halves that,
+ * which is what makes a mesa edge and a crater rim legible at district scale
+ * while still costing a single build per world.
+ */
+export const FIELD = { width: 400, height: 225 };
+
+/** How many worlds' fields stay resident: current, neighbours, and a spare. */
+const MAX_FIELDS = 6;
+
+function boundFieldCache() {
+  while (fieldCache.size > MAX_FIELDS) {
+    fieldCache.delete(fieldCache.keys().next().value);
+  }
+}
 
 /**
  * A chapter's planetary identity. Pure and deterministic: the same key always
@@ -141,11 +161,28 @@ export function identityFor(chapterKey, options = {}) {
   };
 }
 
+/** Scratch record so the per-sample path allocates nothing. */
+const SAMPLE = { height: 0, cover: 0 };
+
 /**
- * The terrain height at a point on the sphere, as longitude/latitude in 0…1.
- * 0 is the deepest ocean floor, 1 the highest peak.
+ * One point of the world: how high it stands, and what grows or flowed there.
+ *
+ * Three layers, in this order:
+ *
+ *   1. **Continents** — a low-frequency field deciding where land exists at all,
+ *      so a world has a few large masses rather than noise everywhere.
+ *   2. **Relief** — layered on top, so a continent has structure instead of being
+ *      a flat shape.
+ *   3. **Formations** — named landforms from `formations.js` (ranges, mesas,
+ *      calderas, island chains, craters), weighted by how far inland the point is
+ *      so the coast the continents drew is preserved.
+ *
+ * `cover` is colour only: canopy or fresh basalt. It never enters the height, so
+ * a forest costs the terrain nothing and cannot move a settlement.
+ *
+ * Returns the shared scratch record — read it immediately, do not retain it.
  */
-export function heightAt(identity, u, v) {
+export function sampleWorld(identity, u, v) {
   const lon = u * Math.PI * 2;
   const lat = (0.5 - v) * Math.PI;
   const cosLat = Math.cos(lat);
@@ -154,23 +191,45 @@ export function heightAt(identity, u, v) {
   const pz = cosLat * Math.sin(lon);
   const s = identity.noiseScale;
   const continents = identity.detail?.continents || 1.7;
+  const weight = identity.detail?.relief ?? 0.24;
 
-  // Continents first: a low-frequency field decides where land exists at all, so
-  // a world has a few large masses rather than noise scattered everywhere. Relief
-  // is layered on top, so a continent has structure instead of being a flat shape.
   const masses = fbm3(identity.seed, px * continents, py * continents, pz * continents, 3, 0.5, 2);
   const relief = fbm3(identity.seed + 7717, px * s, py * s, pz * s, 4, 0.5, 2.03);
 
-  let h = masses * (1 - (identity.detail?.relief ?? 0.24)) + relief * (identity.detail?.relief ?? 0.24);
+  let h = masses * (1 - weight) + relief * weight;
 
   // A gentle equator-to-pole fall keeps poles colder and seas wider at the top.
   const polar = smoothstep(0.3, 0.5, Math.abs(v - 0.5));
   h -= polar * 0.06;
 
-  return clamp01(h);
+  // 0 at the waterline, 1 well inland. Landforms fade out across the shore band,
+  // which is what keeps a coastline where the continent field put it.
+  const shore = smoothstep(identity.seaLevel - 0.01, identity.seaLevel + 0.07, h);
+  const formed = formationAt(identity, px, py, pz, shore);
+  const amp = identity.detail?.formation ?? 0.7;
+
+  SAMPLE.height = clamp01(h + formed.relief * amp * (0.25 + 0.75 * shore));
+  SAMPLE.cover = formed.cover;
+  return SAMPLE;
 }
 
-/** The cached height field a view samples instead of recomputing per pixel. */
+/**
+ * The terrain height at a point on the sphere, as longitude/latitude in 0…1.
+ * 0 is the deepest ocean floor, 1 the highest peak.
+ */
+export function heightAt(identity, u, v) {
+  return sampleWorld(identity, u, v).height;
+}
+
+/**
+ * The cached height field a view samples instead of recomputing per pixel.
+ *
+ * Built once per world and then read by every level of detail — the sphere's
+ * colour table, the approach body, the surface map and the district close-up all
+ * draw the same geography from this one array, which is the reason a descent
+ * never changes the world underneath it. Bounded, so a long journey cannot hold
+ * every planet it has ever shown.
+ */
 export function fieldFor(identity) {
   const key = `${identity.id}:${identity.seed}`;
   const hit = fieldCache.get(key);
@@ -178,27 +237,40 @@ export function fieldFor(identity) {
 
   const { width, height } = FIELD;
   const field = new Float32Array(width * height);
+  const cover = new Float32Array(width * height);
   for (let y = 0; y < height; y += 1) {
     const v = (y + 0.5) / height;
+    const row = y * width;
     for (let x = 0; x < width; x += 1) {
-      field[y * width + x] = heightAt(identity, (x + 0.5) / width, v);
+      const sample = sampleWorld(identity, (x + 0.5) / width, v);
+      field[row + x] = sample.height;
+      cover[row + x] = sample.cover;
     }
   }
-  const record = { width, height, field };
+  const record = { width, height, field, cover };
   fieldCache.set(key, record);
+  boundFieldCache();
   return record;
 }
 
-/** Bilinear read of the cached field, in 0…1 surface coordinates. */
-export function fieldAt(identity, u, v) {
-  // The record is looked up by key; a render calls this per pixel, so the last
-  // world is remembered rather than re-keyed on every read.
+/**
+ * The record for this world, remembered between reads.
+ *
+ * A render calls the accessors below per pixel, so the last world is held rather
+ * than re-keyed on every read; a different world swaps it.
+ */
+function recordFor(identity) {
   const key = `${identity.id}:${identity.seed}`;
   if (key !== lastFieldKey) {
     lastFieldKey = key;
     lastField = fieldFor(identity);
   }
-  const { width, height, field } = lastField;
+  return lastField;
+}
+
+/** Bilinear read of a channel of the cached field, in 0…1 surface coordinates. */
+function bilinear(record, channel, u, v) {
+  const { width, height } = record;
   const fx = clamp01(u) * (width - 1);
   const fy = clamp01(v) * (height - 1);
   const x0 = Math.floor(fx);
@@ -207,11 +279,29 @@ export function fieldAt(identity, u, v) {
   const y1 = Math.min(height - 1, y0 + 1);
   const tx = fx - x0;
   const ty = fy - y0;
-  const a = field[y0 * width + x0];
-  const b = field[y0 * width + x1];
-  const c = field[y1 * width + x0];
-  const d = field[y1 * width + x1];
+  const a = channel[y0 * width + x0];
+  const b = channel[y0 * width + x1];
+  const c = channel[y1 * width + x0];
+  const d = channel[y1 * width + x1];
   return lerp(lerp(a, b, tx), lerp(c, d, tx), ty);
+}
+
+/** Bilinear read of the cached field's height, in 0…1 surface coordinates. */
+export function fieldAt(identity, u, v) {
+  const record = recordFor(identity);
+  return bilinear(record, record.field, u, v);
+}
+
+/**
+ * The colour-only cover at a point: +1 dense canopy, −1 fresh basalt, 0 neither.
+ *
+ * Kept out of the height field on purpose — vegetation and lava flows change what
+ * the ground *looks* like, not how high it stands, and a settlement's footing must
+ * not move because a forest grew beside it.
+ */
+export function coverAt(identity, u, v) {
+  const record = recordFor(identity);
+  return bilinear(record, record.cover, u, v);
 }
 
 export const isLand = (identity, u, v, margin = 0.015) =>
@@ -232,6 +322,10 @@ function rgbOf(hex) {
 }
 
 const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+
+/** The two colour-only covers. Vegetation reads green, fresh basalt reads cool-dark. */
+const CANOPY = [52, 96, 54];
+const BASALT = [30, 26, 26];
 
 /**
  * The fine surface grain of a biome. Deliberately a function of *world position*
@@ -275,6 +369,18 @@ export function colorAt(identity, u, v, height) {
   const extent = identity.iceExtent ?? 0.36;
   const polar = smoothstep(0.5 - extent, 0.5, Math.abs(v - 0.5));
   if (polar > 0) color = mix(color, rgbOf(p.ice), clamp01(polar * 1.15));
+
+  // Cover — forest canopy or fresh basalt — is a colour, not a height: it changes
+  // what the ground looks like without moving it. Confined to land so a dark
+  // canopy never bleeds into open water.
+  if (h >= sea) {
+    const cover = coverAt(identity, u, v);
+    if (cover > 0.02) {
+      color = mix(color, CANOPY, clamp01(cover) * 0.62);
+    } else if (cover < -0.02) {
+      color = mix(color, BASALT, clamp01(-cover) * 0.55);
+    }
+  }
 
   const grain = grainAt(identity, u, v);
   if (grain !== 0) {

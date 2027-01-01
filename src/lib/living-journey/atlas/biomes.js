@@ -42,7 +42,7 @@ export const BIOMES = {
     clouds: { coverage: 0.44, opacity: 0.5, scale: 1 },
     lighting: { azimuth: -0.46, elevation: 0.42, ambient: 0.1, key: 0.86 },
     roughness: 0.42,
-    detail: { relief: 0.24, grain: 0.05, grainScale: 1, continents: 1.7 },
+    detail: { relief: 0.24, grain: 0.05, grainScale: 1, continents: 1.7, formation: 0.72 },
   },
 
   oceanic: {
@@ -65,7 +65,7 @@ export const BIOMES = {
     lighting: { azimuth: -0.44, elevation: 0.46, ambient: 0.11, key: 0.88 },
     roughness: 0.3,
     grade: { contrast: 1.14 },
-    detail: { relief: 0.2, grain: 0.04, grainScale: 1.1, continents: 1.55 },
+    detail: { relief: 0.2, grain: 0.04, grainScale: 1.1, continents: 1.55, formation: 0.88 },
   },
 
   desert: {
@@ -87,7 +87,7 @@ export const BIOMES = {
     clouds: { coverage: 0.12, opacity: 0.34, scale: 0.85 },
     lighting: { azimuth: -0.52, elevation: 0.5, ambient: 0.12, key: 0.92 },
     roughness: 0.72,
-    detail: { relief: 0.18, grain: 0.09, grainScale: 1.5, continents: 1.9 },
+    detail: { relief: 0.18, grain: 0.09, grainScale: 1.5, continents: 1.9, formation: 0.82 },
   },
 
   glacial: {
@@ -112,7 +112,7 @@ export const BIOMES = {
     // Ice and open water sit within a few percent of each other in value; a
     // contrast grade is what separates them at orbital distance.
     grade: { contrast: 1.2 },
-    detail: { relief: 0.26, grain: 0.05, grainScale: 1.2, continents: 1.8 },
+    detail: { relief: 0.26, grain: 0.05, grainScale: 1.2, continents: 1.8, formation: 0.68 },
   },
 
   volcanic: {
@@ -134,7 +134,7 @@ export const BIOMES = {
     clouds: { coverage: 0.3, opacity: 0.56, scale: 0.9 },
     lighting: { azimuth: -0.5, elevation: 0.34, ambient: 0.09, key: 0.8 },
     roughness: 0.68,
-    detail: { relief: 0.32, grain: 0.07, grainScale: 1.65, continents: 1.6 },
+    detail: { relief: 0.32, grain: 0.07, grainScale: 1.65, continents: 1.6, formation: 0.86 },
   },
 
   rocky: {
@@ -156,7 +156,7 @@ export const BIOMES = {
     clouds: { coverage: 0.06, opacity: 0.3, scale: 0.7 },
     lighting: { azimuth: -0.58, elevation: 0.3, ambient: 0.06, key: 0.95 },
     roughness: 0.82,
-    detail: { relief: 0.3, grain: 0.1, grainScale: 1.85, continents: 2 },
+    detail: { relief: 0.3, grain: 0.1, grainScale: 1.85, continents: 2, formation: 0.92 },
   },
 };
 
