@@ -4,7 +4,8 @@ import { cn } from "@/lib/utils";
 import { clamp } from "@/lib/living-journey/spatial/geometry";
 import AtlasBreadcrumb from "./AtlasBreadcrumb";
 import SettlementMark from "./SettlementMark";
-import { approachCanvas, surfaceUrl } from "@/lib/living-journey/atlas/planetRender";
+import { approachCanvas } from "@/lib/living-journey/atlas/planetRender";
+import useSurfaceImage from "@/hooks/useSurfaceImage";
 import { structureSizeForZoom } from "@/lib/living-journey/atlas/settlements";
 import { recall, remember } from "@/lib/living-journey/atlas/travel";
 import useTravelController from "@/hooks/useTravelController";
@@ -42,10 +43,10 @@ export default function AtlasChapterWorld({
   // re-draws it the moment the world's albedo finishes decoding — procedurally
   // first, never waiting on a texture.
   const materialTick = useAtlasMaterials([plan.identity.biomeId]);
-  const surfaceImage = useMemo(
-    () => surfaceUrl(plan.identity, 1280),
-    [plan.identity, materialTick]
-  );
+  // Coarse first, full-resolution when the browser is idle — and complete at once
+  // when this world is already in the render cache, which is what repeat entry is.
+  const surface = useSurfaceImage(plan.identity, 1280, materialTick);
+  const surfaceImage = surface.url;
 
   // Six sprites, warmed once, so a district never paints before its buildings.
   useEffect(() => {

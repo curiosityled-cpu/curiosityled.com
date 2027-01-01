@@ -28,7 +28,15 @@
  */
 
 import { clamp01, lerp, smoothstep } from "./noise";
-import { colorAt, fieldAt, FIELD, fieldFor } from "./planetIdentity";
+import {
+  colorAt,
+  colorInto,
+  fieldAt,
+  FIELD,
+  fieldFor,
+  grainPlan,
+  grainSample,
+} from "./planetIdentity";
 import { materialLod, materialPixels, sampleDetail } from "./materials";
 import { KEY_LIGHT, specular } from "./lighting";
 
@@ -40,7 +48,25 @@ const urlCache = new Map();
 const TABLE = { width: 176, height: 88 };
 const DETAIL_TABLE = { width: 352, height: 176 };
 
-/** Bounded caches: large journeys stay inside a predictable memory budget. */
+/**
+ * Cache budgets.
+ *
+ * A journey of two hundred chapters must not hold two hundred full-resolution
+ * surfaces, so every cache is capped and every cap is expressed in the units the
+ * thing is made of — not an arbitrary number of entries:
+ *
+ *   table    90 entries × 176×88×3   ≈  4 MB   colour ramps, two per world
+ *   disc     90 entries × up to 520² × 4 ≈ 97 MB worst case, usually far less
+ *   surface   8 entries × 1280×720×4 ≈ 29 MB   full geographic maps
+ *   url      10 strings, JPEG at 0.92          the surfaces as data URLs
+ *   normal    8 entries × 176×88×4×2 ≈  1 MB   relief gradients
+ *
+ * Eviction is least-recently-used rather than oldest-first. A learner who travels
+ * out to a distant planet and comes back finds their world still rendered, because
+ * the world they returned to was touched on the way in and is no longer a
+ * candidate for eviction. Insertion order alone would have thrown it away for
+ * something visited once.
+ */
 const LIMITS = { table: 90, disc: 90, surface: 8, url: 10, normal: 8 };
 
 function bound(cache, limit) {
@@ -55,6 +81,22 @@ function bound(cache, limit) {
 }
 
 /**
+ * A cache read that also marks the entry as the most recently used.
+ *
+ * Map iteration is insertion order, so re-inserting on every hit keeps the head of
+ * the map exactly the least-recently-used entry — which is the one `bound` drops.
+ * `undefined` means a miss; a cached `null` (a canvas that could not be drawn) is
+ * a hit and stays cached.
+ */
+function touch(cache, key) {
+  if (!cache.has(key)) return undefined;
+  const value = cache.get(key);
+  cache.delete(key);
+  cache.set(key, value);
+  return value;
+}
+
+/**
  * A fast bilinear reader over a world's cached field.
  *
  * `fieldAt` is the shared accessor and stays that way, but it looks its record up
@@ -63,7 +105,7 @@ function bound(cache, limit) {
  * the field is generated from periodic noise and the map's seam must be as
  * continuous as the sphere's.
  */
-function fieldReader(identity) {
+export function fieldReader(identity) {
   const { width: fw, height: fh, field } = fieldFor(identity);
   const fw1 = fw - 1;
   const fh1 = fh - 1;
@@ -90,8 +132,8 @@ function fieldReader(identity) {
 function colorTable(identity, detail = false) {
   const spec = detail ? DETAIL_TABLE : TABLE;
   const key = `${identity.id}:${detail ? "d" : "s"}`;
-  const hit = tableCache.get(key);
-  if (hit) return hit;
+  const cached = touch(tableCache, key);
+  if (cached !== undefined) return cached;
 
   const { width, height } = spec;
   const data = new Uint8ClampedArray(width * height * 3);
@@ -378,8 +420,8 @@ function renderDisc(identity, size, options = {}) {
 export function sphereCanvas(identity, size = 128) {
   const tier = Math.max(72, Math.min(176, Math.round(size)));
   const key = `${identity.id}:s:${tier}:${materialPixels(identity.biomeId) ? "m" : "p"}`;
-  const hit = discCache.get(key);
-  if (hit) return hit;
+  const cached = touch(discCache, key);
+  if (cached !== undefined) return cached;
 
   const canvas = renderDisc(identity, tier, { detail: false });
   if (!canvas) return null;
@@ -404,10 +446,10 @@ export function sphereCanvas(identity, size = 128) {
  * cached instead of recomputed.
  */
 const normalCache = new Map();
-function normalFieldFor(identity) {
+export function normalFieldFor(identity) {
   const key = `${identity.id}:${identity.seed}`;
-  const hit = normalCache.get(key);
-  if (hit) return hit;
+  const cached = touch(normalCache, key);
+  if (cached !== undefined) return cached;
 
   const read = fieldReader(identity);
   const width = FIELD.width;
@@ -433,9 +475,15 @@ function normalFieldFor(identity) {
   return field;
 }
 
-/** Bilinear read of the cached gradient, into a reused pair of numbers. */
+/**
+ * Bilinear read of the cached gradient, into a reused pair of numbers.
+ *
+ * The clamps are inlined rather than written as two local helpers: as closures
+ * they were allocated on every call, which for a megapixel render meant nearly
+ * two million short-lived functions for a pair of number comparisons.
+ */
 const GRAD = { x: 0, y: 0 };
-function sampleNormal(normals, u, v) {
+export function sampleNormal(normals, u, v) {
   const width = normals.width;
   const height = normals.height;
   const x = u * width - 0.5;
@@ -444,12 +492,10 @@ function sampleNormal(normals, u, v) {
   const y0 = Math.floor(y);
   const fx = x - x0;
   const fy = y - y0;
-  const clampX = (value) => (value < 0 ? 0 : value > width - 1 ? width - 1 : value);
-  const clampY = (value) => (value < 0 ? 0 : value > height - 1 ? height - 1 : value);
-  const ax = clampX(x0);
-  const bx = clampX(x0 + 1);
-  const ay = clampY(y0);
-  const by = clampY(y0 + 1);
+  const ax = x0 < 0 ? 0 : x0 > width - 1 ? width - 1 : x0;
+  const bx = x0 + 1 < 0 ? 0 : x0 + 1 > width - 1 ? width - 1 : x0 + 1;
+  const ay = y0 < 0 ? 0 : y0 > height - 1 ? height - 1 : y0;
+  const by = y0 + 1 < 0 ? 0 : y0 + 1 > height - 1 ? height - 1 : y0 + 1;
   const i00 = ay * width + ax;
   const i10 = ay * width + bx;
   const i01 = by * width + ax;
@@ -463,14 +509,105 @@ function sampleNormal(normals, u, v) {
   return GRAD;
 }
 
+/**
+ * The same gradient, bound to one row of the image.
+ *
+ * A surface is scanned row by row, so everything that depends only on `v` — the
+ * vertical lerp factor, both row offsets, the clamped row indices — is identical
+ * for all 1280 pixels of that row. Computing it once per row and returning a
+ * reader of `u` removes it from the inner loop entirely. Two closures are made
+ * per row instead of two per pixel.
+ */
+export function normalRow(normals, v) {
+  const width = normals.width;
+  const height = normals.height;
+  const y = v * height - 0.5;
+  const y0 = Math.floor(y);
+  const fy = y - y0;
+  const ay = y0 < 0 ? 0 : y0 > height - 1 ? height - 1 : y0;
+  const by = y0 + 1 < 0 ? 0 : y0 + 1 > height - 1 ? height - 1 : y0 + 1;
+  const rowA = ay * width;
+  const rowB = by * width;
+  const gx = normals.gx;
+  const gy = normals.gy;
+  const last = width - 1;
+
+  return function readNormal(u) {
+    const x = u * width - 0.5;
+    const x0 = Math.floor(x);
+    const fx = x - x0;
+    const ax = x0 < 0 ? 0 : x0 > last ? last : x0;
+    const bx = x0 + 1 < 0 ? 0 : x0 + 1 > last ? last : x0 + 1;
+    const i00 = rowA + ax;
+    const i10 = rowA + bx;
+    const i01 = rowB + ax;
+    const i11 = rowB + bx;
+    const gxTop = gx[i00] * (1 - fx) + gx[i10] * fx;
+    const gxBottom = gx[i01] * (1 - fx) + gx[i11] * fx;
+    const gyTop = gy[i00] * (1 - fx) + gy[i10] * fx;
+    const gyBottom = gy[i01] * (1 - fx) + gy[i11] * fx;
+    GRAD.x = gxTop * (1 - fy) + gxBottom * fy;
+    GRAD.y = gyTop * (1 - fy) + gyBottom * fy;
+    return GRAD;
+  };
+}
+
+/**
+ * Height and cover for one row, with the field bound once.
+ *
+ * `fieldAt` and `coverAt` look their record up by a key string on every call,
+ * which a megapixel loop pays a million times. Binding the row instead means the
+ * record is resolved once per render, the vertical interpolation once per row, and
+ * each pixel costs only its own horizontal blend.
+ */
+export function surfaceRow(identity, v) {
+  const { width: fw, height: fh, field, cover } = fieldFor(identity);
+  const fw1 = fw - 1;
+  const fh1 = fh - 1;
+  const fv = v < 0 ? 0 : v > 1 ? 1 : v;
+  const fy = fv * fh1;
+  const y0 = fy | 0;
+  const y1 = y0 < fh1 ? y0 + 1 : fh1;
+  const ay = fy - y0;
+  const rowA = y0 * fw;
+  const rowB = y1 * fw;
+
+  return {
+    height(u) {
+      const fu = u - Math.floor(u);
+      const fx = fu * fw1;
+      const x0 = fx | 0;
+      const x1 = x0 < fw1 ? x0 + 1 : 0;
+      const ax = fx - x0;
+      const a = field[rowA + x0];
+      const b = field[rowA + x1];
+      const c = field[rowB + x0];
+      const d = field[rowB + x1];
+      return a + (b - a) * ax + (c - a) * ay + (a - b - c + d) * ax * ay;
+    },
+    cover(u) {
+      const fu = u - Math.floor(u);
+      const fx = fu * fw1;
+      const x0 = fx | 0;
+      const x1 = x0 < fw1 ? x0 + 1 : 0;
+      const ax = fx - x0;
+      const a = cover[rowA + x0];
+      const b = cover[rowA + x1];
+      const c = cover[rowB + x0];
+      const d = cover[rowB + x1];
+      return a + (b - a) * ax + (c - a) * ay + (a - b - c + d) * ax * ay;
+    },
+  };
+}
+
 export function approachCanvas(identity, size = 420, focus = null) {
   const tier = Math.max(240, Math.min(520, Math.round(size)));
   // The orientation is part of what the image is, so it is part of its key: the
   // same world approached from two districts is two different pictures.
   const focusKey = focus ? `${Math.round(focus.u)}x${Math.round(focus.v)}` : "default";
   const key = `${identity.id}:a:${tier}:${materialPixels(identity.biomeId) ? "m" : "p"}:${focusKey}`;
-  const hit = discCache.get(key);
-  if (hit) return hit;
+  const cached = touch(discCache, key);
+  if (cached !== undefined) return cached;
 
   const canvas = renderDisc(identity, tier, { detail: true, focus });
   if (!canvas) return null;
@@ -487,8 +624,8 @@ export function surfaceCanvas(identity, width = 1280) {
   const w = Math.min(1280, Math.max(480, Math.round(width)));
   const material = materialPixels(identity.biomeId);
   const key = `${identity.id}:surface:${w}:${material ? "m" : "p"}`;
-  const hit = surfaceCache.get(key);
-  if (hit) return hit;
+  const cached = touch(surfaceCache, key);
+  if (cached !== undefined) return cached;
   if (typeof document === "undefined") return null;
 
   const h = Math.max(270, Math.round(w * (9 / 16)));
@@ -500,10 +637,8 @@ export function surfaceCanvas(identity, width = 1280) {
   const image = ctx.createImageData(w, h);
 
   const air = hexToRgb(identity.atmosphere);
-  const read = fieldReader(identity);
   const normals = normalFieldFor(identity);
-  const stepX = 1 / FIELD.width;
-  const stepY = 1 / FIELD.height;
+  const seaLevel = identity.seaLevel;
   const roughness = identity.roughness ?? 0.5;
   const waterSpecular = identity.waterSpecular ?? 0.3;
   const lighting = identity.lighting || { ambient: 0.1 };
@@ -512,18 +647,44 @@ export function surfaceCanvas(identity, width = 1280) {
   const lod = materialLod("surface");
   const phase = (identity.rotation / (Math.PI * 2)) % 1;
 
+  // Seas are flat everywhere, so their glint is one number for the whole world
+  // rather than a normal and a specular call built afresh in every water pixel.
+  const waterGlint = specular({ x: 0, y: 0, z: 1 }, roughness, waterSpecular) * 1.15;
+
+  // The grain plane, split into per-row and per-column terms so no pixel pays for
+  // trigonometry. Null when the biome carries no grain at all.
+  const grain = grainPlan(identity, w, h);
+
+  // One reusable colour triple for the whole render: the ramp writes into it and
+  // the pixel loop reads it immediately, so a megapixel surface allocates nothing.
+  const base = [0, 0, 0];
+
   for (let py = 0; py < h; py += 1) {
     const v = (py + 0.5) / h;
+    // Everything that depends only on the row is settled once for the row: the
+    // atmosphere band, and both bilinear readers' vertical terms.
+    const top = smoothstep(0.9, 1, v) * 0.35 + smoothstep(0.1, 0, v) * 0.35;
+    const row = surfaceRow(identity, v);
+    const normalAt = normalRow(normals, v);
     for (let px = 0; px < w; px += 1) {
       const u = (px + 0.5) / w;
-      const height = read(u, v);
+      const height = row.height(u);
       // Evaluated per pixel rather than read from the table: the ramp is what
-      // draws the coastline, and an upscaled table rounds that edge off.
-      const base = colorAt(identity, u, v, height);
+      // draws the coastline, and an upscaled table rounds that edge off. Cover is
+      // only asked for on land, where the ramp can actually use it.
+      colorInto(
+        identity,
+        u,
+        v,
+        height,
+        base,
+        grain ? grainSample(grain, px, py) : undefined,
+        height >= seaLevel ? row.cover(u) : 0
+      );
 
       // Relief: the gradient of the same field, turned into a normal and lit by
       // the shared key, so a slope faces the same sun the settlements do.
-      const grad = sampleNormal(normals, u, v);
+      const grad = normalAt(u);
       const gx = grad.x;
       const gy = grad.y;
       const nx = -gx * 0.55;
@@ -539,13 +700,10 @@ export function surfaceCanvas(identity, width = 1280) {
       const shadeStrength = identity.biome?.shade ?? 1;
       if (shadeStrength !== 1) shade = 1 + (shade - 1) * shadeStrength;
 
-      const isWater = height < identity.seaLevel;
-      if (isWater) {
-        // Seas are flat: their normal is the surface itself, so the highlight is
-        // a single broad glint rather than a per-slope sparkle.
-        const flat = { x: 0, y: 0, z: 1 };
-        shade += specular(flat, roughness, waterSpecular) * 1.15;
-      }
+      const isWater = height < seaLevel;
+      // Seas are flat: their normal is the surface itself, so the highlight is a
+      // single broad glint rather than a per-slope sparkle.
+      if (isWater) shade += waterGlint;
 
       // Coastline: a thin darker line right at the water's edge.
       const coast = smoothstep(0.02, 0, Math.abs(height - identity.seaLevel));
@@ -584,7 +742,6 @@ export function surfaceCanvas(identity, width = 1280) {
       b = lerp(b, 255, veil);
 
       // Atmosphere at the very top of the map, so the surface meets the sky.
-      const top = smoothstep(0.9, 1, v) * 0.35 + smoothstep(0.1, 0, v) * 0.35;
       r = lerp(r, air[0], top);
       g = lerp(g, air[1], top);
       b = lerp(b, air[2], top);
@@ -620,12 +777,25 @@ export function surfaceCanvas(identity, width = 1280) {
 export function surfaceUrl(identity, width = 1280) {
   const w = Math.min(1280, Math.max(480, Math.round(width)));
   const key = `${identity.id}:url:${w}:${materialPixels(identity.biomeId) ? "m" : "p"}`;
-  if (urlCache.has(key)) return urlCache.get(key);
+  const cachedUrl = touch(urlCache, key);
+  if (cachedUrl !== undefined) return cachedUrl;
   const canvas = surfaceCanvas(identity, w);
   const url = canvas ? canvas.toDataURL("image/jpeg", 0.92) : null;
   urlCache.set(key, url);
   bound(urlCache, LIMITS.url);
   return url;
+}
+
+/**
+ * Whether this world's surface is already rendered at this width.
+ *
+ * Lets a view show the finished map the instant it has one, and only fall back to
+ * a coarse frame when it genuinely has to draw. The key matches `surfaceCanvas`
+ * exactly, material suffix included, so a hit here is a hit there.
+ */
+export function hasSurface(identity, width = 1280) {
+  const w = Math.min(1280, Math.max(480, Math.round(width)));
+  return surfaceCache.has(`${identity.id}:surface:${w}:${materialPixels(identity.biomeId) ? "m" : "p"}`);
 }
 
 /** The field's own resolution, exposed so placement can work at the same grain. */
@@ -639,13 +809,38 @@ export function clearRenderCache() {
   urlCache.clear();
 }
 
-/** What the caches currently hold — reported by the blueprint and the harness. */
+const canvasBytes = (canvas) => (canvas ? canvas.width * canvas.height * 4 : 0);
+const sumBytes = (cache, weigh) => {
+  let total = 0;
+  for (const value of cache.values()) total += weigh(value);
+  return total;
+};
+
+/**
+ * What the caches currently hold — reported by the blueprint and the harness.
+ *
+ * Bytes are estimated rather than measured: a canvas is width × height × 4 as the
+ * browser will back it, a data URL is twice its character count, a field is its two
+ * Float32 channels. They are close enough to answer the only question that matters
+ * here — does a long journey through many worlds grow without bound — and they are
+ * computed from what is actually held, not from what the limits allow.
+ */
 export function cacheStats() {
+  const bytes = {
+    tables: sumBytes(tableCache, (t) => t.width * t.height * 3),
+    discs: sumBytes(discCache, canvasBytes),
+    surfaces: sumBytes(surfaceCache, canvasBytes),
+    urls: sumBytes(urlCache, (u) => (u ? u.length * 2 : 0)),
+    normals: sumBytes(normalCache, (n) => n.width * n.height * 4 * 2),
+  };
   return {
     tables: tableCache.size,
     discs: discCache.size,
     surfaces: surfaceCache.size,
     urls: urlCache.size,
+    normals: normalCache.size,
+    bytes,
+    totalBytes: Object.values(bytes).reduce((sum, n) => sum + n, 0),
     limits: LIMITS,
   };
 }

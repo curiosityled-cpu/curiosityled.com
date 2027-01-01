@@ -323,6 +323,77 @@ function rgbOf(hex) {
 
 const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
+/**
+ * The same blend, written into a caller-owned triple.
+ *
+ * A 1280×720 surface is 921,600 pixels and each one used to allocate two or three
+ * throwaway arrays on the way to a colour. That is millions of short-lived objects
+ * per render — the single largest source of GC pressure in the whole atlas — for a
+ * result that is immediately copied into the pixel buffer. Writing into a reusable
+ * triple produces the identical colour with no allocation at all. Blending into
+ * `out` itself is safe: every channel is read before it is written.
+ */
+function mixInto(a, b, t, out) {
+  out[0] = lerp(a[0], b[0], t);
+  out[1] = lerp(a[1], b[1], t);
+  out[2] = lerp(a[2], b[2], t);
+  return out;
+}
+
+/**
+ * The grain plane, split so a full render costs no trigonometry.
+ *
+ * `grainAt` multiplies a sine of (u, v) by a cosine of (v, u), which is four
+ * trig calls per pixel — 3.7 million of them for one surface. Both factors are
+ * separable:
+ *
+ *   sin(A + B) = sinA·cosB + cosA·sinB      A = u·63.7s,  B = v·21.3
+ *   cos(C − D) = cosC·cosD + sinC·sinD      C = v·47.1s,  D = u·11.9
+ *
+ * so the four per-column terms and the four per-row terms are computed once and
+ * the per-pixel cost falls to a handful of multiplies. The value is the same
+ * function of (u, v) it always was, to within floating-point rounding — the
+ * geography, the palette and the world's identity are untouched.
+ */
+export function grainPlan(identity, width, height) {
+  const amount = identity.detail?.grain || 0;
+  if (amount <= 0) return null;
+  const s = identity.detail.grainScale || 1;
+
+  const sinA = new Float64Array(width);
+  const cosA = new Float64Array(width);
+  const sinD = new Float64Array(width);
+  const cosD = new Float64Array(width);
+  for (let x = 0; x < width; x += 1) {
+    const u = (x + 0.5) / width;
+    sinA[x] = Math.sin(u * 63.7 * s);
+    cosA[x] = Math.cos(u * 63.7 * s);
+    sinD[x] = Math.sin(u * 11.9);
+    cosD[x] = Math.cos(u * 11.9);
+  }
+
+  const sinB = new Float64Array(height);
+  const cosB = new Float64Array(height);
+  const sinC = new Float64Array(height);
+  const cosC = new Float64Array(height);
+  for (let y = 0; y < height; y += 1) {
+    const v = (y + 0.5) / height;
+    sinB[y] = Math.sin(v * 21.3);
+    cosB[y] = Math.cos(v * 21.3);
+    sinC[y] = Math.sin(v * 47.1 * s);
+    cosC[y] = Math.cos(v * 47.1 * s);
+  }
+
+  return { amount, sinA, cosA, sinD, cosD, sinB, cosB, sinC, cosC };
+}
+
+/** One grain sample from a prepared plan — no trig, no allocation. */
+export function grainSample(plan, x, y) {
+  const a = plan.sinA[x] * plan.cosB[y] + plan.cosA[x] * plan.sinB[y];
+  const b = plan.cosC[y] * plan.cosD[x] + plan.sinC[y] * plan.sinD[x];
+  return a * b * plan.amount;
+}
+
 /** The two colour-only covers. Vegetation reads green, fresh basalt reads cool-dark. */
 const CANOPY = [52, 96, 54];
 const BASALT = [30, 26, 26];
@@ -346,53 +417,52 @@ export function grainAt(identity, u, v) {
  * The surface colour at a point, given its height. Shared by every level of
  * detail, which is what keeps them visibly the same world.
  */
-export function colorAt(identity, u, v, height) {
+export function colorInto(identity, u, v, height, out, grain, cover) {
   const p = identity.palette;
   const h = height === undefined ? fieldAt(identity, u, v) : height;
   const sea = identity.seaLevel;
-  let color;
 
   if (h < sea) {
     const t = clamp01((sea - h) / Math.max(0.001, sea));
-    color = mix(rgbOf(p.shallow), rgbOf(p.deep), Math.pow(t, 0.7));
-    if (t < 0.16) color = mix(rgbOf(p.coast), color, t / 0.16);
+    mixInto(rgbOf(p.shallow), rgbOf(p.deep), Math.pow(t, 0.7), out);
+    if (t < 0.16) mixInto(rgbOf(p.coast), out, t / 0.16, out);
   } else {
     const t = clamp01((h - sea) / Math.max(0.001, 1 - sea));
-    color = t < 0.34
-      ? mix(rgbOf(p.low), rgbOf(p.mid), t / 0.34)
-      : t < 0.72
-        ? mix(rgbOf(p.mid), rgbOf(p.high), (t - 0.34) / 0.38)
-        : mix(rgbOf(p.high), rgbOf(p.peak), (t - 0.72) / 0.28);
+    if (t < 0.34) mixInto(rgbOf(p.low), rgbOf(p.mid), t / 0.34, out);
+    else if (t < 0.72) mixInto(rgbOf(p.mid), rgbOf(p.high), (t - 0.34) / 0.38, out);
+    else mixInto(rgbOf(p.high), rgbOf(p.peak), (t - 0.72) / 0.28, out);
   }
 
   // Ice caps are part of the world, not a lighting effect: they exist on the map.
   const extent = identity.iceExtent ?? 0.36;
   const polar = smoothstep(0.5 - extent, 0.5, Math.abs(v - 0.5));
-  if (polar > 0) color = mix(color, rgbOf(p.ice), clamp01(polar * 1.15));
+  if (polar > 0) mixInto(out, rgbOf(p.ice), clamp01(polar * 1.15), out);
 
   // Cover — forest canopy or fresh basalt — is a colour, not a height: it changes
   // what the ground looks like without moving it. Confined to land so a dark
   // canopy never bleeds into open water.
   if (h >= sea) {
-    const cover = coverAt(identity, u, v);
-    if (cover > 0.02) {
-      color = mix(color, CANOPY, clamp01(cover) * 0.62);
-    } else if (cover < -0.02) {
-      color = mix(color, BASALT, clamp01(-cover) * 0.55);
-    }
+    const c = cover === undefined ? coverAt(identity, u, v) : cover;
+    if (c > 0.02) mixInto(out, CANOPY, clamp01(c) * 0.62, out);
+    else if (c < -0.02) mixInto(out, BASALT, clamp01(-c) * 0.55, out);
   }
 
-  const grain = grainAt(identity, u, v);
-  if (grain !== 0) {
-    const k = 1 + grain;
-    color = [color[0] * k, color[1] * k, color[2] * k];
+  const g = grain === undefined ? grainAt(identity, u, v) : grain;
+  if (g !== 0) {
+    const k = 1 + g;
+    out[0] *= k;
+    out[1] *= k;
+    out[2] *= k;
   }
 
-  return [
-    Math.max(0, Math.min(255, color[0])),
-    Math.max(0, Math.min(255, color[1])),
-    Math.max(0, Math.min(255, color[2])),
-  ];
+  out[0] = Math.max(0, Math.min(255, out[0]));
+  out[1] = Math.max(0, Math.min(255, out[1]));
+  out[2] = Math.max(0, Math.min(255, out[2]));
+  return out;
+}
+
+export function colorAt(identity, u, v, height) {
+  return colorInto(identity, u, v, height, [0, 0, 0]);
 }
 
 /** How much of this world is land, for the report and for placement fallbacks. */

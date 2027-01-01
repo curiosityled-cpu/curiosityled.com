@@ -470,11 +470,25 @@ export function planSurface(identity, missions = [], options = {}) {
    */
   const natural = regionsOf(landCells(identity, Math.max(60, list.length * 4)));
 
+  /**
+   * How far the split search may go.
+   *
+   * A chapter of two hundred and fifty activities needs something like forty
+   * districts, and a fixed allowance of a dozen splits stopped the search long
+   * before the planet ran out of ground — the last three activities were simply
+   * dropped. The allowance now follows what the chapter actually needs, bounded
+   * below by the dozen that has always been enough for ordinary chapters and above
+   * by sixteen, past which further splitting only shreds the world into fragments
+   * that each hold one building.
+   */
+  const districtsNeeded = Math.max(1, Math.ceil(list.length / Math.max(1, perDistrict)));
+  const splitBudget = Math.max(12, Math.min(16, districtsNeeded));
+
   const splitToFit = (start, gap, sizeScale) => {
     let out = start;
     let best = fitWith(start, gap, sizeScale);
     let guard = 0;
-    while (best < list.length && guard < 12) {
+    while (best < list.length && guard < splitBudget) {
       guard += 1;
       const parts = splitRegion(out[0]);
       if (parts.length <= 1) break;
@@ -498,8 +512,12 @@ export function planSurface(identity, missions = [], options = {}) {
     // spacing a continent affords. Rather than drop destinations, the search
     // tightens its spacing — and re-decides how much to split at that spacing —
     // until every activity has ground of its own.
+    // Spacing tightens until every activity is seated, or until it reaches a
+    // quarter of the architecture's own gap — below that two buildings would
+    // overlap and the world would read as noise rather than as a place.
+    const floor = gapFor(viewport) * 0.25;
     let relax = 0;
-    while (built.destinations.length < list.length && relax < 8) {
+    while (built.destinations.length < list.length && gap > floor && relax < 8) {
       relax += 1;
       gap *= 0.8;
       const candidate = splitToFit(natural, gap, sizeScale);

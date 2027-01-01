@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import WorldArt from "@/components/living-journey/WorldArt";
 import { identityFor } from "@/lib/living-journey/atlas/planetIdentity";
-import { surfaceUrl } from "@/lib/living-journey/atlas/planetRender";
+import useSurfaceImage from "@/hooks/useSurfaceImage";
 import { ATLAS_THEME_ID } from "@/lib/living-journey/atlas/scene";
 import { KindBadge, RequiredBadge } from "@/components/living-journey/MissionBadges";
 import { worldFor } from "@/lib/living-journey/worlds";
@@ -51,10 +51,12 @@ export default function DecisionTheater({ chapter, mission, status, themeId, onB
   // the planet the settlement stands on, so opening an activity never swaps the
   // learner into another theme's presentation.
   const cosmic = themeId === ATLAS_THEME_ID;
-  const planetSurface = useMemo(
-    () => (cosmic ? surfaceUrl(identityFor(chapter.key), 900) : null),
+  const planetIdentity = useMemo(
+    () => (cosmic ? identityFor(chapter.key) : null),
     [cosmic, chapter.key]
   );
+  const surface = useSurfaceImage(planetIdentity, 900);
+  const planetSurface = cosmic ? surface.url : null;
   const [stage, setStage] = useState(0);
   const [capture, setCapture] = useState("");
   const Apply = APPLY[mission.kind] || TheaterApplyReading;
