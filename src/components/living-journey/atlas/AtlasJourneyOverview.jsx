@@ -479,13 +479,15 @@ export default function AtlasJourneyOverview({
                   ))}
                 </div>
 
-                {/* Camera controls: always reachable, never in the way. */}
+                {/* Camera controls: always reachable, never in the way. A thumb
+                    needs a full touch target on a phone; the mouse can use the
+                    compact size. */}
                 <div className="absolute right-3 top-3 flex items-center gap-1 rounded-lg border border-white/15 bg-black/55 p-1 backdrop-blur">
                   <button
                     type="button"
                     onClick={() => zoomBy(1 / 1.25)}
                     aria-label="Zoom out"
-                    className="flex h-8 w-8 items-center justify-center rounded text-white/80 hover:bg-white/10 hover:text-white"
+                    className="flex h-11 w-11 items-center justify-center rounded text-white/80 hover:bg-white/10 hover:text-white sm:h-8 sm:w-8"
                   >
                     <Minus className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -493,7 +495,7 @@ export default function AtlasJourneyOverview({
                     type="button"
                     onClick={() => zoomBy(1.25)}
                     aria-label="Zoom in"
-                    className="flex h-8 w-8 items-center justify-center rounded text-white/80 hover:bg-white/10 hover:text-white"
+                    className="flex h-11 w-11 items-center justify-center rounded text-white/80 hover:bg-white/10 hover:text-white sm:h-8 sm:w-8"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -501,7 +503,7 @@ export default function AtlasJourneyOverview({
                     type="button"
                     onClick={resetView}
                     aria-label="Reset the view"
-                    className="flex h-8 w-8 items-center justify-center rounded text-white/80 hover:bg-white/10 hover:text-white"
+                    className="flex h-11 w-11 items-center justify-center rounded text-white/80 hover:bg-white/10 hover:text-white sm:h-8 sm:w-8"
                   >
                     <RotateCcw className="h-4 w-4" aria-hidden="true" />
                   </button>

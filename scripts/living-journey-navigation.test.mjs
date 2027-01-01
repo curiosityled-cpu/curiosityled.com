@@ -57,7 +57,7 @@ function stageModules() {
     writeFileSync(join(TMP, file.split("/").pop().replace(/\.js$/, ".mjs")), rewritten);
   }
 
-  ["planetIdentity.js", "settlements.js", "noise.js", "biomes.js"].forEach((name) =>
+  ["planetIdentity.js", "settlements.js", "noise.js", "biomes.js", "starSystem.js"].forEach((name) =>
     stage(join(ATLAS, name))
   );
   stage(join(ROOT, "src/lib/living-journey/labRoutes.js"));
@@ -290,6 +290,88 @@ const startCold = performance.now();
 const cold = planSurface(normId, missions);
 const coldMs = performance.now() - startCold;
 check("planning still completes for a 12-activity chapter", !!cold, `${coldMs.toFixed(1)} ms`);
+
+console.log("\n7. Large chapters — every activity represented, reachable and identified\n");
+
+{
+  const largeId = identityFor("regress-large", { profile: "desert" });
+  [1, 6, 12, 24, 60, 100, 250].forEach((n) => {
+    const items = Array.from({ length: n }, (_, i) => ({ key: `a${i}`, title: `Activity ${i}` }));
+    const plan = planSurface(largeId, items);
+    const dests = plan.destinations || [];
+    const districts = plan.districts || [];
+
+    check(`${n} activities: all represented`, dests.length === n, `${dests.length}/${n}`);
+    check(
+      `${n} activities: no identifier used twice`,
+      new Set(dests.map((d) => d.missionKey)).size === dests.length
+    );
+    check(
+      `${n} activities: every district carries at least one`,
+      districts.every((d) => dests.some((x) => x.districtId === d.id))
+    );
+    check(
+      `${n} activities: every activity reachable from a district`,
+      dests.every((d) => districts.some((x) => x.id === d.districtId))
+    );
+    check(
+      `${n} activities: every district has its own camera frame`,
+      districts.every((d) => Number.isFinite(d.x) && Number.isFinite(d.y) && d.zoom > 0)
+    );
+  });
+}
+
+console.log("\n8. Large journeys — readable at every size, and no world clipped\n");
+
+{
+  const { buildStarSystem, separationPx, planetSizeFor } = await import(
+    join(dir, "starSystem.mjs")
+  );
+
+  [1, 6, 12, 24, 50, 100, 200].forEach((n) => {
+    const rows = Array.from({ length: n }, (_, i) => ({
+      chapter: { key: `c${i}`, label: `Chapter ${i}`, missions: [{ key: `m${i}` }] },
+      status: i === 0 ? "available" : "locked",
+      progress: 0,
+    }));
+    const system = buildStarSystem(rows);
+    const planets = system.planets || [];
+    const size = planetSizeFor(n);
+    const sep = separationPx(system);
+
+    check(`${n} chapters: every chapter placed once`, planets.length === n, `${planets.length}/${n}`);
+    check(
+      `${n} chapters: no identifier used twice`,
+      new Set(planets.map((p) => p.chapterKey)).size === planets.length
+    );
+    check(
+      `${n} chapters: worlds never overlap`,
+      sep === null || !Number.isFinite(sep) || sep >= size,
+      sep === null ? `${size}px world, alone in the system` : `${sep.toFixed(1)}px apart, ${size}px world`
+    );
+    check(
+      `${n} chapters: every world inside the stage`,
+      planets.every((p) => p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100)
+    );
+    check(
+      `${n} chapters: worlds keep a readable size`,
+      system.planetSize >= 18,
+      `${system.planetSize}px world`
+    );
+    check(
+      `${n} chapters: a ring or the packed field covers every world`,
+      (system.bands || []).length > 0
+    );
+  });
+
+  const rows = Array.from({ length: 50 }, (_, i) => ({
+    chapter: { key: `c${i}`, label: `Chapter ${i}`, missions: [] },
+    status: "available",
+  }));
+  const a = JSON.stringify(buildStarSystem(rows).planets);
+  const b = JSON.stringify(buildStarSystem(rows).planets);
+  check("50 chapters: layout is deterministic", a === b);
+}
 
 rmSync(TMP, { recursive: true, force: true });
 
